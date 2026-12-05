@@ -26,6 +26,9 @@ how to run it; everything here is the detail behind it.
 - **[development.md](development.md)** — every local command, the checks
   every pull request goes through, testing rules, mutation testing, and how
   release notes are kept.
+- **[agent.md](agent.md)** — the scheduled maintenance agent: what it wakes up
+  to do each day, what it may merge on its own, what it must ask about, and
+  how to pause it.
 
 What each update changed is in [`RELEASE_NOTES.md`](../RELEASE_NOTES.md).
 

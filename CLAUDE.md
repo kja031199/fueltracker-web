@@ -100,6 +100,9 @@ Read the ones in a module before changing it. Narrow the list with a path
 Rules that belong to no module are in [`docs/`](docs/README.md), mostly
 [development.md](docs/development.md#testing-rules).
 
+A scheduled maintenance agent also works here, by
+[`docs/agent.md`](docs/agent.md): if you are that agent, follow it.
+
 ## Checks
 
 Every change goes through a pull request: the required checks have no bypass

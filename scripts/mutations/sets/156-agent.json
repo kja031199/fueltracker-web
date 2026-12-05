@@ -1,0 +1,32 @@
+{
+  "title": "#156 The agent merges on the workflows' own checks",
+  "tests": [
+    "src/test/agent.test.ts"
+  ],
+  "mutations": [
+    {
+      "name": "a check renamed in the agent's list",
+      "file": "docs/agent.md",
+      "from": "  - `Release notes`\n",
+      "to": "  - `Release note`\n"
+    },
+    {
+      "name": "a check missing from the agent's list",
+      "file": "docs/agent.md",
+      "from": "  - `Docs links (lychee)`\n",
+      "to": ""
+    },
+    {
+      "name": "a job renamed in a workflow, not in the list",
+      "file": ".github/workflows/checks.yml",
+      "from": "    name: Docs links (lychee)\n",
+      "to": "    name: Docs links\n"
+    },
+    {
+      "name": "a job added to a workflow the agent merges on",
+      "file": ".github/workflows/release-notes.yml",
+      "from": "jobs:\n",
+      "to": "jobs:\n  extra:\n    name: Something new\n    runs-on: ubuntu-latest\n    steps:\n      - run: 'true'\n"
+    }
+  ]
+}
