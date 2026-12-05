@@ -9,6 +9,25 @@ request. Every pull request that closes an issue adds its note here — the
 "Release notes" check refuses one that does not
 ([how it works](docs/development.md#release-notes)).
 
+## 2026-12-05
+
+- **Nothing you see changes.** A scheduled helper now checks on the project
+  every day: it fixes broken builds, reviews dependency updates, and works
+  through prioritised issues, asking before anything that needs a decision.
+  *Technical:* `docs/agent.md` is the procedure for a daily Claude Code
+  scheduled task, shaped like Anthropic's "always-on agents" pattern:
+  - **inbox:** GitHub, read each run;
+  - **memory:** the "Agent log" issue, #157;
+  - **permissions:** the session proxy holds the credential, and a never-list
+    is deferred to the owner;
+  - **outbox:** quiet unless something happened.
+
+  It merges only its own pull requests, and only the grouped minor and patch
+  Dependabot updates, and only when every required check is green.
+  `src/test/agent.test.ts` keeps the checks it waits for equal to the
+  workflows' job names; four recorded mutations prove it.
+  [#156](https://github.com/kja031199/fueltracker-web/issues/156) · [PR #158](https://github.com/kja031199/fueltracker-web/pull/158)
+
 ## 2026-11-12
 
 - **Nothing you see changes.** The guide for working on the app is a short
