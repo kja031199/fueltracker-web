@@ -41,8 +41,12 @@ this file is stricter and wins.
 
 ## 0. Wake up
 
-1. Attach `kja031199/fueltracker-web` with push access (`add_repo`), clone it as
-   that tool says, and register it. Work on a fresh clone of `main`.
+1. The run's scheduled task attaches `kja031199/fueltracker-web` when the
+   session starts — a session's repositories cannot be added later — so it is
+   already checked out. Fetch and work from the latest `main`. Confirm access
+   with `gh api repos/kja031199/fueltracker-web`; if it is refused, or the
+   checkout is missing, stop and say exactly that in the run summary: the
+   owner fixes the task's repository setting, not you.
 2. Read `CLAUDE.md`, then this file.
 3. Find the log: the open issue labelled `agent` titled **Agent log**. Its body
    between `<!-- agent-state -->` and `<!-- /agent-state -->` is your memory.
