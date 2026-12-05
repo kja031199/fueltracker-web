@@ -22,7 +22,7 @@ request. Every pull request that closes an issue adds its note here — the
   gap in the reader's unit; `scanOdometer.ts` reuses the receipt intake and
   reader; the hook holds the offer until it is taken. Thirteen recorded
   mutations, all killed.
-  [#143](https://github.com/kja031199/fueltracker-web/issues/143)
+  [#143](https://github.com/kja031199/fueltracker-web/issues/143) · [PR #160](https://github.com/kja031199/fueltracker-web/pull/160)
 
 - **Nothing you see changes.** A scheduled helper now checks on the project
   every day: it fixes broken builds, reviews dependency updates, and works
