@@ -1,6 +1,13 @@
 import { describe, expect, test } from 'vitest';
 import type { OdometerCandidate } from './odometerScanParser';
-import { DEFAULT_MILES_PER_FILL, isWarning, parseOdometer, preferredOdometer } from './odometerScanParser';
+import {
+  DEFAULT_MILES_PER_FILL,
+  isWarning,
+  parseOdometer,
+  preferredOdometer,
+  readOdometer,
+} from './odometerScanParser';
+import { KILOMETERS_PER_MILE } from '../units';
 
 describe('picking the right number off a cluttered dashboard', () => {
   test('picks the history-consistent value among distractors', () => {
@@ -220,5 +227,65 @@ describe('frame-to-frame preference for live scanning', () => {
     expect(preferredOdometer(noHistory, far)).toBe(noHistory);
     expect(preferredOdometer(far, warning)).toBe(far);
     expect(preferredOdometer(noHistory, plausible)).toBe(plausible);
+  });
+});
+
+describe('a dashboard read in the reader’s own unit (#143)', () => {
+  // A car logged every 300 miles, last at 10,000 miles = 16,093.44 km.
+  const KM_CONTEXT = { unit: 'kilometers', previousMiles: 10_000, typicalMiles: 300 } as const;
+
+  test('a kilometre cluster is judged in kilometres and stored as canonical miles', () => {
+    // 16,576 km is 300 miles on: plausible. In miles it would look like a
+    // 6,576-mile leap and be flagged — the unit has to reach the parser.
+    const reading = readOdometer(['12:45', '21°C', '16576'], KM_CONTEXT);
+    expect(reading?.shown).toBe(16_576);
+    expect(reading?.miles).toBeCloseTo(16_576 / KILOMETERS_PER_MILE, 6);
+    expect(reading?.validation.kind).toBe('plausible');
+  });
+
+  test('a mile cluster passes straight through', () => {
+    const reading = readOdometer(['TRIP A 234.5', '10310'], { ...KM_CONTEXT, unit: 'miles' });
+    expect(reading).toEqual({ shown: 10_310, miles: 10_310, validation: { kind: 'plausible', milesSinceLast: 310 } });
+  });
+
+  test('several candidates: the one that fits the history wins, not the largest', () => {
+    const reading = readOdometer(['16576', '98765'], KM_CONTEXT);
+    expect(reading?.shown).toBe(16_576);
+  });
+
+  test('the usual distance is converted too: it picks between two that both fit', () => {
+    // 300 mi is 483 km, so the expected reading is about 16,576 km. Left in
+    // miles, "300" would point at 16,393 and pick the trip-sized 16,400.
+    expect(readOdometer(['16400', '16560'], KM_CONTEXT)?.shown).toBe(16_560);
+  });
+
+  test('no number at all is no reading, never a zero', () => {
+    expect(readOdometer(['12:45', 'D', '21°C'], KM_CONTEXT)).toBeNull();
+    expect(readOdometer([], KM_CONTEXT)).toBeNull();
+  });
+
+  test('an implausible jump is still offered, flagged as a warning', () => {
+    const reading = readOdometer(['30000'], KM_CONTEXT);
+    expect(reading?.shown).toBe(30_000);
+    expect(reading?.validation.kind).toBe('implausiblyFar');
+    expect(isWarning(reading!.validation)).toBe(true);
+  });
+
+  test('a reading below the last one is flagged', () => {
+    const reading = readOdometer(['15000'], KM_CONTEXT);
+    expect(reading?.validation.kind).toBe('belowLastReading');
+  });
+
+  test('without history, or a usual distance, it still reads', () => {
+    expect(readOdometer(['42460'], { unit: 'miles', previousMiles: null, typicalMiles: null })).toEqual({
+      shown: 42_460,
+      miles: 42_460,
+      validation: { kind: 'noHistory' },
+    });
+    // No usual distance: the default tank, in the reader's unit — 350 miles
+    // is 563 km, so 16,600 km fits and 25,000 km does not.
+    const near = readOdometer(['16600'], { ...KM_CONTEXT, typicalMiles: null });
+    expect(near?.validation.kind).toBe('plausible');
+    expect(readOdometer(['25000'], { ...KM_CONTEXT, typicalMiles: null })?.validation.kind).toBe('implausiblyFar');
   });
 });

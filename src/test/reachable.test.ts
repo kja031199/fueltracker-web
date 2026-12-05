@@ -27,7 +27,6 @@ const ENTRY = 'src/main.tsx';
 
 /** Files nothing imports yet, each with the reason and the issue it waits on. */
 const KEPT: ReadonlyMap<string, string> = new Map([
-  ['src/domain/scanning/odometerScanParser.ts', 'odometer scanning, #143'],
   // Ambient declarations: the compiler reads them, nothing imports them.
   ['src/vite-env.d.ts', 'type declarations for Vite'],
 ]);

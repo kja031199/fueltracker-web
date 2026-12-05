@@ -25,6 +25,19 @@ import { StaleEdit } from '../data/staleEdit';
 import { jumpFrom, odometerHistory } from '../domain/odometerGap';
 import { useFuelLog } from './fuelLog';
 import { importReceiptPhoto } from './importReceipt';
+import { scanOdometerPhoto } from './scanOdometer';
+import type { OdometerReading } from '../domain/scanning/odometerScanParser';
+
+/** An odometer photo being read, or read and waiting for the reader's word (#143). */
+export interface OdometerScanState {
+  readonly scanning: boolean;
+  /** A reading on offer, not yet in the field. */
+  readonly reading: OdometerReading | null;
+  /** Why the last photo gave nothing, or null. */
+  readonly note: string | null;
+}
+
+const NO_ODOMETER_SCAN: OdometerScanState = { scanning: false, reading: null, note: null };
 
 /** The three fields typed as numbers. */
 export type NumericField = 'odometer' | 'gallons' | 'price';
@@ -56,6 +69,7 @@ export function useFillUpForm({
   const [dateTouched, setDateTouched] = useState(false);
   const [scanning, setScanning] = useState(false);
   const [scanNote, setScanNote] = useState<string | null>(null);
+  const [odometerScan, setOdometerScan] = useState<OdometerScanState>(NO_ODOMETER_SCAN);
 
   /**
    * The three numeric fields keep their **raw text** alongside the parsed
@@ -144,6 +158,42 @@ export function useFillUpForm({
     }
   }
 
+  /**
+   * Reads an odometer photo into an **offer** (#143), judged against this
+   * car's history in the reader's unit. Nothing reaches the field until
+   * `acceptOdometerScan`: a silently filled mileage is a plausible wrong one.
+   */
+  async function scanOdometer(file: File): Promise<void> {
+    setOdometerScan({ scanning: true, reading: null, note: null });
+    try {
+      const outcome = await scanOdometerPhoto(file, {
+        unit: units.distance,
+        previousMiles: previous,
+        typicalMiles: history.usual,
+      });
+      setOdometerScan(
+        outcome.ok
+          ? { scanning: false, reading: outcome.reading, note: null }
+          : { scanning: false, reading: null, note: outcome.message },
+      );
+    } finally {
+      setOdometerScan((current) => (current.scanning ? { ...current, scanning: false } : current));
+    }
+  }
+
+  /** The reader took the offered reading: shown as read, stored in miles. */
+  function acceptOdometerScan(): void {
+    const reading = odometerScan.reading;
+    if (reading === null) return;
+    setNumericText((current) => ({ ...current, odometer: String(reading.shown) }));
+    update('odometer', reading.miles);
+    setOdometerScan(NO_ODOMETER_SCAN);
+  }
+
+  function discardOdometerScan(): void {
+    setOdometerScan(NO_ODOMETER_SCAN);
+  }
+
   async function save(): Promise<void> {
     const draft = draftFromForm(form);
     if (draft === null) return;
@@ -173,6 +223,10 @@ export function useFillUpForm({
     typeNumber,
     pickDate,
     importPhoto,
+    odometerScan,
+    scanOdometer,
+    acceptOdometerScan,
+    discardOdometerScan,
     save,
     scanning,
     scanNote,

@@ -93,10 +93,13 @@ built yet.
   screen ever showed it — it needs a second-car picker — and it was deleted in
   [#96](https://github.com/kja031199/fueltracker-web/issues/96) rather than
   carried as dead weight. Git history has it if the feature is built.
-- **Odometer scanning — not yet.** The odometer-photo parser
-  (`domain/scanning/odometerScanParser.ts`) is ported and tested but nothing
-  calls it; it is kept on purpose for
-  [#143](https://github.com/kja031199/fueltracker-web/issues/143).
+- **Odometer scanning — from a photo, with confirmation.** The ported parser
+  (`domain/scanning/odometerScanParser.ts`) reads a dashboard photo through the
+  same reader as a receipt
+  ([#143](https://github.com/kja031199/fueltracker-web/issues/143)). The
+  reading is offered with a yes and a no, never filled silently, and judged in
+  the reader's own distance unit. A segment-style odometer reads as nothing,
+  for the same reason a pump display does, and the form says so.
 - **No PDF export.** CSV and JSON cover the two real jobs — a spreadsheet and a
   restore — and a PDF is neither.
 
@@ -143,4 +146,6 @@ pump and receipt parsers are tuned to US pumps — the plausible value bands are
 gallons and dollars, distances are miles, and the `9/10` fraction-of-a-cent
 notation is a US convention. That caveat is inherited from the iOS app, but it
 matters more here, because a web app reaches people an iPhone-only app never
-did. Manual entry supports every unit; only scanning is narrow.
+did. Manual entry supports every unit; only scanning is narrow. The odometer is
+the exception: a reading is a reading in either unit, so it is judged in the
+reader's distance preference and stored in miles.

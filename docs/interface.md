@@ -92,6 +92,13 @@ stretches the next economy figure across two tanks. So the fill-up form hints
 the car's usual (`domain/odometerGap.ts`: the median, once there are three
 gaps to judge by), pointing at "Missed logging a fill before this one".
 
+**Read the odometer from a photo** (#143) offers the reading it finds — "The
+photo reads 42460 mi", with **Use this reading** and **Discard** — and fills
+the field only on the yes. A photo with several numbers on it (the clock, the
+trip meter, the temperature) is judged against the car's history, and a
+reading below the last one or far beyond it is flagged on the offer. Taken,
+it is checked like a typed one. Not offered on a fill-up sent by link.
+
 ## Fill-ups sent by link (#3)
 
 Somebody else filled up your car. Instead of reading the numbers to you, they

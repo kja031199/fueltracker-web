@@ -1,5 +1,5 @@
 /**
- * Reading text out of a receipt photo.
+ * Reading text out of a receipt or dashboard photo.
  *
  * ## Served from this origin, fetched on first scan
  *
@@ -21,7 +21,10 @@
  *
  * ## What it is pointed at, and what it is not
  *
- * Receipts only. Measured against a pristine seven-segment pump display —
+ * Receipts, and dashboard odometers (#143, `scanOdometer.ts`) — a cluster
+ * drawn in an ordinary typeface reads; a segment-style one reads as nothing,
+ * and the form says so. Not pumps. Measured against a pristine seven-segment
+ * pump display —
  * no photographic degradation at all — Tesseract returned confidence 36 and
  * nothing a parser could use (`"GAL =, ( (CZ"`). Seven-segment digits are
  * strokes with gaps, not glyphs, and a general text recogniser has no model for

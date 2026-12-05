@@ -8,10 +8,16 @@
   ],
   "mutations": [
     {
-      "name": "the kept parser not listed",
+      "name": "the kept declarations not listed",
       "file": "src/test/reachable.test.ts",
-      "from": "  ['src/domain/scanning/odometerScanParser.ts', 'odometer scanning, #143'],\n",
+      "from": "  ['src/vite-env.d.ts', 'type declarations for Vite'],\n",
       "to": ""
+    },
+    {
+      "name": "a wired-in file still listed as kept",
+      "file": "src/test/reachable.test.ts",
+      "from": "  // Ambient declarations: the compiler reads them, nothing imports them.\n",
+      "to": "  ['src/domain/scanning/odometerScanParser.ts', 'odometer scanning, #143'],\n  // Ambient declarations: the compiler reads them, nothing imports them.\n"
     },
     {
       "name": "the walk one level deep",

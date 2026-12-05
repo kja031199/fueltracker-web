@@ -11,6 +11,19 @@ request. Every pull request that closes an issue adds its note here — the
 
 ## 2026-12-05
 
+- **Read the odometer from a photo.** On the fill-up form, **Read the odometer
+  from a photo** finds the mileage on a dashboard picture and offers it — use
+  it or discard it; nothing is filled in until you say so. It reads in your
+  own distance unit, ignores the clock, trip meter and temperature, and flags
+  a reading below the last one or far beyond it. Segment-style displays may
+  not read; typing still works as before.
+  *Technical:* `readOdometer` wraps the ported `parseOdometer` with the unit
+  conversion, judging the reading against the car's last reading and median
+  gap in the reader's unit; `scanOdometer.ts` reuses the receipt intake and
+  reader; the hook holds the offer until it is taken. Thirteen recorded
+  mutations, all killed.
+  [#143](https://github.com/kja031199/fueltracker-web/issues/143)
+
 - **Nothing you see changes.** A scheduled helper now checks on the project
   every day: it fixes broken builds, reviews dependency updates, and works
   through prioritised issues, asking before anything that needs a decision.

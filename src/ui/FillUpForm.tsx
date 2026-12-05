@@ -11,6 +11,7 @@ import type { FuelEntryDraft } from '../domain/fuelEntryDraft';
 import { LINK_TEXT_LIMITS } from '../data/fillUpLink';
 import { useFillUpForm } from './useFillUpForm';
 import { ReceiptScanField } from './ReceiptScanField';
+import { OdometerScanField } from './OdometerScanField';
 import { DecimalField } from './DecimalField';
 import { useDisplay, useUnits } from './session';
 import { gradeLabel, volumeWords } from './words';
@@ -58,8 +59,10 @@ interface Props {
  *
  * A receipt photo can be attached and read (`importReceipt.ts`): its gallons,
  * price, date and station go into fields that are still empty, and only when
- * the numbers corroborate each other. Manual entry stays the complete path —
- * scanning saves typing, it is never required. There is no live camera or pump
+ * the numbers corroborate each other. An odometer photo (#143,
+ * `scanOdometer.ts`) is the one exception to "blanks only": its reading is
+ * offered with a yes and a no, and taken only on the yes. Manual entry stays
+ * the complete path — scanning saves typing, it is never required. There is no live camera or pump
  * scanning; `docs/port.md` says why.
  */
 export function FillUpForm({
@@ -86,6 +89,10 @@ export function FillUpForm({
     typeNumber,
     pickDate,
     importPhoto,
+    odometerScan,
+    scanOdometer,
+    acceptOdometerScan,
+    discardOdometerScan,
     save,
     scanning,
     scanNote,
@@ -140,6 +147,16 @@ export function FillUpForm({
           odometerWarning ? `${idBase}-odometer-warning` : jump !== null ? `${idBase}-odometer-gap-warning` : undefined
         }
       />
+
+      {forLink === undefined && (
+        <OdometerScanField
+          state={odometerScan}
+          abbreviation={distanceSpec.abbreviation}
+          onFile={(file) => void scanOdometer(file)}
+          onAccept={acceptOdometerScan}
+          onDiscard={discardOdometerScan}
+        />
+      )}
 
       {odometerWarning && previous !== null && (
         // A warning, not a block: this is usually a typo, but it can be a
