@@ -148,6 +148,18 @@ issue per run.
   succeeded **and** the change needs nothing from the owner first **and** it
   touches nothing on the never-list. A red check: fix it, once or twice; then
   ask.
+- Merge with exactly this command — `.claude/settings.json` allows it and no
+  other shape, so a different one is refused:
+
+  <!-- merge-command -->
+  ```bash
+  gh api -X PUT repos/kja031199/fueltracker-web/pulls/<number>/merge -f merge_method=squash -f sha=<head sha>
+  ```
+  <!-- /merge-command -->
+
+  A title (`-f commit_title=…`) does not fit the rule; GitHub takes the pull
+  request's title. If the merge is still refused, ask (§7) — never try another
+  route to merge.
 - After a merge, wait for that commit's `deploy.yml` run. If it fails, open a
   revert pull request at once, merge it when green, and ask about the cause.
 
@@ -157,7 +169,9 @@ Each of these is the owner's to decide. Ask (§7); do not act.
 
 - Merge a change to `firestore.rules`, `firestore.indexes.json`,
   `firebase.json`, `.github/workflows/deploy.yml`, `.github/actions/`,
-  `.github/firebase-cli/`, `.github/dependabot.yml`, or this file.
+  `.github/firebase-cli/`, `.github/dependabot.yml`, `.claude/`, or this
+  file. `.claude/settings.json` holds your permissions; only the owner changes
+  them.
 - Add, remove, rename or weaken a required check, or touch branch protection,
   repository settings, secrets or Variables.
 - Force-push; push to `main`; delete a branch you did not create; close an

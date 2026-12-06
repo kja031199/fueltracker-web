@@ -1,0 +1,7 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(gh api -X PUT repos/kja031199/fueltracker-web/pulls/*/merge -f merge_method=squash -f sha=*)"
+    ]
+  }
+}
