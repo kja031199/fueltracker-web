@@ -169,6 +169,24 @@ pull a newer workbox and clear eight findings at once. It does not — 2.0.0
 depends on the same `workbox-build` 7.4.1. A major version bump with no security
 benefit is risk paid for nothing, so it was reverted.
 
+### Dependabot's security alerts (#163)
+
+GitHub's Dependabot alerts list the same advisories by number. Each alert is
+either fixed or dismissed with the reason written here. On 2026-12-06 the
+built JavaScript was grepped again, before and after the fixes, and holds
+none of these packages; it did not change by a byte.
+
+| Alerts | Package | Outcome |
+|---|---|---|
+| #15, #17–#20 | `undici` (jsdom, tests only) | Fixed: 8.14.1 |
+| #8–#11 | `fast-uri` (ajv in workbox-build) | Fixed: 3.1.9 |
+| #7, #12 | `serialize-javascript` (the build's terser plugin) | Fixed: 7.1.5 |
+| #5, #6 | `@grpc/grpc-js` | Dismissed, tolerable risk: the Node transport above. `@firebase/firestore` still pins `~1.9`, so no fix can be applied |
+| #25 | `minimatch` 10 (workbox-build's `glob`) | Dismissed, tolerable risk: a denial of service from crafted glob patterns, in a build tool that only ever sees this repository's own patterns. The fix is `minimatch` 11, a major that `glob` 11, and so `workbox-build`, does not accept |
+
+The deploy CLI's alerts are in its own tree; see
+[deploying.md](deploying.md#the-deploy-toolchain-is-pinned).
+
 ## Known gaps, accepted for now (#82)
 
 **No per-account quota.** The rules bound every *document* — its fields, its
