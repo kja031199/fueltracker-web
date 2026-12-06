@@ -174,7 +174,9 @@ benefit is risk paid for nothing, so it was reverted.
 GitHub's Dependabot alerts list the same advisories by number. Each alert is
 either fixed or dismissed with the reason written here. On 2026-12-06 the
 built JavaScript was grepped again, before and after the fixes, and holds
-none of these packages; it did not change by a byte.
+none of these packages; it did not change by a byte. A second batch of
+advisories arrived the same afternoon (alerts #38–#70). The same check held for
+that batch too, the service worker included.
 
 | Alerts | Package | Outcome |
 |---|---|---|
@@ -182,7 +184,11 @@ none of these packages; it did not change by a byte.
 | #8–#11 | `fast-uri` (ajv in workbox-build) | Fixed: 3.1.9 |
 | #7, #12 | `serialize-javascript` (the build's terser plugin) | Fixed: 7.1.5 |
 | #5, #6 | `@grpc/grpc-js` | Dismissed, tolerable risk: the Node transport above. `@firebase/firestore` still pins `~1.9`, so no fix can be applied |
-| #25 | `minimatch` 10 (workbox-build's `glob`) | Dismissed, tolerable risk: a denial of service from crafted glob patterns, in a build tool that only ever sees this repository's own patterns. The fix is `minimatch` 11, a major that `glob` 11, and so `workbox-build`, does not accept |
+| #25, #58 | `minimatch` 10 (workbox-build's `glob`) | Dismissed, tolerable risk: a denial of service from crafted glob patterns, and `escape()` matching more or less than its input. This build tool only ever sees this repository's own patterns, and never escapes one. The fix is `minimatch` 11, a major that `glob` 11, and so `workbox-build`, does not accept |
+| #68 | `glob` 11 (workbox-build) | Dismissed, tolerable risk: an absolute `ignore` pattern is skipped when the root path contains braces. The precache globs and root are ours, and contain none. The fix is `glob` 14, a major `workbox-build` does not accept |
+| #57, #66, #67 | `cross-spawn` (dev tooling) | Fixed: 7.1.2 |
+| #62 | `terser` (the service worker's minifier) | Fixed: 5.51.4. The built service worker is byte-identical |
+| #59–#61, #63–#65, #69, #70 | `websocket-driver` | Fixed: 0.8.3. In the runtime tree, through `@firebase/database` → `faye-websocket`: the Node WebSocket client. The browser build uses the platform's own `WebSocket` and contains neither package |
 
 The deploy CLI's alerts are in its own tree; see
 [deploying.md](deploying.md#the-deploy-toolchain-is-pinned).

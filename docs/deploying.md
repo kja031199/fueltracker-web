@@ -277,18 +277,20 @@ success while making the deploy tool older. (The pinned version is in
 prose goes stale on the next bump — `src/test/pins.test.ts` refuses one.)
 
 On 2026-12-06 (#163) the CLI moved to the newest 15.x and its tree was
-refreshed. That fixed `tar` (alert #36) and `@hono/node-server` (#26, #27).
-Fourteen alerts remain, each fixed only in a major version this CLI's own
-dependencies do not accept. Forcing one into the tool that holds the deploy
-credential would be the larger risk. They are dismissed as tolerable risk, for
-these reasons:
+refreshed. That fixed `tar` (alert #36) and `@hono/node-server` (#26, #27). A
+second batch of advisories the same day was fixed in range too: `cross-spawn`
+7.1.2 (#39, #52, #53) and `ws` 8.23.1 (#41). Every alert left is fixed only in
+a major version this CLI's own dependencies do not accept. Forcing one into the
+tool that holds the deploy credential would be the larger risk. They are
+dismissed as tolerable risk, for these reasons:
 
 | Alerts | Package | Why it stays |
 |---|---|---|
-| #28–#35, #37 | `tar` 7 | Crafted-archive extraction: path escapes, hangs, crashes. The fix is `tar` 8, and `firebase-tools` accepts `^7.5`. The deploy extracts no archive anybody else made: it uploads our own `dist/` and rules, and installs with `--ignore-scripts` |
+| #28–#35, #37, #42–#51, #55 | `tar` 7 | Crafted-archive extraction: path escapes, hangs, crashes, memory exhaustion. The fix is `tar` 8, and `firebase-tools` accepts `^7.5`. The deploy extracts no archive anybody else made: it uploads our own `dist/` and rules, and installs with `--ignore-scripts` |
 | #2 | `@opentelemetry/core` 1 | Unbounded W3C Baggage parsing, through `@google-cloud/pubsub`, which a hosting-and-rules deploy never calls |
 | #1 | `uuid` 9 | A missing bounds check when a caller passes its own buffer to v3/v5/v6, through `gaxios`; the fix is `uuid` 11 |
-| #24 | `minimatch` | A denial of service from crafted glob patterns. The CLI matches only our own `firebase.json` globs. The fix is `minimatch` 11, a major for every copy in this tree |
+| #24, #40 | `minimatch` | A denial of service from crafted glob patterns, and `escape()` matching more or less than its input. The CLI matches only our own `firebase.json` globs. The fix is `minimatch` 11, a major for every copy in this tree |
+| #38, #54 | `glob` 10 | A cancelled walk that keeps going, and an absolute `ignore` skipped under a braced root. The CLI walks only our own `dist/` with our own patterns. The fix is `glob` 13 or 14, a major |
 
 Revisit each when `firebase-tools` moves its range. Dependabot's own
 update pull request for this directory shows when that happens.
