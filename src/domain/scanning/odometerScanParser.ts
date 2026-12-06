@@ -8,12 +8,18 @@
  * shapes it recognises as *not* an odometer, then picks among what is left
  * using the vehicle's own history.
  *
- * Like the pump parser, this is **US-only by design**: the plausible range is
- * in miles.
+ * `parseOdometer` works in whatever unit the cluster shows: its history must be
+ * in that unit too. `readOdometer` is the entry point the form uses (#143): it
+ * converts the history from canonical miles into the reader's unit, parses,
+ * and returns both the number as shown and the canonical miles to store.
  *
- * **Nothing calls this yet, on purpose** (#96): it is kept for odometer
- * scanning, #143, and listed as kept in `src/test/reachable.test.ts`.
+ * @trap #143 — Never hand `parseOdometer` a history in miles for a kilometre
+ * cluster: a normal fill-up then reads as a 60% leap and the right number
+ * loses to a wrong one. Go through `readOdometer`.
  */
+
+import type { DistanceUnit } from '../units';
+import { distance } from '../units';
 
 /** How the candidate sits against the vehicle's recorded history. */
 export type OdometerValidation =
@@ -192,4 +198,34 @@ export function preferredOdometer(
   if (next === null) return current;
   if (current === null) return next;
   return rank(next.validation) >= rank(current.validation) ? next : current;
+}
+
+/** A reading off a dashboard photo, as shown and as stored. */
+export interface OdometerReading {
+  /** The number as the cluster shows it, in the reader's unit. */
+  readonly shown: number;
+  /** The same reading in canonical miles: what the fill-up stores. */
+  readonly miles: number;
+  /** Judged in the reader's unit; only `kind` is meant for display. */
+  readonly validation: OdometerValidation;
+}
+
+export interface ReadOdometerContext {
+  /** The unit the dashboard is read in: the reader's distance preference. */
+  readonly unit: DistanceUnit;
+  /** The car's last reading, canonical miles, or null with no history. */
+  readonly previousMiles: number | null;
+  /** The car's usual distance between fill-ups, canonical miles, if known. */
+  readonly typicalMiles: number | null;
+}
+
+/** The odometer in a photo's text, in the reader's unit (#143), or null. */
+export function readOdometer(lines: readonly string[], context: ReadOdometerContext): OdometerReading | null {
+  const spec = distance[context.unit];
+  const candidate = parseOdometer(lines, {
+    previousOdometer: context.previousMiles === null ? null : spec.fromMiles(context.previousMiles),
+    typicalMilesPerFill: spec.fromMiles(context.typicalMiles ?? DEFAULT_MILES_PER_FILL),
+  });
+  if (candidate === null) return null;
+  return { shown: candidate.value, miles: spec.toMiles(candidate.value), validation: candidate.validation };
 }

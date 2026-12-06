@@ -7,7 +7,7 @@ Track gas fill-ups and fuel economy in your browser. **Sign in with Google; your
 > **Status: complete, now with an account.** Add vehicles, log and edit
 > fill-ups, search and filter them, see your economy, spending and price trends
 > as KPIs and charts, **export a backup you can restore**, **install it and use
-> it with no network at all**, **photograph a receipt** to fill the form in, and
+> it with no network at all**, **photograph a receipt** or the dashboard's odometer to fill the form in, and
 > **sign in with Google so your log survives a cleared browser and follows you
 > to your phone**, and **share a car with someone so you both log it**, or **ask whoever filled
 > it up to send you the fill-up by link**, which waits for your approval. There is a test file beside nearly every module, plus a suite

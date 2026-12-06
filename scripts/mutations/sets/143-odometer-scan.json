@@ -1,0 +1,84 @@
+{
+  "title": "#143 Odometer scanning",
+  "tests": [
+    "src/domain/scanning/odometerScanParser.test.ts",
+    "src/ui/scanOdometer.dom.test.ts",
+    "src/ui/useFillUpForm.dom.test.ts",
+    "src/ui/OdometerScan.test.tsx",
+    "src/ui/FillUpLinks.test.tsx"
+  ],
+  "mutations": [
+    {
+      "name": "history handed over in miles for a kilometre cluster",
+      "file": "src/domain/scanning/odometerScanParser.ts",
+      "from": "    previousOdometer: context.previousMiles === null ? null : spec.fromMiles(context.previousMiles),",
+      "to": "    previousOdometer: context.previousMiles,"
+    },
+    {
+      "name": "usual distance not converted",
+      "file": "src/domain/scanning/odometerScanParser.ts",
+      "from": "    typicalMilesPerFill: spec.fromMiles(context.typicalMiles ?? DEFAULT_MILES_PER_FILL),",
+      "to": "    typicalMilesPerFill: context.typicalMiles ?? DEFAULT_MILES_PER_FILL,"
+    },
+    {
+      "name": "the reading stored as shown, not in miles",
+      "file": "src/domain/scanning/odometerScanParser.ts",
+      "from": "miles: spec.toMiles(candidate.value),",
+      "to": "miles: candidate.value,"
+    },
+    {
+      "name": "no reading becomes an empty offer",
+      "file": "src/ui/scanOdometer.ts",
+      "from": "  if (reading === null) {",
+      "to": "  if (reading === null && Math.random() > 2) {"
+    },
+    {
+      "name": "filled silently on reading",
+      "file": "src/ui/useFillUpForm.ts",
+      "from": "        outcome.ok\n          ? { scanning: false, reading: outcome.reading, note: null }",
+      "to": "        outcome.ok\n          ? (update('odometer', outcome.reading.miles), { scanning: false, reading: outcome.reading, note: null })"
+    },
+    {
+      "name": "taken into the value but not the field's text",
+      "file": "src/ui/useFillUpForm.ts",
+      "from": "    setNumericText((current) => ({ ...current, odometer: String(reading.shown) }));\n",
+      "to": ""
+    },
+    {
+      "name": "taken but the offer stays open",
+      "file": "src/ui/useFillUpForm.ts",
+      "from": "    update('odometer', reading.miles);\n    setOdometerScan(NO_ODOMETER_SCAN);",
+      "to": "    update('odometer', reading.miles);"
+    },
+    {
+      "name": "discard does nothing",
+      "file": "src/ui/useFillUpForm.ts",
+      "from": "  function discardOdometerScan(): void {\n    setOdometerScan(NO_ODOMETER_SCAN);",
+      "to": "  function discardOdometerScan(): void {"
+    },
+    {
+      "name": "history not passed",
+      "file": "src/ui/useFillUpForm.ts",
+      "from": "        typicalMiles: history.usual,",
+      "to": "        typicalMiles: null,"
+    },
+    {
+      "name": "far jump not flagged on the offer",
+      "file": "src/ui/OdometerScanField.tsx",
+      "from": "          {reading.validation.kind === 'implausiblyFar' && (",
+      "to": "          {reading.validation.kind === 'noHistory' && ("
+    },
+    {
+      "name": "backwards reading not flagged on the offer",
+      "file": "src/ui/OdometerScanField.tsx",
+      "from": "          {reading.validation.kind === 'belowLastReading' && (",
+      "to": "          {reading.validation.kind === 'noHistory' && ("
+    },
+    {
+      "name": "offered on a link too",
+      "file": "src/ui/FillUpForm.tsx",
+      "from": "      {forLink === undefined && (\n        <OdometerScanField",
+      "to": "      {(\n        <OdometerScanField"
+    }
+  ]
+}

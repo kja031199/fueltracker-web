@@ -274,6 +274,7 @@ describe('the submitter answers', () => {
     open({ store: makeStore({ author: SAM.uid }), user: SAM, hash: requestHash() });
     await screen.findByText(/kyle asked you/i);
     expect(screen.queryByRole('button', { name: /receipt photo/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /odometer from a photo/i })).not.toBeInTheDocument();
     expect(screen.queryByLabelText(/missed logging/i)).not.toBeInTheDocument();
     expect(screen.getByLabelText(/gas station/i)).toHaveAttribute('maxLength', String(LINK_TEXT_LIMITS.station));
     expect(screen.getByLabelText(/notes/i)).toHaveAttribute('maxLength', String(LINK_TEXT_LIMITS.notes));
