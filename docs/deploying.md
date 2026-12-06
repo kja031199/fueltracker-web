@@ -266,8 +266,8 @@ needed in two jobs, it would add 622 packages to an install that every other
 job performs, and it would change what `npm audit` reports about the tree that
 actually ships — which the assessment in #19 went to some trouble to pin down.
 
-What pinning does **not** do is make the tool's own tree clean. It has 16
-moderate advisories, and they were always there: `npx` installed the same tree
+What pinning does **not** do is make the tool's own tree clean. It had 16
+moderate advisories when it was pinned, and they were always there: `npx` installed the same tree
 and simply hid it. Worth knowing before reaching for `npm audit fix` in that
 directory, because the same trap #19 found in the app's tree is there too —
 npm offered **firebase-tools 13.11.2** as the "fix" for ten of the sixteen,
@@ -275,6 +275,23 @@ two majors *backwards* from the version pinned at the time. It would report
 success while making the deploy tool older. (The pinned version is in
 `.github/firebase-cli/package.json`; docs never quote a pin, because a copy in
 prose goes stale on the next bump — `src/test/pins.test.ts` refuses one.)
+
+On 2026-12-06 (#163) the CLI moved to the newest 15.x and its tree was
+refreshed. That fixed `tar` (alert #36) and `@hono/node-server` (#26, #27).
+Fourteen alerts remain, each fixed only in a major version this CLI's own
+dependencies do not accept. Forcing one into the tool that holds the deploy
+credential would be the larger risk. They are dismissed as tolerable risk, for
+these reasons:
+
+| Alerts | Package | Why it stays |
+|---|---|---|
+| #28–#35, #37 | `tar` 7 | Crafted-archive extraction: path escapes, hangs, crashes. The fix is `tar` 8, and `firebase-tools` accepts `^7.5`. The deploy extracts no archive anybody else made: it uploads our own `dist/` and rules, and installs with `--ignore-scripts` |
+| #2 | `@opentelemetry/core` 1 | Unbounded W3C Baggage parsing, through `@google-cloud/pubsub`, which a hosting-and-rules deploy never calls |
+| #1 | `uuid` 9 | A missing bounds check when a caller passes its own buffer to v3/v5/v6, through `gaxios`; the fix is `uuid` 11 |
+| #24 | `minimatch` | A denial of service from crafted glob patterns. The CLI matches only our own `firebase.json` globs. The fix is `minimatch` 11, a major for every copy in this tree |
+
+Revisit each when `firebase-tools` moves its range. Dependabot's own
+update pull request for this directory shows when that happens.
 
 The real mitigation for a credential sitting next to that much code is not to
 have a long-lived credential at all — see below.
