@@ -11,6 +11,29 @@ request. Every pull request that closes an issue adds its note here — the
 
 ## 2026-12-06
 
+- **Nothing you see changes.** The project's dependency security warnings are
+  cleared, and the daily helper now watches for new ones.
+  *Technical:* GitHub listed 29 open Dependabot alerts, 14 of them high, and a
+  second batch of 32 arrived the same afternoon, 4 of them critical.
+  - **Fixed, 30 in all:**
+    - first batch, app dev tooling: `undici`, `fast-uri`,
+      `serialize-javascript` (#164);
+    - first batch, deploy CLI, now the newest `firebase-tools` 15.x: `tar`,
+      `@hono/node-server` (#165);
+    - second batch: `websocket-driver` (Firebase's Node WebSocket client),
+      `cross-spawn`, `terser` and `ws` (#167).
+  - **Dismissed with written reasons, 31:** these have no fix their tree can
+    take without a major version. The reasons are in `docs/security.md` and
+    `docs/deploying.md`.
+  - **Nothing shipped changed:** none of the alerted packages is in the built
+    site. The site, its service worker included, is byte-identical before and
+    after.
+
+  `docs/agent.md` now puts security alerts in the agent's inbox. It fixes the
+  ones inside the app's ranges, and asks about the rest. It never dismisses one
+  itself; `agent.test.ts` holds both rules.
+  [#163](https://github.com/kja031199/fueltracker-web/issues/163) · [PR #166](https://github.com/kja031199/fueltracker-web/pull/166)
+
 - **Read the odometer from a photo.** On the fill-up form, **Read the odometer
   from a photo** finds the mileage on a dashboard picture and offers it — use
   it or discard it; nothing is filled in until you say so. It reads in your

@@ -57,6 +57,24 @@
       "file": "docs/agent.md",
       "from": "under `Waiting on the owner`, except your own (see Trust) |",
       "to": "under `Waiting on the owner` |"
+    },
+    {
+      "name": "security alerts left out of the inbox",
+      "file": "docs/agent.md",
+      "from": "| Security alerts | `dependabot/alerts?state=open` | `alert:<number>` |\n",
+      "to": ""
+    },
+    {
+      "name": "no procedure for security alerts",
+      "file": "docs/agent.md",
+      "from": "### Security alerts\n",
+      "to": "### Alerts\n"
+    },
+    {
+      "name": "the agent allowed to dismiss alerts",
+      "file": "docs/agent.md",
+      "from": "- Dismiss a security alert, or reopen one. Deciding a risk is tolerable is the\n  owner's call; propose it, with the reason.\n",
+      "to": ""
     }
   ]
 }
