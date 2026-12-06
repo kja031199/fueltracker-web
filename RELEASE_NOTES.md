@@ -9,7 +9,7 @@ request. Every pull request that closes an issue adds its note here — the
 "Release notes" check refuses one that does not
 ([how it works](docs/development.md#release-notes)).
 
-## 2026-12-05
+## 2026-12-06
 
 - **Read the odometer from a photo.** On the fill-up form, **Read the odometer
   from a photo** finds the mileage on a dashboard picture and offers it — use
@@ -23,6 +23,8 @@ request. Every pull request that closes an issue adds its note here — the
   reader; the hook holds the offer until it is taken. Thirteen recorded
   mutations, all killed.
   [#143](https://github.com/kja031199/fueltracker-web/issues/143) · [PR #160](https://github.com/kja031199/fueltracker-web/pull/160)
+
+## 2026-12-05
 
 - **Nothing you see changes.** A scheduled helper now checks on the project
   every day: it fixes broken builds, reviews dependency updates, and works
