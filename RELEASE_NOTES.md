@@ -13,15 +13,21 @@ request. Every pull request that closes an issue adds its note here — the
 
 - **Nothing you see changes.** The project's dependency security warnings are
   cleared, and the daily helper now watches for new ones.
-  *Technical:* GitHub listed 29 open Dependabot alerts, 14 of them high.
-  - **Fixed:** 11 in the app's dev tooling (`undici`, `fast-uri`,
-    `serialize-javascript`; #164) and 3 in the deploy CLI's tree, which moved
-    to the newest `firebase-tools` 15.x (`tar`, `@hono/node-server`; #165).
-  - **Dismissed with written reasons:** the 15 left have no fix this tree can
+  *Technical:* GitHub listed 29 open Dependabot alerts, 14 of them high, and a
+  second batch of 32 arrived the same afternoon, 4 of them critical.
+  - **Fixed, 30 in all:**
+    - first batch, app dev tooling: `undici`, `fast-uri`,
+      `serialize-javascript` (#164);
+    - first batch, deploy CLI, now the newest `firebase-tools` 15.x: `tar`,
+      `@hono/node-server` (#165);
+    - second batch: `websocket-driver` (Firebase's Node WebSocket client),
+      `cross-spawn`, `terser` and `ws` (#167).
+  - **Dismissed with written reasons, 31:** these have no fix their tree can
     take without a major version. The reasons are in `docs/security.md` and
     `docs/deploying.md`.
   - **Nothing shipped changed:** none of the alerted packages is in the built
-    site, which was checked by grepping it before and after.
+    site. The site, its service worker included, is byte-identical before and
+    after.
 
   `docs/agent.md` now puts security alerts in the agent's inbox. It fixes the
   ones inside the app's ranges, and asks about the rest. It never dismisses one
