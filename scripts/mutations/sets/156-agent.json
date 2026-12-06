@@ -1,5 +1,5 @@
 {
-  "title": "#156 The agent merges on the workflows' own checks",
+  "title": "#156 The agent merges on the workflows' own checks, and may merge only",
   "tests": [
     "src/test/agent.test.ts"
   ],
@@ -27,6 +27,36 @@
       "file": ".github/workflows/release-notes.yml",
       "from": "jobs:\n",
       "to": "jobs:\n  extra:\n    name: Something new\n    runs-on: ubuntu-latest\n    steps:\n      - run: 'true'\n"
+    },
+    {
+      "name": "the agent's permissions widened beyond the merge",
+      "file": ".claude/settings.json",
+      "from": "    \"allow\": [\n",
+      "to": "    \"allow\": [\n      \"Bash(gh api *)\",\n"
+    },
+    {
+      "name": "the procedure's merge command no longer fits the rule",
+      "file": "docs/agent.md",
+      "from": "/merge -f merge_method=squash -f sha=<head sha>",
+      "to": "/merge -f merge_method=merge -f sha=<head sha>"
+    },
+    {
+      "name": "the agent allowed to edit its own permissions",
+      "file": "docs/agent.md",
+      "from": "`.github/firebase-cli/`, `.github/dependabot.yml`, `.claude/`, or this",
+      "to": "`.github/firebase-cli/`, `.github/dependabot.yml`, or this"
+    },
+    {
+      "name": "the agent's comments carry no mark of their own",
+      "file": "docs/agent.md",
+      "from": "  owner's, so everything you post appears as `kja031199` too. End every comment\n  and pull request body you write with the line `<!-- maintenance-agent -->`. A\n",
+      "to": "  owner's, so everything you post appears as `kja031199` too. A\n"
+    },
+    {
+      "name": "the inbox takes the agent's own comments for the owner's",
+      "file": "docs/agent.md",
+      "from": "under `Waiting on the owner`, except your own (see Trust) |",
+      "to": "under `Waiting on the owner` |"
     }
   ]
 }
