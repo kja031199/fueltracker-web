@@ -141,3 +141,19 @@ describe('the agent may merge, and only merge (#156)', () => {
     ).toBe(false);
   });
 });
+
+describe("the agent can tell the owner's words from its own (#156)", () => {
+  // The agent posts with the owner's credential, so both appear as kja031199.
+  // Without a mark of its own, a later run could take its own question for
+  // the owner's answer.
+  const doc = readFileSync('docs/agent.md', 'utf8');
+  const trust = doc.slice(doc.indexOf('## Trust'), doc.indexOf('## 0.'));
+
+  test('every comment it writes carries its mark', () => {
+    expect(trust).toContain('`<!-- maintenance-agent -->`');
+  });
+
+  test('the inbox reads only unmarked comments as the owner', () => {
+    expect(doc).toMatch(/The owner's answers \|[^\n]*except your own/);
+  });
+});

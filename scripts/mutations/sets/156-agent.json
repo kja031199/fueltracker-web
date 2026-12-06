@@ -45,6 +45,18 @@
       "file": "docs/agent.md",
       "from": "`.github/firebase-cli/`, `.github/dependabot.yml`, `.claude/`, or this",
       "to": "`.github/firebase-cli/`, `.github/dependabot.yml`, or this"
+    },
+    {
+      "name": "the agent's comments carry no mark of their own",
+      "file": "docs/agent.md",
+      "from": "  owner's, so everything you post appears as `kja031199` too. End every comment\n  and pull request body you write with the line `<!-- maintenance-agent -->`. A\n",
+      "to": "  owner's, so everything you post appears as `kja031199` too. A\n"
+    },
+    {
+      "name": "the inbox takes the agent's own comments for the owner's",
+      "file": "docs/agent.md",
+      "from": "under `Waiting on the owner`, except your own (see Trust) |",
+      "to": "under `Waiting on the owner` |"
     }
   ]
 }
