@@ -157,3 +157,24 @@ describe("the agent can tell the owner's words from its own (#156)", () => {
     expect(doc).toMatch(/The owner's answers \|[^\n]*except your own/);
   });
 });
+
+describe('the agent reads security alerts, and never dismisses one (#163)', () => {
+  // Dependabot's security alerts are a different feed from its update pull
+  // requests, and 29 sat unseen until a run happened to mention them. Reading
+  // them is the agent's job; deciding one is acceptable is the owner's.
+  const doc = readFileSync('docs/agent.md', 'utf8');
+  const inbox = doc.slice(doc.indexOf('## 1. Read the inbox'), doc.indexOf('## 2.'));
+  const never = doc.slice(doc.indexOf('## 6. Never'), doc.indexOf('## 7.'));
+
+  test('the inbox lists open security alerts, keyed by number', () => {
+    expect(inbox).toMatch(/^\| Security alerts \| `dependabot\/alerts\?state=open` \| `alert:<number>` \|$/m);
+  });
+
+  test('there is a procedure for them', () => {
+    expect(doc).toContain('### Security alerts');
+  });
+
+  test('dismissing one is on the never-list', () => {
+    expect(never).toMatch(/Dismiss a security alert/);
+  });
+});

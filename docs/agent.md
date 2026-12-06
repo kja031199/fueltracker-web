@@ -71,6 +71,7 @@ key; skip any key already under `Handled` in the log.
 | The weekly pin check | latest run of `pins.yml` | `run:<id>` |
 | The weekly mutation run | latest run of `mutation.yml` | `run:<id>` |
 | Dependabot pull requests | open pulls by `dependabot[bot]` | `dep:#<n>@<head sha>` |
+| Security alerts | `dependabot/alerts?state=open` | `alert:<number>` |
 | The owner's answers | comments by `kja031199` since `Last run:` on every issue or pull request under `Waiting on the owner`, except your own (see Trust) | `comment:<id>` |
 | The backlog | open issues with a `priority:` label, except #101 and the log | `issue:#<n>` |
 
@@ -106,6 +107,29 @@ For each open Dependabot pull request:
    breaking note — **do not merge**. Comment your verdict on the pull request:
    what changed, what in this code it touches, and whether you would merge it.
    Put it under `Waiting on the owner`.
+
+### Security alerts
+
+Dependabot's security alerts are a separate feed from its update pull
+requests. For each open alert not yet handled:
+
+1. Find where it lives: the manifest (`package-lock.json` or
+   `.github/firebase-cli/package-lock.json`), its scope (runtime or
+   development), and which package pulls it in (`npm ls <package>`).
+2. Check whether it reaches what ships. Build (`npm run build`) and grep
+   `dist/` for the package. Say what you found; "dev only" is a claim until
+   the grep agrees.
+3. **Fix it** — one pull request (§5), merged when green — only if the
+   patched version is in the app's own lockfile **and** within the ranges
+   already declared (`npm update <package>`; no `package.json` change, no
+   major, no `overrides`), **and** the built JavaScript does not change, or
+   you can say exactly why it did.
+4. Otherwise — the deploy CLI's tree (never-list), a major version, an
+   `overrides` entry, or no patched version at all — **ask** (§7) on the
+   tracking issue for security alerts, #163 or its successor: the alert
+   numbers, where each lives, whether it ships, and what you would do.
+   Alerts already explained in `docs/security.md` or `docs/deploying.md`
+   need only a pointer.
 
 ## 4. Work the backlog
 
@@ -186,6 +210,8 @@ Each of these is the owner's to decide. Ask (§7); do not act.
 - Commit a Firebase config, a credential, the user's personal data, or a model
   identifier.
 - Spend money or create accounts, projects or services.
+- Dismiss a security alert, or reopen one. Deciding a risk is tolerable is the
+  owner's call; propose it, with the reason.
 
 ## 7. Ask
 

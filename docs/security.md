@@ -172,7 +172,9 @@ benefit is risk paid for nothing, so it was reverted.
 ### Dependabot's security alerts (#163)
 
 GitHub's Dependabot alerts list the same advisories by number. Each alert is
-either fixed or dismissed with the reason written here. On 2026-12-06 the
+either fixed or dismissed with the reason written here. The maintenance agent
+reads new ones each day and fixes or asks about them, but never dismisses one
+(`docs/agent.md`). On 2026-12-06 the
 built JavaScript was grepped again, before and after the fixes, and holds
 none of these packages; it did not change by a byte.
 
