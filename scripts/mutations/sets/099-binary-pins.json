@@ -38,7 +38,7 @@
       "name": "the docs quoting a pin again",
       "file": "docs/deploying.md",
       "from": "two majors *backwards* from the version pinned at the time.",
-      "to": "two majors *backwards* from the pinned 15.34.2."
+      "to": "two majors *backwards* from the pinned 15.38.1."
     },
     {
       "name": "the weekly run dropped",
