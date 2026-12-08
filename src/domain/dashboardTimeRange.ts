@@ -39,6 +39,15 @@ function subtractMonths(from: Date, months: number): Date {
 }
 
 /**
+ * `months` whole months after `from`, clamping the day the same way — 31 August
+ * plus six months is 28 February. A service interval's due date (#6) is
+ * measured with this, so it cannot roll past the end of a short month.
+ */
+export function addMonths(from: Date, months: number): Date {
+  return subtractMonths(from, -months);
+}
+
+/**
  * The earliest date this range includes, or `null` for "all time".
  *
  * `now` is an explicit argument rather than a read of the wall clock, so a

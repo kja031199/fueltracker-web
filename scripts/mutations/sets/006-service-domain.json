@@ -1,0 +1,106 @@
+{
+  "title": "#6 Service records: the gate, due dates and running costs",
+  "tests": [
+    "src/domain/serviceDraft.test.ts",
+    "src/domain/serviceDue.test.ts",
+    "src/domain/serviceCosts.test.ts"
+  ],
+  "mutations": [
+    {
+      "name": "gate: infinite cost accepted",
+      "file": "src/domain/serviceDraft.ts",
+      "from": "  if (typeof cost !== 'number' || !Number.isFinite(cost) || cost < 0) return null;",
+      "to": "  if (typeof cost !== 'number' || Number.isNaN(cost) || cost < 0) return null;"
+    },
+    {
+      "name": "gate: negative cost accepted",
+      "file": "src/domain/serviceDraft.ts",
+      "from": "  if (typeof cost !== 'number' || !Number.isFinite(cost) || cost < 0) return null;",
+      "to": "  if (typeof cost !== 'number' || !Number.isFinite(cost)) return null;"
+    },
+    {
+      "name": "gate: zero cost refused",
+      "file": "src/domain/serviceDraft.ts",
+      "from": "  if (typeof cost !== 'number' || !Number.isFinite(cost) || cost < 0) return null;",
+      "to": "  if (typeof cost !== 'number' || !Number.isFinite(cost) || cost <= 0) return null;"
+    },
+    {
+      "name": "gate: infinite odometer accepted",
+      "file": "src/domain/serviceDraft.ts",
+      "from": "  if (odometer !== null && !(Number.isFinite(odometer) && odometer > 0)) return null;",
+      "to": "  if (odometer !== null && !(odometer > 0)) return null;"
+    },
+    {
+      "name": "gate: zero odometer accepted",
+      "file": "src/domain/serviceDraft.ts",
+      "from": "  if (odometer !== null && !(Number.isFinite(odometer) && odometer > 0)) return null;",
+      "to": "  if (odometer !== null && !(Number.isFinite(odometer) && odometer >= 0)) return null;"
+    },
+    {
+      "name": "gate: invalid date accepted",
+      "file": "src/domain/serviceDraft.ts",
+      "from": "  if (!Number.isFinite(input.date.getTime())) return null;\n",
+      "to": ""
+    },
+    {
+      "name": "gate: blank title accepted for a repair",
+      "file": "src/domain/serviceDraft.ts",
+      "from": "  if (NEEDS_TITLE.has(kind) && title.trim() === '') return null;",
+      "to": "  if (NEEDS_TITLE.has(kind) && title === '') return null;"
+    },
+    {
+      "name": "gate: unknown kind read as other",
+      "file": "src/domain/serviceDraft.ts",
+      "from": "  return (SERVICE_KINDS as readonly unknown[]).includes(raw) ? (raw as ServiceKind) : null;",
+      "to": "  return (SERVICE_KINDS as readonly unknown[]).includes(raw) ? (raw as ServiceKind) : 'other';"
+    },
+    {
+      "name": "gate: oversized receipt kept",
+      "file": "src/domain/serviceDraft.ts",
+      "from": "receipt.byteLength <= MAX_RECEIPT_BYTES ? receipt : null;",
+      "to": "true ? receipt : null;"
+    },
+    {
+      "name": "gate: shop not bounded",
+      "file": "src/domain/serviceDraft.ts",
+      "from": "    shop: boundText(input.shop ?? '', TEXT_LIMITS.station),",
+      "to": "    shop: input.shop ?? '',"
+    },
+    {
+      "name": "due: measured from the first service, not the latest",
+      "file": "src/domain/serviceDue.ts",
+      "from": "    if (last === null || s.date.getTime() > last.date.getTime()) last = s;",
+      "to": "    if (last === null || s.date.getTime() < last.date.getTime()) last = s;"
+    },
+    {
+      "name": "due: overdue only past the distance",
+      "file": "src/domain/serviceDue.ts",
+      "from": "      if (milesLeft <= 0) status = worse(status, 'overdue');",
+      "to": "      if (milesLeft < 0) status = worse(status, 'overdue');"
+    },
+    {
+      "name": "due: no two-week floor",
+      "file": "src/domain/serviceDue.ts",
+      "from": "    const window = Math.max(SOON_MIN_MS, (dueDate.getTime() - last.date.getTime()) * SOON_FRACTION);",
+      "to": "    const window = (dueDate.getTime() - last.date.getTime()) * SOON_FRACTION;"
+    },
+    {
+      "name": "due: a hostile odometer counts as latest",
+      "file": "src/domain/serviceDue.ts",
+      "from": "  return value !== null && Number.isFinite(value) && value > 0;",
+      "to": "  return value !== null && value > 0;"
+    },
+    {
+      "name": "costs: services before the window counted",
+      "file": "src/domain/serviceCosts.ts",
+      "from": "    if (windowed && at < (from as number)) continue;\n",
+      "to": ""
+    },
+    {
+      "name": "costs: hostile cost counted",
+      "file": "src/domain/serviceCosts.ts",
+      "from": "    if (!Number.isFinite(at) || !Number.isFinite(s.cost) || s.cost < 0) continue;",
+      "to": "    if (!Number.isFinite(at)) continue;"
+    }
+  ]
+}
