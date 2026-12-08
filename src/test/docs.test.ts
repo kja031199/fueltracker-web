@@ -78,7 +78,7 @@ describe('CLAUDE.md is an index, and the rules live beside the code (#100)', () 
 
   // How many rules were moved out of CLAUDE.md. Raise it as rules are added;
   // fewer means one was deleted along with the code it guarded, or untagged.
-  const MOVED = 103;
+  const MOVED = 107;
 
   test('stays short: a long manual is one nobody reads', () => {
     expect(claude.split('\n').length).toBeLessThanOrEqual(160);
