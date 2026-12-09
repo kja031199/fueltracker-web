@@ -3,7 +3,7 @@ import { allowedUidsInRules, rulesEnvironment, signedIn } from '../../test/emula
 import type { RulesTestEnvironment } from '@firebase/rules-unit-testing';
 import { doc, setDoc, type Firestore } from 'firebase/firestore';
 import { InMemoryRepository } from '../repository';
-import type { FillUpRecord, PendingFillUpRecord, VehicleRecord } from '../records';
+import type { FillUpRecord, PendingFillUpRecord, ServiceRecord, VehicleRecord } from '../records';
 import { FuelTrackerStore } from '../store';
 import type { Account } from '../sharing';
 import { syncAll, type SharingSync } from '../shareSync';
@@ -97,6 +97,7 @@ describe('sharing through the real rules', () => {
         vehicles: new InMemoryRepository<VehicleRecord>(),
         fillUps: new InMemoryRepository<FillUpRecord>(),
         pendingFillUps: new InMemoryRepository<PendingFillUpRecord>(),
+        services: new InMemoryRepository<ServiceRecord>(),
       },
       clock,
       account.uid,

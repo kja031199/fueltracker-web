@@ -194,7 +194,7 @@ describe('upgrading the device’s database to hold them (#91)', () => {
     await db.open();
     expect(await db.vehicles.count()).toBe(1);
     expect(await db.knownVersions.count()).toBe(0);
-    expect(db.verno).toBe(4);
+    expect(db.verno).toBe(5);
     db.close();
   });
 });

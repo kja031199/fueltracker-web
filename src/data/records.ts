@@ -26,6 +26,7 @@
 
 import type { FuelGrade } from '../domain/fuelGrade';
 import type { FuelEntryStats } from '../domain/models';
+import type { ServiceKind } from '../domain/serviceDraft';
 
 /**
  * The version of the stored shape. A row stamped with a higher one is never
@@ -111,6 +112,39 @@ export interface PendingFillUpRecord extends SyncFields {
 }
 
 /**
+ * A service — maintenance or a repair — on one car (#6). Built only from a
+ * `ServiceDraft` (`serviceFromDraft`), as a fill-up is only built from a
+ * `FuelEntryDraft`.
+ */
+export interface ServiceRecord extends SyncFields {
+  readonly vehicleId: string;
+  /** Epoch ms. */
+  readonly date: number;
+  /** A stored identifier, never words (#94). */
+  readonly kind: ServiceKind;
+  /** Miles, or `null` for a service with no reading: a registration renewal. */
+  readonly odometer: number | null;
+  readonly title: string;
+  /** What it cost, in the reader's currency. Zero is warranty work. */
+  readonly cost: number;
+  readonly shop: string;
+  readonly notes: string;
+  readonly receiptImageData: Uint8Array | null;
+  /** The account that logged it, or `null` (#66). Not optional: no row predates it. */
+  readonly enteredBy: string | null;
+}
+
+/** A service as a list holds it: without the photo bytes (#53's reason, `FillUpSummary`). */
+export type ServiceSummary = Omit<ServiceRecord, 'receiptImageData'> & {
+  readonly hasReceipt: boolean;
+};
+
+export function toServiceSummary(record: ServiceRecord): ServiceSummary {
+  const { receiptImageData: _bytes, ...rest } = record;
+  return { ...rest, hasReceipt: hasReceipt(record) };
+}
+
+/**
  * Everything the store holds: every row of every collection, tombstones
  * included. What `exportSnapshot` returns, what `importBackup` merges, what a
  * sync pulls and pushes, and what a backup file wraps.
@@ -126,10 +160,24 @@ export interface Snapshot {
 }
 
 /**
+ * Everything the device holds (#6): the `Snapshot` sync exchanges, and the
+ * service records, which a backup carries and the account does not yet.
+ *
+ * @trap #6 — Services are in the backup, not in sync: `Snapshot` is what sync
+ * pulls, merges and pushes, and the rules have no `services` collection until
+ * #6's rules-and-sync pull request. That pull request moves `services` into
+ * `Snapshot` and retires this type; until then, a sync merge passes no
+ * `services` and leaves the device's alone.
+ */
+export interface DeviceSnapshot extends Snapshot {
+  readonly services: readonly ServiceRecord[];
+}
+
+/**
  * Presence check for a usable receipt. Empty bytes count as none, so a stray
  * zero-length blob never shows an empty thumbnail slot.
  */
-export function hasReceipt(record: Pick<FillUpRecord, 'receiptImageData'>): boolean {
+export function hasReceipt(record: { readonly receiptImageData: Uint8Array | null }): boolean {
   return record.receiptImageData !== null && record.receiptImageData.byteLength > 0;
 }
 

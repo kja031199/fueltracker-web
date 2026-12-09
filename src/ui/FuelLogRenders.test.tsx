@@ -3,7 +3,7 @@ import { draft, makeStore } from '../test/fixtures';
 import type { ReactElement } from 'react';
 import { act, render, waitFor } from '@testing-library/react';
 import { InMemoryRepository } from '../data/repository';
-import type { FillUpRecord, PendingFillUpRecord, VehicleRecord } from '../data/records';
+import type { FillUpRecord, PendingFillUpRecord, ServiceRecord, VehicleRecord } from '../data/records';
 import { InMemoryRemoteStore } from '../data/testing/inMemoryRemote';
 import { InMemorySharingWorld } from '../data/testing/inMemorySharing';
 import { InMemoryShareLedger } from '../data/testing/inMemoryShareLedger';
@@ -195,6 +195,7 @@ describe('loads that overlap (#88)', () => {
       vehicles: new InMemoryRepository<VehicleRecord>(),
       fillUps: new InMemoryRepository<FillUpRecord>(),
       pendingFillUps: new InMemoryRepository<PendingFillUpRecord>(),
+      services: new InMemoryRepository<ServiceRecord>(),
     });
     const first = await store.addVehicle({ name: 'Civic' });
     const second = await store.addVehicle({ name: 'Jazz' });

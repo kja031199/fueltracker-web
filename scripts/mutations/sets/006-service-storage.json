@@ -1,0 +1,156 @@
+{
+  "title": "#6 Service records: storage, the decoder, tombstones and the backup",
+  "tests": ["src/data/serviceStorage.test.ts"],
+  "mutations": [
+    {
+      "name": "decoder: unknown kind read as other",
+      "file": "src/data/recordValidation.ts",
+      "from": "  const kind = serviceKindFromRaw(value.kind);",
+      "to": "  const kind = serviceKindFromRaw(value.kind) ?? 'other';"
+    },
+    {
+      "name": "decoder: infinite cost accepted",
+      "file": "src/data/recordValidation.ts",
+      "from": "  if (!isFiniteNumber(value.cost)) return `service ${common.id}: cost is not a number`;",
+      "to": "  if (typeof value.cost !== 'number') return `service ${common.id}: cost is not a number`;"
+    },
+    {
+      "name": "decoder: text reading accepted",
+      "file": "src/data/recordValidation.ts",
+      "from": "  if (odometer !== null && !isFiniteNumber(odometer)) {",
+      "to": "  if (odometer !== null && typeof odometer === 'number' && !Number.isFinite(odometer)) {"
+    },
+    {
+      "name": "decoder: receipt not bounded",
+      "file": "src/data/recordValidation.ts",
+      "from": "    notes: textOr(value.notes, TEXT_LIMITS.notes),\n    receiptImageData: receipt(value.receiptImageData),",
+      "to": "    notes: textOr(value.notes, TEXT_LIMITS.notes),\n    receiptImageData: value.receiptImageData as Uint8Array | null,"
+    },
+    {
+      "name": "decoder: title not bounded",
+      "file": "src/data/recordValidation.ts",
+      "from": "    title: textOr(value.title, TEXT_LIMITS.name),",
+      "to": "    title: textOr(value.title),"
+    },
+    {
+      "name": "decoder: a tombstone read whole",
+      "file": "src/data/recordValidation.ts",
+      "from": "    return asTombstone(tombstoneService, common, {",
+      "to": "    if (common.deletedAt === null) return asTombstone(tombstoneService, common, {"
+    },
+    {
+      "name": "tombstone keeps the receipt",
+      "file": "src/data/tombstone.ts",
+      "from": "  notes: '',\n  receiptImageData: null,\n  // Kept, as on a fill-up (#66)",
+      "to": "  notes: '',\n  receiptImageData: row.receiptImageData,\n  // Kept, as on a fill-up (#66)"
+    },
+    {
+      "name": "tombstone keeps the cost",
+      "file": "src/data/tombstone.ts",
+      "from": "  title: '',\n  cost: 0,",
+      "to": "  title: '',\n  cost: row.cost,"
+    },
+    {
+      "name": "import skips the write gate",
+      "file": "src/data/backup.ts",
+      "from": "      if (serviceDraftFromRecord(incoming) === null) {",
+      "to": "      if (serviceDraftFromRecord(incoming) === undefined) {"
+    },
+    {
+      "name": "import stores an unstorable car id",
+      "file": "src/data/backup.ts",
+      "from": "      rejected.push(`service ${incoming.id}: its vehicle id cannot be stored`);\n      return false;",
+      "to": "      return true;"
+    },
+    {
+      "name": "import leaves text unbounded",
+      "file": "src/data/backup.ts",
+      "from": "repos.services, services.map(boundServiceText), {",
+      "to": "repos.services, services, {"
+    },
+    {
+      "name": "import ignores services",
+      "file": "src/data/backup.ts",
+      "from": "  const services = 'services' in snapshot ? snapshot.services : [];",
+      "to": "  const services: readonly ServiceRecord[] = [];"
+    },
+    {
+      "name": "export leaves services out",
+      "file": "src/data/backup.ts",
+      "from": "  return { ...snapshot, services };",
+      "to": "  return { ...snapshot, services: services.filter((row) => row.deletedAt === null) };"
+    },
+    {
+      "name": "file written without services",
+      "file": "src/data/backupFormat.ts",
+      "from": "    services: snapshot.services.map((record) => ({",
+      "to": "    services: snapshot.services.filter(() => false).map((record) => ({"
+    },
+    {
+      "name": "file read without services",
+      "file": "src/data/backupFormat.ts",
+      "from": "    thisVersion(file['services']).map((row) => withReceiptBytes(row, skipped)),",
+      "to": "    [].map((row) => withReceiptBytes(row, skipped)),"
+    },
+    {
+      "name": "file services not decoded",
+      "file": "src/data/backupFormat.ts",
+      "from": "    validateService,\n    skipped,",
+      "to": "    (row) => row as ServiceRecord,\n    skipped,"
+    },
+    {
+      "name": "removing a car leaves its services live",
+      "file": "src/data/store.ts",
+      "from": "      await r.services.putMany(services.map((row) => tombstoneService(row, this.clock.now())));\n",
+      "to": ""
+    },
+    {
+      "name": "forgetting a car keeps its services",
+      "file": "src/data/replica.ts",
+      "from": "[r.fillUps, r.pendingFillUps, r.services] as const",
+      "to": "[r.fillUps, r.pendingFillUps] as const"
+    },
+    {
+      "name": "scrub skips services",
+      "file": "src/data/store.ts",
+      "from": "        (await this.scrub(r.services, tombstoneService)),",
+      "to": "        0,"
+    },
+    {
+      "name": "edit saved over a deleted service",
+      "file": "src/data/store.ts",
+      "from": "      if (existing === undefined) throw new StaleEdit('service-gone');",
+      "to": "      if (existing === undefined) return serviceFromDraft(draft, { id, vehicleId: '', updatedAt: 0, enteredBy: null });"
+    },
+    {
+      "name": "edit saved on a car that has gone",
+      "file": "src/data/store.ts",
+      "from": "      if ((await r.vehicles.get(existing.vehicleId)) === undefined) throw new StaleEdit('service-car-gone');\n",
+      "to": ""
+    },
+    {
+      "name": "edit renames who entered it",
+      "file": "src/data/store.ts",
+      "from": "        enteredBy: existing.enteredBy,\n      });\n      await r.services.put(record);",
+      "to": "        enteredBy: this.author,\n      });\n      await r.services.put(record);"
+    },
+    {
+      "name": "list carries photo bytes",
+      "file": "src/data/store.ts",
+      "from": "    return rows.sort((a, b) => b.date - a.date).map(toServiceSummary);",
+      "to": "    return rows.sort((a, b) => b.date - a.date).map((row) => ({ ...toServiceSummary(row), receiptImageData: row.receiptImageData }));"
+    },
+    {
+      "name": "list oldest first",
+      "file": "src/data/store.ts",
+      "from": "    return rows.sort((a, b) => b.date - a.date).map(toServiceSummary);",
+      "to": "    return rows.sort((a, b) => a.date - b.date).map(toServiceSummary);"
+    },
+    {
+      "name": "device database without the services table",
+      "file": "src/data/db.ts",
+      "from": "      services: 'id, vehicleId, date, deletedAt',\n",
+      "to": ""
+    }
+  ]
+}

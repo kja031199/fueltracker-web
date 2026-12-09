@@ -26,6 +26,7 @@ async function openStore(): Promise<{ store: FuelTrackerStore; db: FuelTrackerDa
     vehicles: new DexieRepository(db.vehicles),
     fillUps: new DexieRepository(db.fillUps),
     pendingFillUps: new DexieRepository(db.pendingFillUps),
+    services: new DexieRepository(db.services),
   });
   return { store, db };
 }
@@ -66,6 +67,7 @@ describe('the store over IndexedDB', () => {
       vehicles: new DexieRepository(first.vehicles),
       fillUps: new DexieRepository(first.fillUps),
       pendingFillUps: new DexieRepository(first.pendingFillUps),
+      services: new DexieRepository(first.services),
     });
     const vehicleId = await seedDemoData(firstStore, { now: new Date(2025, 5, 15) });
     first.close();
@@ -76,6 +78,7 @@ describe('the store over IndexedDB', () => {
       vehicles: new DexieRepository(second.vehicles),
       fillUps: new DexieRepository(second.fillUps),
       pendingFillUps: new DexieRepository(second.pendingFillUps),
+      services: new DexieRepository(second.services),
     });
 
     expect(await secondStore.vehicles()).toHaveLength(1);
@@ -98,6 +101,7 @@ describe('the store over IndexedDB', () => {
       vehicles: new DexieRepository(first.vehicles),
       fillUps: new DexieRepository(first.fillUps),
       pendingFillUps: new DexieRepository(first.pendingFillUps),
+      services: new DexieRepository(first.services),
     });
     const vehicle = await firstStore.addVehicle({ name: 'Car' });
     const record = await firstStore.addFillUp(draft(), vehicle.id);

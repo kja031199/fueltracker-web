@@ -28,8 +28,8 @@
     {
       "name": "import bypassing written",
       "file": "src/ui/fuelLog.tsx",
-      "from": "    const importBackup = written((snapshot: Snapshot) => store.importBackup(snapshot));",
-      "to": "    const importBackup = (snapshot: Snapshot) => store.importBackup(snapshot);"
+      "from": "    const importBackup = written((snapshot: DeviceSnapshot) => store.importBackup(snapshot));",
+      "to": "    const importBackup = (snapshot: DeviceSnapshot) => store.importBackup(snapshot);"
     },
     {
       "name": "backup status an input of the log",

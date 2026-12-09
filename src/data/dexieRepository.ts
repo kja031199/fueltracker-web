@@ -1,11 +1,11 @@
 /**
  * The store's rows in the account's database (#91: apart from the schema in
- * `db.ts`): a `Repository` per table, and the transaction over all three.
+ * `db.ts`): a `Repository` per table, and the transaction over all of them.
  */
 
 import type { Table } from 'dexie';
 import type { FuelTrackerDatabase } from './db';
-import type { FillUpRecord, PendingFillUpRecord, SyncFields, VehicleRecord } from './records';
+import type { FillUpRecord, PendingFillUpRecord, ServiceRecord, SyncFields, VehicleRecord } from './records';
 import type { Repositories, Repository } from './repository';
 
 /**
@@ -28,7 +28,7 @@ export class DexieRepository<T extends SyncFields> implements Repository<T> {
 
   /**
    * One vehicle's live rows, from the `vehicleId` index. Only meaningful on a
-   * table that has the index (fill-ups, submissions); Dexie refuses the query
+   * table that has the index (fill-ups, submissions, services); Dexie refuses the query
    * on one that does not, which is the right failure for a programming error.
    */
   async listForVehicle(vehicleId: string): Promise<T[]> {
@@ -107,7 +107,7 @@ export class DexieRepository<T extends SyncFields> implements Repository<T> {
 }
 
 /**
- * The store's three tables, with a `transaction` over all of them (#85).
+ * The store's tables, with a `transaction` over all of them (#85).
  *
  * The one place the app's repositories are built, so the transaction cannot
  * be left off: without it, every merge and cascade runs as one write per row,
@@ -118,8 +118,9 @@ export function dexieRepositories(db: FuelTrackerDatabase): Repositories {
     vehicles: new DexieRepository(db.vehicles),
     fillUps: new DexieRepository(db.fillUps),
     pendingFillUps: new DexieRepository(db.pendingFillUps),
+    services: new DexieRepository(db.services),
     transaction: (work) =>
-      db.transaction('rw', db.vehicles, db.fillUps, db.pendingFillUps, (tx) =>
+      db.transaction('rw', [db.vehicles, db.fillUps, db.pendingFillUps, db.services], (tx) =>
         // Tables taken from the transaction itself, not `db`: every call on
         // them is part of it however many `await`s away it is made. See
         // `Repositories.transaction`.
@@ -130,6 +131,7 @@ export function dexieRepositories(db: FuelTrackerDatabase): Repositories {
             tx.table(db.pendingFillUps.name) as Table<PendingFillUpRecord, string>,
             true,
           ),
+          services: new DexieRepository(tx.table(db.services.name) as Table<ServiceRecord, string>, true),
         }),
       ),
   };

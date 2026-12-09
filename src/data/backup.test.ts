@@ -2,9 +2,9 @@ import { describe, expect, test } from 'vitest';
 import { draftWith } from '../test/fixtures';
 import { computeFuelStatistics } from '../domain/fuelStatistics';
 import { parseJsonBackup, toJsonBackup } from './backupFormat';
-import { backupFilename, exportSnapshot, importBackup } from './backup';
+import { backupFilename, exportBackup, exportSnapshot, importBackup } from './backup';
 import { InMemoryRepository } from './repository';
-import type { FillUpRecord, PendingFillUpRecord, VehicleRecord } from './records';
+import type { FillUpRecord, PendingFillUpRecord, ServiceRecord, VehicleRecord } from './records';
 import { FuelTrackerStore } from './store';
 import { toStats } from './records';
 import type { Repositories } from './repository';
@@ -19,6 +19,7 @@ function makeRepos(): Repositories {
     vehicles: new InMemoryRepository<VehicleRecord>(),
     fillUps: new InMemoryRepository<FillUpRecord>(),
     pendingFillUps: new InMemoryRepository<PendingFillUpRecord>(),
+    services: new InMemoryRepository<ServiceRecord>(),
   };
 }
 
@@ -54,7 +55,7 @@ describe('the whole round trip', () => {
     const vehicleId = await seedDemoData(sourceStore, { now: new Date(2025, 5, 15) });
     const before = computeFuelStatistics(toStats(await sourceStore.fillUps(vehicleId)));
 
-    const file = toJsonBackup(await exportSnapshot(source));
+    const file = toJsonBackup(await exportBackup(source));
 
     // A brand-new, empty store — the "cleared browser data" case.
     const restored = makeRepos();
@@ -78,7 +79,7 @@ describe('the whole round trip', () => {
     // duplicate an entire history.
     const source = makeRepos();
     await seedDemoData(new FuelTrackerStore(source), { now: new Date(2025, 5, 15) });
-    const file = toJsonBackup(await exportSnapshot(source));
+    const file = toJsonBackup(await exportBackup(source));
 
     const target = makeRepos();
     const first = await importBackup(target, parseJsonBackup(file).value!);

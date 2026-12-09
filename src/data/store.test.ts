@@ -3,7 +3,7 @@ import { draftWith, makeStore, submitted } from '../test/fixtures';
 import { makeFuelEntryDraft } from '../domain/fuelEntryDraft';
 import { computeFuelStatistics } from '../domain/fuelStatistics';
 import { InMemoryRepository } from './repository';
-import type { FillUpRecord, PendingFillUpRecord, VehicleRecord } from './records';
+import type { FillUpRecord, PendingFillUpRecord, ServiceRecord, VehicleRecord } from './records';
 import { SCHEMA_VERSION } from './records';
 import { MonotonicClock } from './syncClock';
 import { FuelTrackerStore } from './store';
@@ -226,6 +226,7 @@ describe('pending submissions', () => {
         vehicles: new InMemoryRepository<VehicleRecord>([{ ...vehicle }]),
         fillUps: new InMemoryRepository<FillUpRecord>(),
         pendingFillUps: repos,
+        services: new InMemoryRepository<ServiceRecord>(),
       },
       testClock(),
     );
@@ -387,6 +388,7 @@ describe('deleting leaves a tombstone, not a copy of the row', () => {
         vehicles: new InMemoryRepository<VehicleRecord>(),
         fillUps: new InMemoryRepository<FillUpRecord>(),
         pendingFillUps,
+        services: new InMemoryRepository<ServiceRecord>(),
       },
       testClock(),
     );
@@ -435,6 +437,7 @@ describe('scrubTombstones cleans up what older builds left behind', () => {
         vehicles: new InMemoryRepository<VehicleRecord>(),
         fillUps: new InMemoryRepository<FillUpRecord>(rows),
         pendingFillUps: new InMemoryRepository<PendingFillUpRecord>(),
+        services: new InMemoryRepository<ServiceRecord>(),
       },
       testClock(10_000),
     );
@@ -532,6 +535,7 @@ describe('repairing text an older build stored unbounded (#50)', () => {
         vehicles: new InMemoryRepository<VehicleRecord>(),
         fillUps,
         pendingFillUps: new InMemoryRepository<PendingFillUpRecord>(),
+        services: new InMemoryRepository<ServiceRecord>(),
       },
       testClock(),
     );

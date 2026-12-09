@@ -105,6 +105,7 @@ describe('the pre-account database is left alone (#44)', () => {
       vehicles: new DexieRepository(db.vehicles),
       fillUps: new DexieRepository(db.fillUps),
       pendingFillUps: new DexieRepository(db.pendingFillUps),
+      services: new DexieRepository(db.services),
     });
     const vehicle = await store.addVehicle({ name: 'Owner’s Car' });
     await store.addFillUp(draft(), vehicle.id);

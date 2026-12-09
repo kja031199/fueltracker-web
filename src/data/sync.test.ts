@@ -9,7 +9,7 @@ import { validateSnapshot } from './recordValidation';
 import { isRefusal, newerThanKnown, partitionBySchema, preserveLocalReceipts, syncOnce } from './sync';
 import { InMemorySyncState } from './syncState';
 import { makeFuelEntryDraft } from '../domain/fuelEntryDraft';
-import type { Snapshot } from './records';
+import type { ServiceRecord, Snapshot } from './records';
 import { InMemoryRemoteStore } from './testing/inMemoryRemote';
 
 /**
@@ -33,6 +33,7 @@ function storeWith(clock: MonotonicClock = fakeClock()) {
     vehicles: new InMemoryRepository<VehicleRecord>(),
     fillUps: new InMemoryRepository<FillUpRecord>(),
     pendingFillUps: new InMemoryRepository<import('./records').PendingFillUpRecord>(),
+    services: new InMemoryRepository<ServiceRecord>(),
   };
   // The clock is returned so a test can hand the *same* instance to
   // `syncOnce`. Sharing it is the point: the store issues local timestamps and
@@ -202,6 +203,7 @@ describe('erasing a tombstone that is already in the account', () => {
       vehicles: new InMemoryRepository<VehicleRecord>(),
       fillUps: new InMemoryRepository<FillUpRecord>([fat]),
       pendingFillUps: new InMemoryRepository<import('./records').PendingFillUpRecord>(),
+      services: new InMemoryRepository<ServiceRecord>(),
     };
     const store = new FuelTrackerStore(repos, clock);
     const remote = new InMemoryRemoteStore({
@@ -381,6 +383,7 @@ describe('a local row the account cannot address', () => {
       vehicles: new InMemoryRepository<VehicleRecord>([vehicle()]),
       fillUps: new InMemoryRepository<FillUpRecord>(rows),
       pendingFillUps: new InMemoryRepository<import('./records').PendingFillUpRecord>(),
+      services: new InMemoryRepository<ServiceRecord>(),
     };
     return { store: new FuelTrackerStore(repos, clock), clock };
   }
@@ -799,6 +802,7 @@ describe('one over-long field does not stop the upload (#50)', () => {
       vehicles: new InMemoryRepository<VehicleRecord>([vehicle()]),
       fillUps: new InMemoryRepository<FillUpRecord>(rows),
       pendingFillUps: new InMemoryRepository<import('./records').PendingFillUpRecord>(),
+      services: new InMemoryRepository<ServiceRecord>(),
     };
     return { store: new FuelTrackerStore(repos, clock), repos, clock };
   }
@@ -1193,6 +1197,7 @@ describe('sync is wired to the store, not defaulted (#91)', () => {
       vehicles: new InMemoryRepository<VehicleRecord>(),
       fillUps: new InMemoryRepository<FillUpRecord>(),
       pendingFillUps: new InMemoryRepository<import('./records').PendingFillUpRecord>(),
+      services: new InMemoryRepository<ServiceRecord>(),
     });
 
     await syncOnce(store, remote, new InMemorySyncState());

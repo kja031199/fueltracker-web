@@ -28,8 +28,8 @@
     {
       "name": "enteredBy not kept",
       "file": "src/data/recordMapping.ts",
-      "from": "    enteredBy: meta.enteredBy,",
-      "to": "    enteredBy: null,"
+      "from": "    missedPreviousFillUp: draft.missedPreviousFillUp,\n    enteredBy: meta.enteredBy,",
+      "to": "    missedPreviousFillUp: draft.missedPreviousFillUp,\n    enteredBy: null,"
     },
     {
       "name": "link keeps place and photo",

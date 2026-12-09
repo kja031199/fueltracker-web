@@ -57,6 +57,7 @@ const snapshot = {
   vehicles: [vehicle('v1')],
   fillUps: [fillUp('f1'), fillUp('f2', { odometer: 10_400 })],
   pendingFillUps: [],
+  services: [],
 };
 
 describe('base64', () => {
@@ -418,12 +419,12 @@ describe('CSV is escaped for the spreadsheet as well as for the parser', () => {
   test('leaves the JSON backup alone, which nothing evaluates', () => {
     const station = '=1+1';
     const back = parseJsonBackup(
-      toJsonBackup({ vehicles: [], fillUps: [fillUp('f1', { station })], pendingFillUps: [] }),
+      toJsonBackup({ vehicles: [], fillUps: [fillUp('f1', { station })], pendingFillUps: [], services: [] }),
     );
     expect(back.value?.fillUps[0]?.station).toBe(station);
-    expect(toJsonBackup({ vehicles: [], fillUps: [fillUp('f1', { station })], pendingFillUps: [] })).not.toContain(
-      "'=1+1",
-    );
+    expect(
+      toJsonBackup({ vehicles: [], fillUps: [fillUp('f1', { station })], pendingFillUps: [], services: [] }),
+    ).not.toContain("'=1+1");
   });
 });
 

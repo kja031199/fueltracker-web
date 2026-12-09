@@ -3,7 +3,7 @@ import { makeStore } from '../test/fixtures';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { InMemoryRepository } from '../data/repository';
-import type { FillUpRecord, PendingFillUpRecord, VehicleRecord } from '../data/records';
+import type { FillUpRecord, PendingFillUpRecord, ServiceRecord, VehicleRecord } from '../data/records';
 import { FuelTrackerStore } from '../data/store';
 import { StubAuthProvider } from '../data/auth';
 import { InMemoryRemoteStore } from '../data/testing/inMemoryRemote';
@@ -258,6 +258,7 @@ describe('the account section', () => {
       vehicles: new InMemoryRepository<VehicleRecord>(),
       fillUps,
       pendingFillUps: new InMemoryRepository<PendingFillUpRecord>(),
+      services: new InMemoryRepository<ServiceRecord>(),
     });
     await store.addVehicle({ name: 'Civic' });
 

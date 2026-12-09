@@ -30,7 +30,9 @@ export interface BackupSummary {
  * drift people into spurious reminders.
  */
 export async function saveJsonBackup(store: FuelTrackerStore): Promise<BackupSummary> {
-  const snapshot = await store.exportSnapshot();
+  // `exportBackup`, not `exportSnapshot`: a backup carries the service records
+  // too (#6), which the sync snapshot does not yet.
+  const snapshot = await store.exportBackup();
   downloadText(toJsonBackup(snapshot), backupFilename(), 'application/json');
   return {
     vehicles: snapshot.vehicles.filter((record) => record.deletedAt === null).length,

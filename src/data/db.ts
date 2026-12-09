@@ -32,12 +32,14 @@
 
 import Dexie from 'dexie';
 import type { Table } from 'dexie';
-import type { FillUpRecord, PendingFillUpRecord, VehicleRecord } from './records';
+import type { FillUpRecord, PendingFillUpRecord, ServiceRecord, VehicleRecord } from './records';
 
 export class FuelTrackerDatabase extends Dexie {
   declare vehicles: Table<VehicleRecord, string>;
   declare fillUps: Table<FillUpRecord, string>;
   declare pendingFillUps: Table<PendingFillUpRecord, string>;
+  /** Maintenance and repairs (#6), indexed like fill-ups. */
+  declare services: Table<ServiceRecord, string>;
   declare syncState: Table<{ readonly key: string } & Record<string, unknown>, string>;
   /**
    * What each sync cursor knows the account holds (#91): one row per version,
@@ -84,6 +86,18 @@ export class FuelTrackerDatabase extends Dexie {
       vehicles: 'id, deletedAt',
       fillUps: 'id, vehicleId, date, deletedAt',
       pendingFillUps: 'id, vehicleId, deletedAt',
+      syncState: 'key',
+      knownVersions: 'key',
+    });
+    // Version 5 adds service records (#6), indexed as fill-ups are: by car
+    // for the list, by `deletedAt` to count and find tombstones. A new table
+    // moves no data; `serviceStorage.test.ts` opens a version-4 database to
+    // prove it.
+    this.version(5).stores({
+      vehicles: 'id, deletedAt',
+      fillUps: 'id, vehicleId, date, deletedAt',
+      pendingFillUps: 'id, vehicleId, deletedAt',
+      services: 'id, vehicleId, date, deletedAt',
       syncState: 'key',
       knownVersions: 'key',
     });

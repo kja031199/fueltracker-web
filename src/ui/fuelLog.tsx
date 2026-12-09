@@ -38,7 +38,7 @@
 
 import type { ReactElement, ReactNode } from 'react';
 import { createContext, useCallback, useContext, useMemo, useRef } from 'react';
-import type { Snapshot } from '../data/records';
+import type { DeviceSnapshot } from '../data/records';
 import type { RemoteStore } from '../data/remote';
 import type { FuelTrackerStore, NewVehicle } from '../data/store';
 import type { SyncStateStore } from '../data/syncState';
@@ -137,7 +137,7 @@ export function FuelLogProvider({
     const { reload: _reload, ...shown } = data;
     const receive = written((submission: Submission) => store.receiveSubmission(submission));
     const update = written((id: string, draft: FuelEntryDraft) => store.updateFillUp(id, draft));
-    const importBackup = written((snapshot: Snapshot) => store.importBackup(snapshot));
+    const importBackup = written((snapshot: DeviceSnapshot) => store.importBackup(snapshot));
     // The device's ledger is read as well as the lists in state, which are
     // filled asynchronously: a link opened as the app starts is checked
     // against what this device knows, not against lists still loading.

@@ -49,7 +49,7 @@ import {
   type Firestore,
 } from 'firebase/firestore';
 import { InMemoryRepository } from '../repository';
-import type { FillUpRecord, PendingFillUpRecord, VehicleRecord } from '../records';
+import type { FillUpRecord, PendingFillUpRecord, ServiceRecord, VehicleRecord } from '../records';
 import { FuelTrackerStore } from '../store';
 import { makeFuelEntryDraft } from '../../domain/fuelEntryDraft';
 import { syncOnce } from '../sync';
@@ -279,6 +279,7 @@ describe('firestore.rules', () => {
         vehicles: new InMemoryRepository<VehicleRecord>(),
         fillUps: new InMemoryRepository<FillUpRecord>(),
         pendingFillUps: new InMemoryRepository<PendingFillUpRecord>(),
+        services: new InMemoryRepository<ServiceRecord>(),
       };
       const store = new FuelTrackerStore(repos);
       const vehicle = await store.addVehicle({ name: 'Civic', make: 'Honda', model: 'Civic', year: 2019 });
@@ -519,6 +520,7 @@ describe('firestore.rules', () => {
         vehicles: new InMemoryRepository<VehicleRecord>([vehicle]),
         fillUps: new InMemoryRepository<FillUpRecord>([legacy]),
         pendingFillUps: new InMemoryRepository<PendingFillUpRecord>(),
+        services: new InMemoryRepository<ServiceRecord>(),
       });
 
       const result = await syncOnce(store, emulatorRemote(), new InMemorySyncState());

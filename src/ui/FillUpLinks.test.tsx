@@ -4,7 +4,7 @@ import { act, cleanup, render, screen, waitFor, within } from '@testing-library/
 import userEvent from '@testing-library/user-event';
 import { StubAuthProvider, type AuthUser } from '../data/auth';
 import { InMemoryRepository } from '../data/repository';
-import type { FillUpRecord, PendingFillUpRecord, VehicleRecord } from '../data/records';
+import type { FillUpRecord, PendingFillUpRecord, ServiceRecord, VehicleRecord } from '../data/records';
 import { FuelTrackerStore } from '../data/store';
 import { InMemoryRemoteStore } from '../data/testing/inMemoryRemote';
 import { InMemorySharingWorld } from '../data/testing/inMemorySharing';
@@ -556,6 +556,7 @@ describe('the owner reviews', () => {
         vehicles: new InMemoryRepository<VehicleRecord>(),
         fillUps: new InMemoryRepository<FillUpRecord>(),
         pendingFillUps,
+        services: new InMemoryRepository<ServiceRecord>(),
       },
       undefined,
       KYLE.uid,

@@ -84,13 +84,14 @@ describe('a file and the account decode a row identically', () => {
   ])('%s', (_label, raw) => {
     const { file, account } = bothWays(raw);
     expect(file.error).toBeNull();
-    expect(file.value).toEqual(account.snapshot);
+    // A file also carries services (#6), which the account does not yet.
+    expect(file.value).toEqual({ ...account.snapshot, services: [] });
     expect(file.skipped.length).toBe(account.rejected.length);
   });
 
   test('a well-formed file still restores every row unchanged', () => {
     const { file } = bothWays({ vehicles: [VEHICLE], fillUps: [FILL_UP], pendingFillUps: [PENDING] });
-    expect(file.value).toEqual({ vehicles: [VEHICLE], fillUps: [FILL_UP], pendingFillUps: [PENDING] });
+    expect(file.value).toEqual({ vehicles: [VEHICLE], fillUps: [FILL_UP], pendingFillUps: [PENDING], services: [] });
     expect(file.skipped).toEqual([]);
   });
 });

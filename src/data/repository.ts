@@ -5,8 +5,8 @@
  * resolution are not in here: they live above it (`sync.ts`, `syncClock.ts`)
  * and use nothing but these methods, which is what keeps every storage engine
  * interchangeable underneath them. The one per-vehicle read, `listForVehicle`,
- * is on `VehicleScopedRepository` rather than here, because only fill-ups and
- * pending fill-ups have a vehicle (#53).
+ * is on `VehicleScopedRepository` rather than here, because only fill-ups,
+ * pending fill-ups and services have a vehicle (#53).
  *
  * Two implementations exist and both matter: `DexieRepository` is what the app
  * runs on, and `InMemoryRepository` below is what the tests run on and what a
@@ -14,7 +14,7 @@
  * that this interface has not quietly grown a Dexie-shaped hole in it.
  */
 
-import type { FillUpRecord, PendingFillUpRecord, SyncFields, VehicleRecord } from './records';
+import type { FillUpRecord, PendingFillUpRecord, ServiceRecord, SyncFields, VehicleRecord } from './records';
 
 export interface Repository<T extends SyncFields> {
   /** Every live record. Tombstoned rows are **excluded**. */
@@ -167,7 +167,7 @@ export class InMemoryRepository<T extends SyncFields> implements Repository<T> {
 
   /**
    * One vehicle's live records. Implemented for every record type so one class
-   * serves all three tables in tests; on a row with no `vehicleId` it simply
+   * serves every table in tests; on a row with no `vehicleId` it simply
    * matches nothing.
    */
   async listForVehicle(vehicleId: string): Promise<T[]> {
@@ -180,15 +180,17 @@ export class InMemoryRepository<T extends SyncFields> implements Repository<T> {
 }
 
 /**
- * The store's three tables (#91: here, beside the interfaces it is made of,
+ * The store's tables (#91: here, beside the interfaces it is made of,
  * rather than in `store.ts`, which the code that uses it was also imported by).
  */
 export interface Repositories {
   readonly vehicles: Repository<VehicleRecord>;
   readonly fillUps: VehicleScopedRepository<FillUpRecord>;
   readonly pendingFillUps: VehicleScopedRepository<PendingFillUpRecord>;
+  /** Maintenance and repairs (#6). In the backup; not yet in sync. */
+  readonly services: VehicleScopedRepository<ServiceRecord>;
   /**
-   * Runs `work` as one transaction over all three tables (#85): every write
+   * Runs `work` as one transaction over all the tables (#85): every write
    * in it lands or none does, and no other write lands in the middle of it.
    * The store runs each merge and each cascade in one, and decides inside it,
    * against rows read inside it.
