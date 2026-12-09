@@ -3,7 +3,7 @@ import { draftWith, makeStore, saveHasOnboarded } from '../test/fixtures';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { InMemoryRepository } from '../data/repository';
-import type { FillUpRecord, PendingFillUpRecord, VehicleRecord } from '../data/records';
+import type { FillUpRecord, PendingFillUpRecord, ServiceRecord, VehicleRecord } from '../data/records';
 import { FuelTrackerStore } from '../data/store';
 import { App } from './App';
 import { TEXT_LIMITS } from '../domain/textLimits';
@@ -314,6 +314,7 @@ describe('the list holds summaries, and editing loads the whole row (#53)', () =
       vehicles: new InMemoryRepository<VehicleRecord>(),
       fillUps,
       pendingFillUps: new InMemoryRepository<PendingFillUpRecord>(),
+      services: new InMemoryRepository<ServiceRecord>(),
     });
     await store.addVehicle({ name: 'Daily Driver' });
     const user = userEvent.setup();

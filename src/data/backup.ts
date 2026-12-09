@@ -6,12 +6,20 @@
  * already there.
  */
 
-import { draftFromRecord } from './recordMapping';
-import type { FillUpRecord, PendingFillUpRecord, SyncFields, VehicleRecord, Snapshot } from './records';
+import { draftFromRecord, serviceDraftFromRecord } from './recordMapping';
+import type {
+  DeviceSnapshot,
+  FillUpRecord,
+  PendingFillUpRecord,
+  ServiceRecord,
+  SyncFields,
+  VehicleRecord,
+  Snapshot,
+} from './records';
 import type { Repositories } from './repository';
 import { isStorableId } from './recordId';
 import { atomically } from './atomically';
-import { boundFillUpText, boundPendingText, boundVehicleText } from './recordText';
+import { boundFillUpText, boundPendingText, boundServiceText, boundVehicleText } from './recordText';
 
 /**
  * Everything in storage, **including tombstones**.
@@ -33,6 +41,15 @@ export async function exportSnapshot(repos: Repositories): Promise<Snapshot> {
   return { vehicles, fillUps, pendingFillUps };
 }
 
+/**
+ * Everything the device holds, for a backup file (#6): the snapshot sync sees,
+ * and the service records it does not see yet (see `DeviceSnapshot`).
+ */
+export async function exportBackup(repos: Repositories): Promise<DeviceSnapshot> {
+  const [snapshot, services] = await Promise.all([exportSnapshot(repos), repos.services.listAll()]);
+  return { ...snapshot, services };
+}
+
 /** What storage holds for exactly these rows' ids, by id (#87). */
 async function existingFor<T extends SyncFields>(
   repo: { getMany(ids: readonly string[]): Promise<T[]> },
@@ -47,6 +64,8 @@ export interface ImportSummary {
   readonly vehiclesWritten: number;
   readonly fillUpsWritten: number;
   readonly pendingWritten: number;
+  /** Service records written (#6); always 0 from a sync, which carries none yet. */
+  readonly servicesWritten: number;
   /** Rows the file contained but storage already had a newer version of. */
   readonly skippedOlder: number;
   /** Rows that failed validation, with a reason each. */
@@ -96,7 +115,7 @@ export type TieBreak = (incoming: SyncFields, existing: SyncFields) => boolean;
  */
 export async function importBackup(
   repos: Repositories,
-  snapshot: Snapshot,
+  snapshot: Snapshot | DeviceSnapshot,
   tieBreak?: TieBreak,
 ): Promise<ImportSummary> {
   // One transaction for the whole merge (#85), and every decision is made
@@ -107,7 +126,11 @@ export async function importBackup(
   return atomically(repos, (inside) => merge(inside, snapshot, tieBreak));
 }
 
-async function merge(repos: Repositories, snapshot: Snapshot, tieBreak?: TieBreak): Promise<ImportSummary> {
+async function merge(
+  repos: Repositories,
+  snapshot: Snapshot | DeviceSnapshot,
+  tieBreak?: TieBreak,
+): Promise<ImportSummary> {
   const rejected: string[] = [];
   let skippedOlder = 0;
 
@@ -186,7 +209,30 @@ async function merge(repos: Repositories, snapshot: Snapshot, tieBreak?: TieBrea
     },
   );
 
-  return { vehiclesWritten, fillUpsWritten, pendingWritten, skippedOlder, rejected };
+  // Services (#6) come only from a file for now: a sync's snapshot has none,
+  // and having none deletes nothing — the merge never does.
+  const services = 'services' in snapshot ? snapshot.services : [];
+  const servicesWritten = await mergeInto<ServiceRecord>(repos.services, services.map(boundServiceText), {
+    storable: (incoming) => {
+      if (isStorableId(incoming.vehicleId)) return true;
+      rejected.push(`service ${incoming.id}: its vehicle id cannot be stored`);
+      return false;
+    },
+    // Through the write gate, as a fill-up is: a file is an untrusted input.
+    valid: (incoming) => {
+      if (incoming.deletedAt !== null) return true;
+      if (serviceDraftFromRecord(incoming) === null) {
+        rejected.push(
+          `service ${incoming.id}: the cost must be zero or more, a reading must be positive, ` +
+            'and a repair or "other" needs a description',
+        );
+        return false;
+      }
+      return true;
+    },
+  });
+
+  return { vehiclesWritten, fillUpsWritten, pendingWritten, servicesWritten, skippedOlder, rejected };
 }
 
 /** A filename that sorts by date and says what it is. */

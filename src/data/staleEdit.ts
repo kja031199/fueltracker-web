@@ -13,14 +13,18 @@
  * not import the store (`storeBoundary.test.ts`).
  */
 
-export type StaleEditReason = 'fill-up-gone' | 'car-gone';
+const MESSAGES = {
+  'fill-up-gone': 'This fill-up was deleted while you were editing it, so the changes were not saved.',
+  'car-gone': 'The car this fill-up belongs to is no longer in your log, so the changes were not saved.',
+  // A service record (#6), refused for the same two reasons.
+  'service-gone': 'This service was deleted while you were editing it, so the changes were not saved.',
+  'service-car-gone': 'The car this service belongs to is no longer in your log, so the changes were not saved.',
+} as const;
+
+export type StaleEditReason = keyof typeof MESSAGES;
 
 export class StaleEdit extends Error {
   constructor(readonly reason: StaleEditReason) {
-    super(
-      reason === 'fill-up-gone'
-        ? 'This fill-up was deleted while you were editing it, so the changes were not saved.'
-        : 'The car this fill-up belongs to is no longer in your log, so the changes were not saved.',
-    );
+    super(MESSAGES[reason]);
   }
 }

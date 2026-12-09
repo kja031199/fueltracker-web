@@ -17,7 +17,13 @@ import Dexie from 'dexie';
 import { openAccountStore } from './accountStore';
 import { FuelTrackerDatabase } from './db';
 import { dexieRepositories } from './dexieRepository';
-import { SCHEMA_VERSION, type FillUpRecord, type PendingFillUpRecord, type VehicleRecord } from './records';
+import {
+  SCHEMA_VERSION,
+  type FillUpRecord,
+  type PendingFillUpRecord,
+  type ServiceRecord,
+  type VehicleRecord,
+} from './records';
 import { InMemoryRemoteStore } from './testing/inMemoryRemote';
 import { InMemoryRepository } from './repository';
 import { FuelTrackerStore } from './store';
@@ -104,6 +110,7 @@ function memoryStore(): { store: FuelTrackerStore; repos: Repositories } {
     vehicles: new InMemoryRepository<VehicleRecord>(),
     fillUps: new InMemoryRepository<FillUpRecord>(),
     pendingFillUps: new InMemoryRepository<PendingFillUpRecord>(),
+    services: new InMemoryRepository<ServiceRecord>(),
   };
   return { store: new FuelTrackerStore(repos), repos };
 }

@@ -34,8 +34,8 @@
     {
       "name": "forgetVehicle not atomic",
       "file": "src/data/replica.ts",
-      "from": "    await atomically(this.repos, async (r) => {\n      for (const repo",
-      "to": "    await (async (r: Repositories) => {\n      for (const repo"
+      "from": "    await atomically(this.repos, async (r) => {\n      // Services too",
+      "to": "    await (async (r: Repositories) => {\n      // Services too"
     },
     {
       "name": "import not atomic",

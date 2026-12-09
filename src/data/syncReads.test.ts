@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { draft, sharingFor } from '../test/fixtures';
 import { InMemoryRepository } from './repository';
-import type { FillUpRecord, PendingFillUpRecord, SyncFields, VehicleRecord } from './records';
+import type { FillUpRecord, PendingFillUpRecord, ServiceRecord, SyncFields, VehicleRecord } from './records';
 import { FuelTrackerStore } from './store';
 import { type Account } from './sharing';
 import { syncAll } from './shareSync';
@@ -58,6 +58,7 @@ interface Counted {
   readonly vehicles: CountingRepository<VehicleRecord>;
   readonly fillUps: CountingRepository<FillUpRecord>;
   readonly pendingFillUps: CountingRepository<PendingFillUpRecord>;
+  readonly services: CountingRepository<ServiceRecord>;
 }
 
 function countedStore(clock: MonotonicClock, author: string): { store: FuelTrackerStore; repos: Counted } {
@@ -65,6 +66,7 @@ function countedStore(clock: MonotonicClock, author: string): { store: FuelTrack
     vehicles: new CountingRepository<VehicleRecord>(),
     fillUps: new CountingRepository<FillUpRecord>(),
     pendingFillUps: new CountingRepository<PendingFillUpRecord>(),
+    services: new CountingRepository<ServiceRecord>(),
   };
   return { store: new FuelTrackerStore(repos, clock, author), repos };
 }
@@ -73,6 +75,7 @@ function reset(repos: Counted): void {
   repos.vehicles.reset();
   repos.fillUps.reset();
   repos.pendingFillUps.reset();
+  repos.services.reset();
 }
 
 const ME: Account = { uid: 'me', name: 'Sam', email: 'sam@example.com', emailVerified: true };
@@ -93,6 +96,7 @@ async function member(shares: number) {
         vehicles: new InMemoryRepository<VehicleRecord>(),
         fillUps: new InMemoryRepository<FillUpRecord>(),
         pendingFillUps: new InMemoryRepository<PendingFillUpRecord>(),
+        services: new InMemoryRepository<ServiceRecord>(),
       },
       new MonotonicClock(),
       owner.uid,
@@ -267,6 +271,7 @@ describe('reading once does not change what is sent (#87)', () => {
         vehicles: new InMemoryRepository<VehicleRecord>(),
         fillUps: new InMemoryRepository<FillUpRecord>(),
         pendingFillUps: new InMemoryRepository<PendingFillUpRecord>(),
+        services: new InMemoryRepository<ServiceRecord>(),
       },
       new MonotonicClock(),
     );
@@ -282,6 +287,7 @@ describe('reading once does not change what is sent (#87)', () => {
         vehicles: new InMemoryRepository<VehicleRecord>([renamed]),
         fillUps: new InMemoryRepository<FillUpRecord>(),
         pendingFillUps: new InMemoryRepository<PendingFillUpRecord>(),
+        services: new InMemoryRepository<ServiceRecord>(),
       },
       new MonotonicClock(),
     ).addFillUp(draft(10_000), car.id);

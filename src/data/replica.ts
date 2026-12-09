@@ -83,7 +83,8 @@ export class Replica {
   async forgetVehicle(vehicleId: string): Promise<void> {
     // All of it or none (#85), like `removeVehicle`.
     await atomically(this.repos, async (r) => {
-      for (const repo of [r.fillUps, r.pendingFillUps]) {
+      // Services too (#6): a shared car's history is the owner's, all of it.
+      for (const repo of [r.fillUps, r.pendingFillUps, r.services] as const) {
         // That car's rows, tombstones included, from its index (#87).
         for (const row of await repo.listForVehicleAll(vehicleId)) await repo.purge(row.id);
       }

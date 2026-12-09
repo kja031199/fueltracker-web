@@ -13,7 +13,7 @@
  */
 
 import { InMemoryRepository } from '../data/repository';
-import type { FillUpRecord, PendingFillUpRecord, VehicleRecord } from '../data/records';
+import type { FillUpRecord, PendingFillUpRecord, ServiceRecord, VehicleRecord } from '../data/records';
 import { FuelTrackerStore } from '../data/store';
 import type { MonotonicClock } from '../data/syncClock';
 import type { SharingSync } from '../data/shareSync';
@@ -65,6 +65,7 @@ export function makeStore(
       vehicles: new InMemoryRepository<VehicleRecord>(),
       fillUps: new InMemoryRepository<FillUpRecord>(),
       pendingFillUps: new InMemoryRepository<PendingFillUpRecord>(),
+      services: new InMemoryRepository<ServiceRecord>(),
     },
     options.clock,
     options.author ?? null,

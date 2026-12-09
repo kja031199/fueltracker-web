@@ -38,19 +38,29 @@
  */
 
 import type { FuelEntryDraft } from '../domain/fuelEntryDraft';
-import type { FillUpRecord, PendingFillUpRecord, SyncFields, VehicleRecord, Snapshot } from './records';
+import type { ServiceDraft } from '../domain/serviceDraft';
+import type {
+  DeviceSnapshot,
+  FillUpRecord,
+  PendingFillUpRecord,
+  ServiceRecord,
+  ServiceSummary,
+  SyncFields,
+  VehicleRecord,
+  Snapshot,
+} from './records';
 import { SCHEMA_VERSION } from './records';
 import type { Repositories, Repository } from './repository';
 import { MonotonicClock } from './syncClock';
 import type { FillUpSummary } from './records';
-import { toSummary } from './records';
+import { toServiceSummary, toSummary } from './records';
 import type { Tombstoner } from './tombstone';
-import { isScrubbed, tombstoneFillUp, tombstonePending, tombstoneVehicle } from './tombstone';
+import { isScrubbed, tombstoneFillUp, tombstonePending, tombstoneService, tombstoneVehicle } from './tombstone';
 import type { ImportSummary } from './backup';
 import type { Submission } from './fillUpLink';
-import { exportSnapshot, importBackup } from './backup';
+import { exportBackup, exportSnapshot, importBackup } from './backup';
 import { Replica } from './replica';
-import { draftFromRecord, fillUpFromDraft, pendingFromDraft } from './recordMapping';
+import { draftFromRecord, fillUpFromDraft, pendingFromDraft, serviceFromDraft } from './recordMapping';
 import { atomically } from './atomically';
 import { TEXT_LIMITS, boundText } from '../domain/textLimits';
 import { StaleEdit } from './staleEdit';
@@ -123,7 +133,7 @@ export class FuelTrackerStore {
   }
 
   /**
-   * Tombstones the vehicle, **its fill-ups and its waiting submissions**,
+   * Tombstones the vehicle, **its fill-ups, its services and its waiting submissions**,
    * mirroring the cascade delete upstream. Done explicitly because a tombstone
    * cannot cascade on its own: orphaned rows would otherwise stay live,
    * invisible in the UI but present in storage and ready to sync back as a
@@ -136,11 +146,13 @@ export class FuelTrackerStore {
   async removeVehicle(vehicleId: string): Promise<void> {
     await atomically(this.repos, async (r) => {
       // That vehicle's rows only, from the index (#53) — not every fill-up.
-      const [entries, submissions] = await Promise.all([
+      const [entries, submissions, services] = await Promise.all([
         r.fillUps.listForVehicle(vehicleId),
         r.pendingFillUps.listForVehicle(vehicleId),
+        r.services.listForVehicle(vehicleId),
       ]);
       await r.fillUps.putMany(entries.map((row) => tombstoneFillUp(row, this.clock.now())));
+      await r.services.putMany(services.map((row) => tombstoneService(row, this.clock.now())));
       await r.pendingFillUps.putMany(submissions.map((row) => tombstonePending(row, this.clock.now())));
       const at = this.clock.now();
       await r.vehicles.remove(vehicleId, (row) => tombstoneVehicle(row, at));
@@ -245,6 +257,62 @@ export class FuelTrackerStore {
    */
   async fillUp(id: string): Promise<FillUpRecord | undefined> {
     return this.repos.fillUps.get(id);
+  }
+
+  // MARK: Services (#6) — built only from a `ServiceDraft`
+
+  /**
+   * Writes a validated service draft on `vehicleId`. A draft, not loose
+   * fields, for the reason `addFillUp` takes one: no signature here can write
+   * a service the gate has not passed.
+   */
+  async addService(draft: ServiceDraft, vehicleId: string): Promise<ServiceRecord> {
+    const record = serviceFromDraft(draft, {
+      id: this.clock.newId(),
+      vehicleId,
+      updatedAt: this.clock.now(),
+      enteredBy: this.author,
+    });
+    await this.repos.services.put(record);
+    return record;
+  }
+
+  /**
+   * Replaces a service's contents on the car it is already on, keeping its id
+   * and who entered it — `updateFillUp`'s rules (#83), and `StaleEdit` when the
+   * service or its car has gone meanwhile.
+   */
+  async updateService(id: string, draft: ServiceDraft): Promise<ServiceRecord> {
+    return atomically(this.repos, async (r) => {
+      const existing = await r.services.get(id);
+      if (existing === undefined) throw new StaleEdit('service-gone');
+      if ((await r.vehicles.get(existing.vehicleId)) === undefined) throw new StaleEdit('service-car-gone');
+      const record = serviceFromDraft(draft, {
+        id,
+        vehicleId: existing.vehicleId,
+        updatedAt: this.clock.now(),
+        enteredBy: existing.enteredBy,
+      });
+      await r.services.put(record);
+      return record;
+    });
+  }
+
+  /** Tombstones a service: its receipt, text and cost are gone (`tombstone.ts`). */
+  async removeService(id: string): Promise<void> {
+    const at = this.clock.now();
+    await this.repos.services.remove(id, (row) => tombstoneService(row, at));
+  }
+
+  /** One car's live services, newest first, without photo bytes (#53's rule). */
+  async services(vehicleId: string): Promise<ServiceSummary[]> {
+    const rows = await this.repos.services.listForVehicle(vehicleId);
+    return rows.sort((a, b) => b.date - a.date).map(toServiceSummary);
+  }
+
+  /** One whole live service, photo included — what an edit starts from. */
+  async service(id: string): Promise<ServiceRecord | undefined> {
+    return this.repos.services.get(id);
   }
 
   // MARK: Pending submissions
@@ -361,7 +429,8 @@ export class FuelTrackerStore {
       async (r) =>
         (await this.scrub(r.vehicles, tombstoneVehicle)) +
         (await this.scrub(r.fillUps, tombstoneFillUp)) +
-        (await this.scrub(r.pendingFillUps, tombstonePending)),
+        (await this.scrub(r.pendingFillUps, tombstonePending)) +
+        (await this.scrub(r.services, tombstoneService)),
     );
   }
 
@@ -391,11 +460,20 @@ export class FuelTrackerStore {
   }
 
   /**
+   * Everything in storage for a JSON backup: `exportSnapshot` and the service
+   * records (#6), which sync does not carry yet. A backup that left them out
+   * would silently stop being complete.
+   */
+  async exportBackup(): Promise<DeviceSnapshot> {
+    return exportBackup(this.repos);
+  }
+
+  /**
    * Merges a backup file in. See `data/backup.ts` for the rules. A file has
    * no tie-break: an equal stamp keeps what is here, so importing the same
    * file twice changes nothing. Sync's merge, which has one, is the replica's.
    */
-  async importBackup(snapshot: Snapshot): Promise<ImportSummary> {
+  async importBackup(snapshot: Snapshot | DeviceSnapshot): Promise<ImportSummary> {
     return importBackup(this.repos, snapshot);
   }
 }

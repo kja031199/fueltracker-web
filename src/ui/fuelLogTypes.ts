@@ -4,7 +4,7 @@
  * the provider in `fuelLog.tsx` is the provider and nothing else.
  */
 
-import type { FillUpRecord, Snapshot, VehicleRecord } from '../data/records';
+import type { DeviceSnapshot, FillUpRecord, VehicleRecord } from '../data/records';
 import type { ImportSummary } from '../data/backup';
 import type { NewVehicle } from '../data/store';
 import type { Invite, Member, Membership } from '../data/sharing';
@@ -73,7 +73,7 @@ export interface FuelLog extends Omit<AppData, 'reload'> {
    */
   updateFillUp(id: string, draft: FuelEntryDraft): Promise<FillUpRecord>;
   removeFillUp(id: string): Promise<void>;
-  importBackup(snapshot: Snapshot): Promise<ImportSummary>;
+  importBackup(snapshot: DeviceSnapshot): Promise<ImportSummary>;
   /**
    * Queues a fill-up that arrived by link (#3) for review. Refused as
    * `'not-yours'` for a car shared *with* this account: requests are made

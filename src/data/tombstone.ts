@@ -43,7 +43,7 @@
  * — and never move `deletedAt`.
  */
 
-import type { FillUpRecord, PendingFillUpRecord, SyncFields, VehicleRecord } from './records';
+import type { FillUpRecord, PendingFillUpRecord, ServiceRecord, SyncFields, VehicleRecord } from './records';
 
 /** A function that turns a live row into its tombstone, stamped at `at`. */
 export type Tombstoner<T extends SyncFields> = (row: T, at: number) => T;
@@ -108,6 +108,27 @@ export const tombstonePending: Tombstoner<PendingFillUpRecord> = (row, at) => ({
   latitude: null,
   longitude: null,
   receiptImageData: null,
+});
+
+export const tombstoneService: Tombstoner<ServiceRecord> = (row, at) => ({
+  id: row.id,
+  updatedAt: at,
+  deletedAt: at,
+  schemaVersion: row.schemaVersion,
+  vehicleId: row.vehicleId,
+  date: 0,
+  // `other` stands in for a kind as `Other` does for a grade: the field is
+  // typed, and a deleted service has none worth keeping.
+  kind: 'other',
+  odometer: null,
+  title: '',
+  cost: 0,
+  shop: '',
+  notes: '',
+  receiptImageData: null,
+  // Kept, as on a fill-up (#66): it names an account, and on a shared car the
+  // rules will compare it.
+  enteredBy: row.enteredBy,
 });
 
 /** Bytes compare by length; `null` and bytes are never the same thing. */

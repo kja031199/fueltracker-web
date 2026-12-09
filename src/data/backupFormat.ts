@@ -34,18 +34,18 @@
  * every cell, after trimming.
  */
 
-import type { FillUpRecord, Snapshot } from './records';
+import type { DeviceSnapshot, FillUpRecord } from './records';
 import { SCHEMA_VERSION } from './records';
 import { countOf } from '../domain/format';
 import { MAX_RECEIPT_BYTES } from '../domain/fuelEntryDraft';
 import { totalCost } from '../domain/models';
-import { validateFillUp, validatePending, validateVehicle } from './recordValidation';
+import { validateFillUp, validatePending, validateService, validateVehicle } from './recordValidation';
 import { isRecord } from './guards';
 
 /** Bumped only when the *file* shape changes, not when a record shape does. */
 export const BACKUP_FORMAT_VERSION = 1;
 
-export interface BackupFile extends Snapshot {
+export interface BackupFile extends DeviceSnapshot {
   readonly format: 'fueltracker-backup';
   readonly formatVersion: number;
   readonly schemaVersion: number;
@@ -119,7 +119,7 @@ function decodedLengthOf(text: string): number {
 
 // MARK: - JSON
 
-export function toJsonBackup(snapshot: Snapshot, exportedAt: Date = new Date()): string {
+export function toJsonBackup(snapshot: DeviceSnapshot, exportedAt: Date = new Date()): string {
   const file = {
     format: 'fueltracker-backup',
     formatVersion: BACKUP_FORMAT_VERSION,
@@ -131,6 +131,12 @@ export function toJsonBackup(snapshot: Snapshot, exportedAt: Date = new Date()):
       receiptImageData: record.receiptImageData === null ? null : bytesToBase64(record.receiptImageData),
     })),
     pendingFillUps: snapshot.pendingFillUps.map((record) => ({
+      ...record,
+      receiptImageData: record.receiptImageData === null ? null : bytesToBase64(record.receiptImageData),
+    })),
+    // Service records (#6). A file written before them has no key, and reads
+    // as none: `formatVersion` stays 1.
+    services: snapshot.services.map((record) => ({
       ...record,
       receiptImageData: record.receiptImageData === null ? null : bytesToBase64(record.receiptImageData),
     })),
@@ -193,7 +199,7 @@ function decodeAll<T>(rows: unknown, decode: (value: unknown) => T | string, ski
  * A row that cannot be read is skipped **and reported**, so an import never
  * half-succeeds in silence.
  */
-export function parseJsonBackup(text: string): ParseResult<Snapshot> {
+export function parseJsonBackup(text: string): ParseResult<DeviceSnapshot> {
   const skipped: string[] = [];
   let parsed: unknown;
   try {
@@ -247,6 +253,11 @@ export function parseJsonBackup(text: string): ParseResult<Snapshot> {
     validatePending,
     skipped,
   );
+  const services = decodeAll(
+    thisVersion(file['services']).map((row) => withReceiptBytes(row, skipped)),
+    validateService,
+    skipped,
+  );
   if (tooNew > 0) {
     skipped.push(
       `${countOf(tooNew, { one: '# row was', other: '# rows were' })} written by a newer version of FuelTracker and ` +
@@ -254,7 +265,7 @@ export function parseJsonBackup(text: string): ParseResult<Snapshot> {
     );
   }
 
-  return { value: { vehicles, fillUps, pendingFillUps }, error: null, skipped };
+  return { value: { vehicles, fillUps, pendingFillUps, services }, error: null, skipped };
 }
 
 /** A row stamped with a schema this build does not know (#86). */
@@ -514,9 +525,10 @@ export function parseCsv(text: string): ParseResult<FillUpRecord[]> {
  * alone, anything else as a JSON backup. The one place that decides, so a
  * screen hands over the file and gets a snapshot or a reason back.
  */
-export function parseBackupFile(name: string, text: string): ParseResult<Snapshot> {
+export function parseBackupFile(name: string, text: string): ParseResult<DeviceSnapshot> {
   if (!name.toLowerCase().endsWith('.csv')) return parseJsonBackup(text);
   const parsed = parseCsv(text);
-  const value = parsed.value === null ? null : { vehicles: [], fillUps: parsed.value, pendingFillUps: [] };
+  const value =
+    parsed.value === null ? null : { vehicles: [], fillUps: parsed.value, pendingFillUps: [], services: [] };
   return { ...parsed, value };
 }

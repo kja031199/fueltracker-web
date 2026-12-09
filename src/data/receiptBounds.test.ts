@@ -124,6 +124,7 @@ describe('a backup file carrying an oversized receipt', () => {
         },
       ],
       pendingFillUps: [],
+      services: [],
     };
     return toJsonBackup(snapshot);
   }

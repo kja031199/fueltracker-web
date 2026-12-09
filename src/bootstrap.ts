@@ -41,7 +41,7 @@ import type { AccountStore } from './data/accountStore';
 import type { AuthProvider, AuthState, AuthUser } from './data/auth';
 import type { RemoteStore } from './data/remote';
 import { InMemoryRepository } from './data/repository';
-import type { FillUpRecord, PendingFillUpRecord, VehicleRecord } from './data/records';
+import type { FillUpRecord, PendingFillUpRecord, ServiceRecord, VehicleRecord } from './data/records';
 import type { SharingRemote } from './data/sharing';
 import type { SharingSync } from './data/shareSync';
 import { FuelTrackerStore } from './data/store';
@@ -95,6 +95,7 @@ export function emptyStore(): FuelTrackerStore {
     vehicles: new InMemoryRepository<VehicleRecord>(),
     fillUps: new InMemoryRepository<FillUpRecord>(),
     pendingFillUps: new InMemoryRepository<PendingFillUpRecord>(),
+    services: new InMemoryRepository<ServiceRecord>(),
   });
 }
 

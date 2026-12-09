@@ -9,18 +9,30 @@
  */
 
 import { TEXT_LIMITS, boundText, type TextField } from '../domain/textLimits';
-import type { FillUpRecord, PendingFillUpRecord, VehicleRecord } from './records';
+import type { FillUpRecord, PendingFillUpRecord, ServiceRecord, VehicleRecord } from './records';
 
 const VEHICLE_TEXT = ['name', 'make', 'model'] as const satisfies readonly TextField[];
 const FILL_UP_TEXT = ['station', 'notes', 'fuelGrade'] as const satisfies readonly TextField[];
 const PENDING_TEXT = ['submitterName', 'station', 'notes', 'fuelGrade'] as const satisfies readonly TextField[];
+/**
+ * A service's text fields, and the limit each is held to (#6). Borrowed limits
+ * until the rules give `title` and `shop` their own: the #6 rule in
+ * `domain/serviceDraft.ts`, whose gate uses the same two.
+ */
+const SERVICE_TEXT = [
+  ['title', 'name'],
+  ['shop', 'station'],
+  ['notes', 'notes'],
+] as const satisfies readonly (readonly [keyof ServiceRecord, TextField])[];
 
-function bound<T extends object>(row: T, fields: readonly TextField[]): T {
+/** Each field, with the limit it is held to: its own name, or the one paired with it. */
+function bound<T extends object>(row: T, fields: readonly (TextField | readonly [string, TextField])[]): T {
   let changed: Record<string, string> | null = null;
-  for (const field of fields) {
+  for (const entry of fields) {
+    const [field, limit] = typeof entry === 'string' ? [entry, entry] : entry;
     const value = (row as Record<string, unknown>)[field];
     if (typeof value !== 'string') continue;
-    const bounded = boundText(value, TEXT_LIMITS[field]);
+    const bounded = boundText(value, TEXT_LIMITS[limit]);
     if (bounded !== value) (changed ??= {})[field] = bounded;
   }
   return changed === null ? row : { ...row, ...changed };
@@ -46,6 +58,10 @@ export function boundPendingText(row: PendingFillUpRecord): PendingFillUpRecord 
  * It is there so that if something new ever does slip through, it costs one
  * row rather than the whole upload.
  */
+export function boundServiceText(row: ServiceRecord): ServiceRecord {
+  return bound(row, SERVICE_TEXT);
+}
+
 export function textProblem(row: object): string | null {
   for (const field of Object.keys(TEXT_LIMITS) as TextField[]) {
     const value = (row as Record<string, unknown>)[field];

@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { draft, makeStore } from '../test/fixtures';
 import { InMemoryRepository } from './repository';
-import type { FillUpRecord, PendingFillUpRecord, VehicleRecord } from './records';
+import type { FillUpRecord, PendingFillUpRecord, ServiceRecord, VehicleRecord } from './records';
 import { FuelTrackerStore } from './store';
 import { Refused, type Account } from './sharing';
 import { excluding, onlyFillUpsOf, shareStateKey, syncAll, type SharingSync } from './shareSync';
@@ -41,6 +41,7 @@ function device(world: InMemorySharingWorld, account: Account): Device {
       vehicles: new InMemoryRepository<VehicleRecord>(),
       fillUps: new InMemoryRepository<FillUpRecord>(),
       pendingFillUps: new InMemoryRepository<PendingFillUpRecord>(),
+      services: new InMemoryRepository<ServiceRecord>(),
     },
     clock,
     account.uid,

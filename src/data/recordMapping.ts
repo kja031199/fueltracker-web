@@ -12,7 +12,9 @@
 import type { FuelEntryDraft } from '../domain/fuelEntryDraft';
 import { makeFuelEntryDraft } from '../domain/fuelEntryDraft';
 import { TEXT_LIMITS, boundText } from '../domain/textLimits';
-import type { FillUpRecord, PendingFillUpRecord } from './records';
+import type { ServiceDraft } from '../domain/serviceDraft';
+import { makeServiceDraft } from '../domain/serviceDraft';
+import type { FillUpRecord, PendingFillUpRecord, ServiceRecord } from './records';
 import { SCHEMA_VERSION } from './records';
 import type { FillUpFormState } from '../domain/fillUpForm';
 
@@ -122,4 +124,51 @@ export function formFromRecord(record: FillUpRecord): FillUpFormState {
     longitude: record.longitude,
     receiptImageData: record.receiptImageData,
   };
+}
+
+/** A live service record from a draft (#6). The draft is already through its gate. */
+export function serviceFromDraft(
+  draft: ServiceDraft,
+  meta: {
+    readonly id: string;
+    readonly vehicleId: string;
+    readonly updatedAt: number;
+    /** Who logged it, or `null` where nobody is known. */
+    readonly enteredBy: string | null;
+  },
+): ServiceRecord {
+  return {
+    id: meta.id,
+    updatedAt: meta.updatedAt,
+    deletedAt: null,
+    schemaVersion: SCHEMA_VERSION,
+    vehicleId: meta.vehicleId,
+    date: draft.date.getTime(),
+    kind: draft.kind,
+    odometer: draft.odometer,
+    title: draft.title,
+    cost: draft.cost,
+    shop: draft.shop,
+    notes: draft.notes,
+    receiptImageData: draft.receiptImageData,
+    enteredBy: meta.enteredBy,
+  };
+}
+
+/**
+ * The draft a stored service describes — through `makeServiceDraft` again, so
+ * `null` for one the gate would refuse. A restored file is not trusted for
+ * having been valid when it was written.
+ */
+export function serviceDraftFromRecord(record: ServiceRecord): ServiceDraft | null {
+  return makeServiceDraft({
+    date: new Date(record.date),
+    kind: record.kind,
+    odometer: record.odometer,
+    cost: record.cost,
+    title: record.title,
+    shop: record.shop,
+    notes: record.notes,
+    receiptImageData: record.receiptImageData,
+  });
 }

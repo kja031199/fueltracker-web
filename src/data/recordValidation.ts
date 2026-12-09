@@ -37,11 +37,12 @@
  */
 
 import { fuelGradeFromRaw } from '../domain/fuelGrade';
+import { serviceKindFromRaw } from '../domain/serviceDraft';
 import { TEXT_LIMITS } from '../domain/textLimits';
 import { MAX_RECEIPT_BYTES } from '../domain/fuelEntryDraft';
 import { idProblem } from './recordId';
-import type { FillUpRecord, PendingFillUpRecord, VehicleRecord, Snapshot } from './records';
-import { tombstoneFillUp, tombstonePending } from './tombstone';
+import type { FillUpRecord, PendingFillUpRecord, ServiceRecord, VehicleRecord, Snapshot } from './records';
+import { tombstoneFillUp, tombstonePending, tombstoneService } from './tombstone';
 import { isFiniteNumber, isRecord, textOr } from './guards';
 
 // Re-exported rather than redefined: the id rule outgrew a length check once
@@ -221,6 +222,55 @@ export function validatePending(value: unknown): PendingFillUpRecord | string {
     latitude: coordinate(value.latitude),
     longitude: coordinate(value.longitude),
     receiptImageData: receipt(value.receiptImageData),
+  };
+}
+
+/**
+ * A service record (#6): from a backup file today, and from the account once
+ * services sync.
+ *
+ * Rejected for what the app computes with — a date, a cost or a reading that
+ * is not a finite number, an unknown kind. Unlike a fuel grade, an unknown kind
+ * is not guessed (`serviceKindFromRaw` says why). Text is shortened and a bad
+ * receipt dropped, as on a fill-up. Whether the numbers are *plausible* — a
+ * negative cost, a zero reading — is the write gate's question, asked on
+ * import (`serviceDraftFromRecord`), as it is for a fill-up.
+ */
+export function validateService(value: unknown): ServiceRecord | string {
+  if (!isRecord(value)) return 'service: not an object';
+  const common = syncFields(value);
+  if (typeof common === 'string') return `service: ${common}`;
+  if (typeof value.vehicleId !== 'string' || value.vehicleId === '') {
+    return `service ${common.id}: missing vehicleId`;
+  }
+  if (common.deletedAt !== null) {
+    return asTombstone(tombstoneService, common, {
+      vehicleId: value.vehicleId,
+      enteredBy: enteredBy(value.enteredBy),
+    } as Partial<ServiceRecord>);
+  }
+
+  if (!isFiniteNumber(value.date)) return `service ${common.id}: date is not a number`;
+  const kind = serviceKindFromRaw(value.kind);
+  if (kind === null) return `service ${common.id}: unknown kind`;
+  if (!isFiniteNumber(value.cost)) return `service ${common.id}: cost is not a number`;
+  const odometer = value.odometer ?? null;
+  if (odometer !== null && !isFiniteNumber(odometer)) {
+    return `service ${common.id}: odometer is neither absent nor a number`;
+  }
+
+  return {
+    ...common,
+    vehicleId: value.vehicleId,
+    date: value.date,
+    kind,
+    odometer,
+    title: textOr(value.title, TEXT_LIMITS.name),
+    cost: value.cost,
+    shop: textOr(value.shop, TEXT_LIMITS.station),
+    notes: textOr(value.notes, TEXT_LIMITS.notes),
+    receiptImageData: receipt(value.receiptImageData),
+    enteredBy: enteredBy(value.enteredBy),
   };
 }
 

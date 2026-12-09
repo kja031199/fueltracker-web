@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { draftWith, makeStore } from '../test/fixtures';
 import { InMemoryRepository } from './repository';
-import type { FillUpRecord, PendingFillUpRecord, SyncFields, VehicleRecord } from './records';
+import type { FillUpRecord, PendingFillUpRecord, ServiceRecord, SyncFields, VehicleRecord } from './records';
 import { FuelTrackerStore } from './store';
 
 const draft = draftWith({ pricePerGallon: 3 });
@@ -37,6 +37,7 @@ async function twoVehicles() {
     vehicles: new InMemoryRepository<VehicleRecord>(),
     fillUps,
     pendingFillUps: new CountingRepository<PendingFillUpRecord>(),
+    services: new InMemoryRepository<ServiceRecord>(),
   });
   const a = await store.addVehicle({ name: 'A' });
   const b = await store.addVehicle({ name: 'B' });

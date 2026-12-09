@@ -3,7 +3,7 @@ import { makeStore, saveHasOnboarded } from '../test/fixtures';
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { InMemoryRepository } from '../data/repository';
-import type { FillUpRecord, PendingFillUpRecord, VehicleRecord } from '../data/records';
+import type { FillUpRecord, PendingFillUpRecord, ServiceRecord, VehicleRecord } from '../data/records';
 import { FuelTrackerStore } from '../data/store';
 import { App } from './App';
 
@@ -199,6 +199,7 @@ describe('cleaning up old tombstones', () => {
       ]),
       fillUps,
       pendingFillUps: new InMemoryRepository<PendingFillUpRecord>(),
+      services: new InMemoryRepository<ServiceRecord>(),
     });
 
     render(<App store={store} />);

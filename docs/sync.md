@@ -83,7 +83,7 @@ running: that row goes with the next sync, which every save already schedules.
 The merge, and every other write that reads before it decides — deleting or
 forgetting a car, approving or receiving a submission, an edit, the text
 repair, re-stamping a tie, scrubbing old tombstones — runs in **one IndexedDB
-transaction over the three tables** (`atomically`, `atomically.ts`). Two
+transaction over every table** (`atomically`, `atomically.ts`). Two
 things follow:
 
 - **Nothing lands in the middle.** The merge used to read what was stored,
@@ -533,7 +533,7 @@ The in-memory sharing world counts its reads (`world.reads`), and
 ## Backups, imports and the shape of a row
 
 Two formats, two jobs. The **JSON backup** is the complete one — every vehicle,
-every fill-up, receipt bytes, and the deletions too — and importing it **merges
+every fill-up, every service record, receipt bytes, and the deletions too — and importing it **merges
 rather than replaces**, matching rows by id and keeping whichever was edited
 more recently. So restoring last week's backup cannot destroy this morning's
 correction, and importing the same file twice does nothing the second time. The
@@ -557,11 +557,20 @@ and the importer removes exactly one apostrophe again, so an export and a
 re-import still agree — an escape that is not reversible would corrupt data,
 which is a worse bug than the one it prevents.
 
+**Service records (#6) are on the device and in the backup, not yet in the
+account.** They have their own table (database version 5), their own decoder
+(`validateService`), their own thin tombstone, and they are deleted with their
+car. A backup carries them under `services`; a file written before them simply
+has none, so `formatVersion` stays 1. They join sync with the `services`
+collection and its rules, in #6's rules-and-sync pull request; until then sync's
+`Snapshot` leaves them out, and a pull neither sends nor touches them.
+
 Imported fill-ups go through the same validated draft as anything typed in. An
 import file is a new input source and an untrusted one — hand-edited, written by
 another app, or truncated — so a row with impossible numbers is rejected and
 reported rather than written, and one bad row does not cost you the other nine
-hundred.
+hundred. Imported service records go through theirs, `makeServiceDraft`, the
+same way.
 
 Sync is deferred, not designed away. Every stored row carries four fields from
 its very first write, even though three of them are not read yet, because they
