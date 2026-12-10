@@ -226,6 +226,21 @@ service cloud.firestore {
       return syncKeys().concat(['vehicleId', 'submittedAt', 'submitterName']).concat(measurementKeys());
     }
 
+    // A service record (#6): maintenance or a repair on one car. Every key is
+    // written by every build that writes one, so none is optional.
+    function serviceKeys() {
+      return syncKeys().concat(['vehicleId', 'date', 'kind', 'odometer', 'title', 'cost', 'shop', 'notes',
+                                'receiptImageData', 'enteredBy']);
+    }
+
+    // The kinds a service may be: `SERVICE_KINDS` in domain/serviceDraft.ts,
+    // which `rulesLimits.test.ts` holds this list to. Identifiers, never
+    // words. A new kind is added here first, and deployed before the build
+    // that writes it.
+    function serviceKinds() {
+      return ['oil', 'tyres', 'brakes', 'battery', 'inspection', 'registration', 'repair', 'other'];
+    }
+
     function inviteKeys() { return ['ownerUid', 'vehicleId', 'email', 'ownerName', 'vehicleName', 'createdAt']; }
 
     function memberKeys() { return ['uid', 'name', 'email', 'joinedAt']; }
@@ -423,6 +438,29 @@ service cloud.firestore {
           && number(request.resource.data.submittedAt)
           && label(request.resource.data.submitterName, 200)
           && measurements();
+      }
+
+      // Services (#6): the owner's alone for now. A member of a shared car
+      // has no clause here, so a member's read or write is refused — the
+      // default — until #6's part 3b adds one, mirroring `fillUps`. The
+      // write gate (`makeServiceDraft`) owns the value rules: a cost of zero
+      // or more, a positive reading, a known kind. These check shape and size.
+      match /services/{id} {
+        allow read: if owner();
+        allow write: if owner()
+          && syncFields(id)
+          && shape(serviceKeys(), [])
+          && sized(request.resource.data.vehicleId, 1, 200)
+          && number(request.resource.data.date)
+          && request.resource.data.kind in serviceKinds()
+          && optionalNumber(request.resource.data.odometer)
+          && label(request.resource.data.title, 200)
+          && number(request.resource.data.cost)
+          && label(request.resource.data.shop, 200)
+          && label(request.resource.data.notes, 4000)
+          && receipt(request.resource.data.receiptImageData)
+          && (request.resource.data.enteredBy == null
+              || label(request.resource.data.enteredBy, 128));
       }
     }
   }

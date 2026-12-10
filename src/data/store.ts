@@ -40,7 +40,6 @@
 import type { FuelEntryDraft } from '../domain/fuelEntryDraft';
 import type { ServiceDraft } from '../domain/serviceDraft';
 import type {
-  DeviceSnapshot,
   FillUpRecord,
   PendingFillUpRecord,
   ServiceRecord,
@@ -58,7 +57,7 @@ import type { Tombstoner } from './tombstone';
 import { isScrubbed, tombstoneFillUp, tombstonePending, tombstoneService, tombstoneVehicle } from './tombstone';
 import type { ImportSummary } from './backup';
 import type { Submission } from './fillUpLink';
-import { exportBackup, exportSnapshot, importBackup } from './backup';
+import { exportSnapshot, importBackup } from './backup';
 import { Replica } from './replica';
 import { draftFromRecord, fillUpFromDraft, pendingFromDraft, serviceFromDraft } from './recordMapping';
 import { atomically } from './atomically';
@@ -460,20 +459,11 @@ export class FuelTrackerStore {
   }
 
   /**
-   * Everything in storage for a JSON backup: `exportSnapshot` and the service
-   * records (#6), which sync does not carry yet. A backup that left them out
-   * would silently stop being complete.
-   */
-  async exportBackup(): Promise<DeviceSnapshot> {
-    return exportBackup(this.repos);
-  }
-
-  /**
    * Merges a backup file in. See `data/backup.ts` for the rules. A file has
    * no tie-break: an equal stamp keeps what is here, so importing the same
    * file twice changes nothing. Sync's merge, which has one, is the replica's.
    */
-  async importBackup(snapshot: Snapshot | DeviceSnapshot): Promise<ImportSummary> {
+  async importBackup(snapshot: Snapshot): Promise<ImportSummary> {
     return importBackup(this.repos, snapshot);
   }
 }

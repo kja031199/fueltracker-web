@@ -1,0 +1,243 @@
+{
+  "title": "#6 Service records: rules and sync",
+  "tests": [
+    "src/data/serviceSync.test.ts"
+  ],
+  "mutations": [
+    {
+      "name": "sync pushes no services",
+      "file": "src/data/sync.ts",
+      "from": "      newerThanKnown('services', localAfter.services, known).filter((row) => inScope('services', row)),",
+      "to": "      [],"
+    },
+    {
+      "name": "sync merges no services",
+      "file": "src/data/sync.ts",
+      "from": "      services: preserveLocalReceipts(services.readable, localBefore.services),",
+      "to": "      services: [],"
+    },
+    {
+      "name": "an incoming service drops the local receipt",
+      "file": "src/data/sync.ts",
+      "from": "      services: preserveLocalReceipts(services.readable, localBefore.services),",
+      "to": "      services: services.readable,"
+    },
+    {
+      "name": "a newer-schema service read anyway",
+      "file": "src/data/sync.ts",
+      "from": "  const services = partitionBySchema(remoteSnapshot.services);",
+      "to": "  const services = { readable: [...remoteSnapshot.services], tooNew: [] };"
+    },
+    {
+      "name": "pulled services not validated",
+      "file": "src/data/recordValidation.ts",
+      "from": "  const services = partition(raw.services, validateService);",
+      "to": "  const services = partition(raw.services, (row) => row as ServiceRecord);"
+    },
+    {
+      "name": "pulled services dropped",
+      "file": "src/data/recordValidation.ts",
+      "from": "  const services = partition(raw.services, validateService);",
+      "to": "  const services = partition([], validateService);"
+    },
+    {
+      "name": "an older cursor discarded whole",
+      "file": "src/data/syncState.ts",
+      "from": "const ADDED_LATER: ReadonlySet<string> = new Set(['services']);",
+      "to": "const ADDED_LATER: ReadonlySet<string> = new Set<string>([]);"
+    },
+    {
+      "name": "any missing mark read as none, not only a later collection's",
+      "file": "src/data/syncState.ts",
+      "from": "    if (mark === null || (mark === undefined && ADDED_LATER.has(name))) highWater[name] = null;",
+      "to": "    if (mark === null || mark === undefined) highWater[name] = null;"
+    },
+    {
+      "name": "a shared car's sync pushes its services",
+      "file": "src/data/shareSync.ts",
+      "from": "  return (collection, row) => collection === 'fillUps' && row.vehicleId === vehicleId;",
+      "to": "  return (collection, row) => collection !== 'vehicles' && row.vehicleId === vehicleId;"
+    },
+    {
+      "name": "the account's own sync pushes a shared car's services",
+      "file": "src/data/shareSync.ts",
+      "from": "    collection === 'vehicles' ? !sharedCars.has(row.id) : !sharedCars.has(row.vehicleId ?? '');",
+      "to": "    collection === 'vehicles' ? !sharedCars.has(row.id) : collection === 'services' || !sharedCars.has(row.vehicleId ?? '');"
+    },
+    {
+      "name": "a kind dropped from the rules",
+      "file": "firestore.rules",
+      "from": "      return ['oil', 'tyres', 'brakes', 'battery', 'inspection', 'registration', 'repair', 'other'];",
+      "to": "      return ['oil', 'tyres', 'brakes', 'battery', 'inspection', 'registration', 'repair'];",
+      "tests": [
+        "src/data/rulesLimits.test.ts"
+      ]
+    },
+    {
+      "name": "the remote pushes no services",
+      "file": "src/data/firebase/remoteStore.ts",
+      "from": "      writes.push({ ref: at('services', row.id), data });",
+      "to": "      void data;",
+      "tests": [
+        "--project",
+        "rules",
+        "src/data/firebase/services.emulator.test.ts"
+      ]
+    },
+    {
+      "name": "the remote pulls no services",
+      "file": "src/data/firebase/remoteStore.ts",
+      "from": "      services: services.rows,",
+      "to": "      services: [],",
+      "tests": [
+        "--project",
+        "rules",
+        "src/data/firebase/services.emulator.test.ts"
+      ]
+    },
+    {
+      "name": "a member reads services",
+      "file": "firestore.rules",
+      "from": "      match /services/{id} {\n        allow read: if owner();",
+      "to": "      match /services/{id} {\n        allow read: if owner() || memberOf(uid, resource.data.vehicleId);",
+      "tests": [
+        "--project",
+        "rules",
+        "src/data/firebase/services.emulator.test.ts"
+      ]
+    },
+    {
+      "name": "a member writes services",
+      "file": "firestore.rules",
+      "from": "        allow write: if owner()\n          && syncFields(id)\n          && shape(serviceKeys(), [])",
+      "to": "        allow write: if (owner() || memberOf(uid, request.resource.data.vehicleId))\n          && syncFields(id)\n          && shape(serviceKeys(), [])",
+      "tests": [
+        "--project",
+        "rules",
+        "src/data/firebase/services.emulator.test.ts"
+      ]
+    },
+    {
+      "name": "any signed-in account writes services",
+      "file": "firestore.rules",
+      "from": "        allow write: if owner()\n          && syncFields(id)\n          && shape(serviceKeys(), [])",
+      "to": "        allow write: if request.auth != null\n          && syncFields(id)\n          && shape(serviceKeys(), [])",
+      "tests": [
+        "--project",
+        "rules",
+        "src/data/firebase/services.emulator.test.ts"
+      ]
+    },
+    {
+      "name": "services without the sync fields",
+      "file": "firestore.rules",
+      "from": "          && syncFields(id)\n          && shape(serviceKeys(), [])",
+      "to": "          && shape(serviceKeys(), [])",
+      "tests": [
+        "--project",
+        "rules",
+        "src/data/firebase/services.emulator.test.ts"
+      ]
+    },
+    {
+      "name": "services with any key",
+      "file": "firestore.rules",
+      "from": "          && shape(serviceKeys(), [])",
+      "to": "          && request.resource.data.keys().hasAll(['id'])",
+      "tests": [
+        "--project",
+        "rules",
+        "src/data/firebase/services.emulator.test.ts"
+      ]
+    },
+    {
+      "name": "a missing cost allowed",
+      "file": "firestore.rules",
+      "from": "          && shape(serviceKeys(), [])",
+      "to": "          && shape(serviceKeys(), ['cost'])",
+      "tests": [
+        "--project",
+        "rules",
+        "src/data/firebase/services.emulator.test.ts"
+      ],
+      "survives": "Equivalent: every service key is also read by a check of its own (`number(...cost)` here), and reading a missing field is an error, which refuses. `shape`'s `hasAll` is the second of two locks on it."
+    },
+    {
+      "name": "any kind",
+      "file": "firestore.rules",
+      "from": "          && request.resource.data.kind in serviceKinds()",
+      "to": "          && request.resource.data.kind != null",
+      "tests": [
+        "--project",
+        "rules",
+        "src/data/firebase/services.emulator.test.ts"
+      ]
+    },
+    {
+      "name": "any cost",
+      "file": "firestore.rules",
+      "from": "          && number(request.resource.data.cost)",
+      "to": "          && request.resource.data.cost != null",
+      "tests": [
+        "--project",
+        "rules",
+        "src/data/firebase/services.emulator.test.ts"
+      ]
+    },
+    {
+      "name": "any odometer",
+      "file": "firestore.rules",
+      "from": "          && optionalNumber(request.resource.data.odometer)",
+      "to": "          && true",
+      "tests": [
+        "--project",
+        "rules",
+        "src/data/firebase/services.emulator.test.ts"
+      ]
+    },
+    {
+      "name": "any date",
+      "file": "firestore.rules",
+      "from": "          && number(request.resource.data.date)\n          && request.resource.data.kind",
+      "to": "          && request.resource.data.date != null\n          && request.resource.data.kind",
+      "tests": [
+        "--project",
+        "rules",
+        "src/data/firebase/services.emulator.test.ts"
+      ]
+    },
+    {
+      "name": "any receipt on a service",
+      "file": "firestore.rules",
+      "from": "          && receipt(request.resource.data.receiptImageData)\n          && (request.resource.data.enteredBy == null",
+      "to": "          && (request.resource.data.enteredBy == null",
+      "tests": [
+        "--project",
+        "rules",
+        "src/data/firebase/services.emulator.test.ts"
+      ]
+    },
+    {
+      "name": "service title unbounded in the rules",
+      "file": "firestore.rules",
+      "from": "          && label(request.resource.data.title, 200)",
+      "to": "          && request.resource.data.title is string",
+      "tests": [
+        "--project",
+        "rules",
+        "src/data/firebase/services.emulator.test.ts"
+      ]
+    },
+    {
+      "name": "service shop unbounded in the rules",
+      "file": "firestore.rules",
+      "from": "          && label(request.resource.data.shop, 200)",
+      "to": "          && request.resource.data.shop is string",
+      "tests": [
+        "--project",
+        "rules",
+        "src/data/firebase/services.emulator.test.ts"
+      ]
+    }
+  ]
+}

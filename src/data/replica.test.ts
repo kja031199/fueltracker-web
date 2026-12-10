@@ -18,7 +18,7 @@ describe('what the screens can reach (#91)', () => {
       // @ts-expect-error — sync's alone
       void store.restamp('vehicles', []);
       // @ts-expect-error — sync's alone
-      void store.repairOversizedTextIn({ vehicles: [], fillUps: [], pendingFillUps: [] });
+      void store.repairOversizedTextIn({ vehicles: [], fillUps: [], pendingFillUps: [], services: [] });
       // @ts-expect-error — sync's alone
       void store.repairOversizedText();
       // @ts-expect-error — sync's alone
@@ -26,7 +26,7 @@ describe('what the screens can reach (#91)', () => {
       // @ts-expect-error — sync's alone
       void store.rowsById('vehicles', []);
       // @ts-expect-error — a merge with a tie-break is sync's; a file import has none
-      void store.importBackup({ vehicles: [], fillUps: [], pendingFillUps: [] }, () => true);
+      void store.importBackup({ vehicles: [], fillUps: [], pendingFillUps: [], services: [] }, () => true);
     };
     expect(neverRun).toBeTypeOf('function');
     for (const name of ['restamp', 'repairOversizedTextIn', 'repairOversizedText', 'forgetVehicle', 'rowsById']) {
@@ -61,7 +61,12 @@ describe('a file import is not sync’s merge (#91)', () => {
     const store = makeStore();
     const car = await store.addVehicle({ name: 'Civic' });
 
-    await store.importBackup({ vehicles: [{ ...car, name: 'Renamed in the file' }], fillUps: [], pendingFillUps: [] });
+    await store.importBackup({
+      vehicles: [{ ...car, name: 'Renamed in the file' }],
+      fillUps: [],
+      pendingFillUps: [],
+      services: [],
+    });
 
     expect((await store.vehicles())[0]?.name).toBe('Civic');
   });

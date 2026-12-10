@@ -34,7 +34,7 @@
  * every cell, after trimming.
  */
 
-import type { DeviceSnapshot, FillUpRecord } from './records';
+import type { Snapshot, FillUpRecord } from './records';
 import { SCHEMA_VERSION } from './records';
 import { countOf } from '../domain/format';
 import { MAX_RECEIPT_BYTES } from '../domain/fuelEntryDraft';
@@ -45,7 +45,7 @@ import { isRecord } from './guards';
 /** Bumped only when the *file* shape changes, not when a record shape does. */
 export const BACKUP_FORMAT_VERSION = 1;
 
-export interface BackupFile extends DeviceSnapshot {
+export interface BackupFile extends Snapshot {
   readonly format: 'fueltracker-backup';
   readonly formatVersion: number;
   readonly schemaVersion: number;
@@ -119,7 +119,7 @@ function decodedLengthOf(text: string): number {
 
 // MARK: - JSON
 
-export function toJsonBackup(snapshot: DeviceSnapshot, exportedAt: Date = new Date()): string {
+export function toJsonBackup(snapshot: Snapshot, exportedAt: Date = new Date()): string {
   const file = {
     format: 'fueltracker-backup',
     formatVersion: BACKUP_FORMAT_VERSION,
@@ -199,7 +199,7 @@ function decodeAll<T>(rows: unknown, decode: (value: unknown) => T | string, ski
  * A row that cannot be read is skipped **and reported**, so an import never
  * half-succeeds in silence.
  */
-export function parseJsonBackup(text: string): ParseResult<DeviceSnapshot> {
+export function parseJsonBackup(text: string): ParseResult<Snapshot> {
   const skipped: string[] = [];
   let parsed: unknown;
   try {
@@ -525,7 +525,7 @@ export function parseCsv(text: string): ParseResult<FillUpRecord[]> {
  * alone, anything else as a JSON backup. The one place that decides, so a
  * screen hands over the file and gets a snapshot or a reason back.
  */
-export function parseBackupFile(name: string, text: string): ParseResult<DeviceSnapshot> {
+export function parseBackupFile(name: string, text: string): ParseResult<Snapshot> {
   if (!name.toLowerCase().endsWith('.csv')) return parseJsonBackup(text);
   const parsed = parseCsv(text);
   const value =

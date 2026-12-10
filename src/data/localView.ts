@@ -26,7 +26,7 @@
  * `store.exportSnapshot()` inside sync; `syncReads.test.ts` counts the reads.
  */
 
-import type { FillUpRecord, PendingFillUpRecord, Snapshot, SyncFields, VehicleRecord } from './records';
+import type { FillUpRecord, PendingFillUpRecord, ServiceRecord, Snapshot, SyncFields, VehicleRecord } from './records';
 import type { Collection } from './remote';
 import type { Replica } from './replica';
 
@@ -34,6 +34,7 @@ interface Rows {
   readonly vehicles: Map<string, VehicleRecord>;
   readonly fillUps: Map<string, FillUpRecord>;
   readonly pendingFillUps: Map<string, PendingFillUpRecord>;
+  readonly services: Map<string, ServiceRecord>;
 }
 
 export class LocalView {
@@ -46,6 +47,7 @@ export class LocalView {
       vehicles: byId(snapshot.vehicles),
       fillUps: byId(snapshot.fillUps),
       pendingFillUps: byId(snapshot.pendingFillUps),
+      services: byId(snapshot.services),
     }));
     return this.loaded;
   }
@@ -57,6 +59,7 @@ export class LocalView {
       vehicles: [...rows.vehicles.values()],
       fillUps: [...rows.fillUps.values()],
       pendingFillUps: [...rows.pendingFillUps.values()],
+      services: [...rows.services.values()],
     };
   }
 
@@ -84,7 +87,7 @@ export class LocalView {
     if (this.loaded === null) return;
     const rows = await this.rows();
     rows.vehicles.delete(vehicleId);
-    for (const collection of ['fillUps', 'pendingFillUps'] as const) {
+    for (const collection of ['fillUps', 'pendingFillUps', 'services'] as const) {
       const map = rows[collection] as Map<string, { readonly vehicleId: string }>;
       for (const [id, row] of map) if (row.vehicleId === vehicleId) map.delete(id);
     }
@@ -103,5 +106,7 @@ function readById(replica: Replica, collection: Collection, ids: readonly string
       return replica.rowsById('fillUps', ids);
     case 'pendingFillUps':
       return replica.rowsById('pendingFillUps', ids);
+    case 'services':
+      return replica.rowsById('services', ids);
   }
 }

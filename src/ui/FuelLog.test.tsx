@@ -145,7 +145,7 @@ describe('every write reaches the account without anyone remembering to ask', ()
   test('importBackup', async () => {
     const source = makeStore();
     const vehicle = await source.addVehicle({ name: 'Imported' });
-    const snapshot = await source.exportBackup();
+    const snapshot = await source.exportSnapshot();
     const { remote, log, synced } = await mount();
     await act(async () => {
       const summary = await log().importBackup(snapshot);
@@ -159,7 +159,7 @@ describe('every write reaches the account without anyone remembering to ask', ()
   test('importFile', async () => {
     const source = makeStore();
     const vehicle = await source.addVehicle({ name: 'Imported' });
-    const file = new File([toJsonBackup(await source.exportBackup())], 'backup.json');
+    const file = new File([toJsonBackup(await source.exportSnapshot())], 'backup.json');
     const { remote, log, synced } = await mount();
     await act(async () => {
       const result = await log().importFile(file);

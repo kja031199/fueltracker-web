@@ -8,7 +8,7 @@ import { TEXT_LIMITS } from '../domain/textLimits';
 import { makeStore, draft } from '../test/fixtures';
 import { FuelTrackerDatabase } from './db';
 import { dexieRepositories } from './dexieRepository';
-import { exportBackup, importBackup } from './backup';
+import { exportSnapshot, importBackup } from './backup';
 import { parseBackupFile, parseJsonBackup, toJsonBackup } from './backupFormat';
 import type { FillUpRecord, PendingFillUpRecord, ServiceRecord, VehicleRecord } from './records';
 import { InMemoryRepository } from './repository';
@@ -195,6 +195,7 @@ describe('the store', () => {
       vehicles: [{ ...car, deletedAt: car.updatedAt + 1, updatedAt: car.updatedAt + 1 }],
       fillUps: [],
       pendingFillUps: [],
+      services: [],
     });
     await expect(store.updateService(orphan.id, service())).rejects.toEqual(new StaleEdit('service-car-gone'));
     expect((await store.service(orphan.id))?.cost).toBe(79.5);
@@ -208,7 +209,7 @@ describe('the store', () => {
 
     expect(await store.services(car.id)).toEqual([]);
     expect(await store.service(added.id)).toBeUndefined();
-    const [dead] = (await store.exportBackup()).services;
+    const [dead] = (await store.exportSnapshot()).services;
     expect(dead).toMatchObject({ id: added.id, receiptImageData: null, shop: '', notes: '' });
     expect(dead?.deletedAt).not.toBeNull();
   });
@@ -221,7 +222,7 @@ describe('the store', () => {
     const kept = await store.addService(service(), other.id);
 
     await store.removeVehicle(car.id);
-    const { services } = await store.exportBackup();
+    const { services } = await store.exportSnapshot();
     expect(services.filter((row) => row.deletedAt === null).map((row) => row.id)).toEqual([kept.id]);
     expect(services.find((row) => row.vehicleId === car.id)?.notes).toBe('');
   });
@@ -231,7 +232,7 @@ describe('the store', () => {
     const car = await store.addVehicle({ name: 'Shared' });
     await store.addService(service(), car.id);
     await store.replica.forgetVehicle(car.id);
-    expect((await store.exportBackup()).services).toEqual([]);
+    expect((await store.exportSnapshot()).services).toEqual([]);
   });
 
   test('scrubTombstones empties a service tombstone an older build left full', async () => {
@@ -240,7 +241,7 @@ describe('the store', () => {
     // A merge stores a row as the file gave it; the scrub thins it, once.
     expect(await store.scrubTombstones()).toBe(1);
     expect(await store.scrubTombstones()).toBe(0);
-    const [row] = (await store.exportBackup()).services;
+    const [row] = (await store.exportSnapshot()).services;
     expect(row).toMatchObject({ deletedAt: 90, notes: '', title: '', cost: 0, receiptImageData: null });
   });
 });
@@ -267,7 +268,7 @@ describe('the JSON backup', () => {
     const removed = await source.addService(service({ kind: 'tyres' }), car.id);
     await source.removeService(removed.id);
 
-    const file = toJsonBackup(await source.exportBackup());
+    const file = toJsonBackup(await source.exportSnapshot());
     const parsed = parseJsonBackup(file);
     expect(parsed.error).toBeNull();
     expect(parsed.skipped).toEqual([]);
@@ -277,7 +278,7 @@ describe('the JSON backup', () => {
     expect(summary.servicesWritten).toBe(2);
     expect(await restored.services(car.id)).toHaveLength(1);
     expect(await restored.service(kept.id)).toEqual(kept);
-    expect((await restored.exportBackup()).services.find((row) => row.id === removed.id)?.deletedAt).not.toBeNull();
+    expect((await restored.exportSnapshot()).services.find((row) => row.id === removed.id)?.deletedAt).not.toBeNull();
   });
 
   test('an older file with no services reads as none', () => {
@@ -369,7 +370,7 @@ describe('the JSON backup', () => {
     const repos = memoryRepos();
     const store = new FuelTrackerStore(repos);
     await store.importBackup({ ...empty(), services: [ROW] });
-    await importBackup(repos, { vehicles: [], fillUps: [], pendingFillUps: [] });
+    await importBackup(repos, { vehicles: [], fillUps: [], pendingFillUps: [], services: [] });
     expect(await store.service('s1')).toEqual(ROW);
   });
 });
@@ -386,7 +387,7 @@ describe('the device database, version 5', () => {
     expect((await store.service(added.id))?.receiptImageData).toEqual(new Uint8Array([9]));
     await store.removeVehicle(car.id);
     expect(await store.services(car.id)).toEqual([]);
-    expect((await store.exportBackup()).services).toHaveLength(2);
+    expect((await store.exportSnapshot()).services).toHaveLength(2);
   });
 
   test('opening a version-4 database keeps every row and adds the services table', async () => {
@@ -430,7 +431,7 @@ describe('the device database, version 5', () => {
     expect(await store.service('s1')).toEqual(ROW);
     const db = new FuelTrackerDatabase(`empty-${crypto.randomUUID()}`);
     await db.open();
-    expect((await exportBackup(dexieRepositories(db))).services).toEqual([]);
+    expect((await exportSnapshot(dexieRepositories(db))).services).toEqual([]);
     db.close();
   });
 });

@@ -432,7 +432,7 @@ and with the rules wide open 20 do.
 
 Since 3 February 2026 Firebase Cloud Storage requires a linked billing account
 even at zero usage, so the natural home for image blobs is off the free tier.
-Receipts ride inside their fill-up document as Firestore `Bytes` instead, which
+Receipts ride inside their fill-up (or service) document as Firestore `Bytes` instead, which
 works because `receiptImage.ts` already bounds them at 1600px and quality 0.7 —
 usually 200–500 KB, against a 1 MiB document cap.
 
@@ -461,7 +461,7 @@ that car in its owner's account. `syncAll` (`shareSync.ts`) runs them in turn:
    the owner's car would be pushed into the member's account — a copy that
    would then diverge for ever.
 2. **One sync per shared car**, through `SharingRemote.scoped`: that car's
-   fill-ups only, never the car itself. Each has its own cursor in the
+   fill-ups only — not its service records yet (#6) — never the car itself. Each has its own cursor in the
    account's database, keyed `share:{owner}__{car}`.
 3. **Ended shares are forgotten**: a car in the device's ledger but no longer
    shared, one whose sync is refused, and one the owner deleted are removed
@@ -557,13 +557,21 @@ and the importer removes exactly one apostrophe again, so an export and a
 re-import still agree — an escape that is not reversible would corrupt data,
 which is a worse bug than the one it prevents.
 
-**Service records (#6) are on the device and in the backup, not yet in the
-account.** They have their own table (database version 5), their own decoder
-(`validateService`), their own thin tombstone, and they are deleted with their
-car. A backup carries them under `services`; a file written before them simply
-has none, so `formatVersion` stays 1. They join sync with the `services`
-collection and its rules, in #6's rules-and-sync pull request; until then sync's
-`Snapshot` leaves them out, and a pull neither sends nor touches them.
+**Service records (#6) sync like fill-ups, in your own account.** They have
+their own table (database version 5), their own decoder (`validateService`),
+their own thin tombstone, and they are deleted with their car. They live at
+`users/{uid}/services/{id}`, with their own cursor, and the rules hold them to a
+`serviceKeys()` list, a closed list of kinds (`serviceKinds()`, which is
+`SERVICE_KINDS`) and named size bounds. A receipt over 700 KB stays on the
+device, exactly as a fill-up's does. A backup carries them under `services`; a
+file written before them simply has none, so `formatVersion` stays 1. A sync
+cursor saved before them is kept, and reads services in full once.
+
+**A shared car's services are not shared yet.** Only the owner can read or
+write them: the rules give a member no clause for `services`, a member's sync
+of the car neither pulls nor pushes them, and the member's own sync leaves a
+shared car's services out, as it does the car's fill-ups. Members join in #6's
+next rules pull request, with the index their query needs.
 
 Imported fill-ups go through the same validated draft as anything typed in. An
 import file is a new input source and an untrusted one — hand-edited, written by

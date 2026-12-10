@@ -188,6 +188,7 @@ describe('single-row questions read single rows (#87)', () => {
       vehicles: [{ ...car, name: 'Renamed', updatedAt: car.updatedAt + 10 }],
       fillUps: [{ ...stored, updatedAt: stored.updatedAt - 1 }],
       pendingFillUps: [],
+      services: [],
     });
     expect([repos.vehicles.scans, repos.fillUps.scans, repos.pendingFillUps.scans]).toEqual([0, 0, 0]);
     expect((await store.vehicles()).map((v) => v.name)).toContain('Renamed');
@@ -291,7 +292,7 @@ describe('reading once does not change what is sent (#87)', () => {
       },
       new MonotonicClock(),
     ).addFillUp(draft(10_000), car.id);
-    await remote.push({ vehicles: [renamed], fillUps: [theirs], pendingFillUps: [] });
+    await remote.push({ vehicles: [renamed], fillUps: [theirs], pendingFillUps: [], services: [] });
 
     const local = new LocalView(store.replica);
     await local.snapshot(); // read before the merge, as `syncAll` does

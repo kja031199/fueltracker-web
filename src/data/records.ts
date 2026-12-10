@@ -157,19 +157,15 @@ export interface Snapshot {
   readonly vehicles: readonly VehicleRecord[];
   readonly fillUps: readonly FillUpRecord[];
   readonly pendingFillUps: readonly PendingFillUpRecord[];
-}
-
-/**
- * Everything the device holds (#6): the `Snapshot` sync exchanges, and the
- * service records, which a backup carries and the account does not yet.
- *
- * @trap #6 — Services are in the backup, not in sync: `Snapshot` is what sync
- * pulls, merges and pushes, and the rules have no `services` collection until
- * #6's rules-and-sync pull request. That pull request moves `services` into
- * `Snapshot` and retires this type; until then, a sync merge passes no
- * `services` and leaves the device's alone.
- */
-export interface DeviceSnapshot extends Snapshot {
+  /**
+   * Service records (#6). Synced to the account's own tree; a shared car's
+   * services are not exchanged with its members yet.
+   *
+   * @trap #6 — A member's sync neither pushes nor pulls a shared car's
+   * services: `onlyFillUpsOf` leaves them out, the scoped remotes read no
+   * `services`, and the rules have no member clause for them. Widen all three
+   * together, with the composite index a member's `services` query needs.
+   */
   readonly services: readonly ServiceRecord[];
 }
 

@@ -63,7 +63,7 @@
     {
       "name": "gate: shop not bounded",
       "file": "src/domain/serviceDraft.ts",
-      "from": "    shop: boundText(input.shop ?? '', TEXT_LIMITS.station),",
+      "from": "    shop: boundText(input.shop ?? '', TEXT_LIMITS.shop),",
       "to": "    shop: input.shop ?? '',"
     },
     {

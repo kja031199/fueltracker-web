@@ -21,7 +21,7 @@ export interface PushSummary {
   /** Documents written. */
   readonly written: number;
   /**
-   * Fill-ups pushed **without** their receipt photo because the image exceeded
+   * Fill-ups, submissions and services pushed **without** their receipt photo because the image exceeded
    * what one document can hold. The row syncs; the photo stays on the device
    * that has it. Surfaced rather than swallowed — see `MAX_SYNCED_RECEIPT_BYTES`.
    */
@@ -43,6 +43,7 @@ export interface RawSnapshot {
   readonly vehicles: readonly unknown[];
   readonly fillUps: readonly unknown[];
   readonly pendingFillUps: readonly unknown[];
+  readonly services: readonly unknown[];
   /**
    * Per collection, the newest server stamp among the documents just read —
    * the cursor for the next incremental read (#52). `null` for a collection
@@ -58,7 +59,7 @@ export interface RawSnapshot {
   readonly indexMissing?: boolean;
 }
 
-export type Collection = 'vehicles' | 'fillUps' | 'pendingFillUps';
+export type Collection = 'vehicles' | 'fillUps' | 'pendingFillUps' | 'services';
 
 /** Per collection: read only documents stamped after this, or all of them when `null`. */
 export type PullCursor = Readonly<Record<Collection, number | null>>;
@@ -76,7 +77,7 @@ export interface RemoteStore {
 
 /** An empty snapshot, for a fresh account or a failed pull. */
 export function emptySnapshot(): Snapshot {
-  return { vehicles: [], fillUps: [], pendingFillUps: [] };
+  return { vehicles: [], fillUps: [], pendingFillUps: [], services: [] };
 }
 
 /**

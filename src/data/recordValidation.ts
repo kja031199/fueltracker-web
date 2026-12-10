@@ -226,8 +226,7 @@ export function validatePending(value: unknown): PendingFillUpRecord | string {
 }
 
 /**
- * A service record (#6): from a backup file today, and from the account once
- * services sync.
+ * A service record (#6): from a backup file, or pulled from the account.
  *
  * Rejected for what the app computes with — a date, a cost or a reading that
  * is not a finite number, an unknown kind. Unlike a fuel grade, an unknown kind
@@ -320,16 +319,19 @@ export function validateSnapshot(raw: {
   readonly vehicles: readonly unknown[];
   readonly fillUps: readonly unknown[];
   readonly pendingFillUps: readonly unknown[];
+  readonly services: readonly unknown[];
 }): ValidatedSnapshot {
   const vehicles = partition(raw.vehicles, validateVehicle);
   const fillUps = partition(raw.fillUps, validateFillUp);
   const pendingFillUps = partition(raw.pendingFillUps, validatePending);
+  const services = partition(raw.services, validateService);
   return {
     snapshot: {
       vehicles: vehicles.records,
       fillUps: fillUps.records,
       pendingFillUps: pendingFillUps.records,
+      services: services.records,
     },
-    rejected: [...vehicles.rejected, ...fillUps.rejected, ...pendingFillUps.rejected],
+    rejected: [...vehicles.rejected, ...fillUps.rejected, ...pendingFillUps.rejected, ...services.rejected],
   };
 }

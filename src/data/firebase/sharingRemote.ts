@@ -273,14 +273,17 @@ export class FirestoreScopedRemote implements RemoteStore {
       vehicles: car.exists() ? [decode(car.data())] : [],
       fillUps,
       pendingFillUps: [],
+      // A member reads no services yet (#6, part 3b).
+      services: [],
       // The car is read in full each time, so it carries no mark of its own.
-      highWater: { vehicles: null, fillUps: highWater, pendingFillUps: null },
+      highWater: { vehicles: null, fillUps: highWater, pendingFillUps: null, services: null },
       ...(indexMissing ? { indexMissing: true } : {}),
     };
   }
 
   async push(snapshot: Snapshot): Promise<PushSummary> {
-    if (snapshot.vehicles.length > 0 || snapshot.pendingFillUps.length > 0) {
+    // Not services either, yet: the rules give a member none (#6, part 3b).
+    if (snapshot.vehicles.length > 0 || snapshot.pendingFillUps.length > 0 || snapshot.services.length > 0) {
       throw new Refused('a member writes fill-ups only');
     }
     let receiptsOmitted = 0;

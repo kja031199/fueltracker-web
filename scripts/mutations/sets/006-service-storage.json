@@ -1,6 +1,8 @@
 {
   "title": "#6 Service records: storage, the decoder, tombstones and the backup",
-  "tests": ["src/data/serviceStorage.test.ts"],
+  "tests": [
+    "src/data/serviceStorage.test.ts"
+  ],
   "mutations": [
     {
       "name": "decoder: unknown kind read as other",
@@ -65,20 +67,20 @@
     {
       "name": "import leaves text unbounded",
       "file": "src/data/backup.ts",
-      "from": "repos.services, services.map(boundServiceText), {",
-      "to": "repos.services, services, {"
+      "from": "repos.services, snapshot.services.map(boundServiceText), {",
+      "to": "repos.services, snapshot.services, {"
     },
     {
       "name": "import ignores services",
       "file": "src/data/backup.ts",
-      "from": "  const services = 'services' in snapshot ? snapshot.services : [];",
-      "to": "  const services: readonly ServiceRecord[] = [];"
+      "from": "await mergeInto<ServiceRecord>(repos.services, snapshot.services.map(boundServiceText), {",
+      "to": "await mergeInto<ServiceRecord>(repos.services, [], {"
     },
     {
       "name": "export leaves services out",
       "file": "src/data/backup.ts",
-      "from": "  return { ...snapshot, services };",
-      "to": "  return { ...snapshot, services: services.filter((row) => row.deletedAt === null) };"
+      "from": "  return { vehicles, fillUps, pendingFillUps, services };",
+      "to": "  return { vehicles, fillUps, pendingFillUps, services: services.filter((row) => row.deletedAt === null) };"
     },
     {
       "name": "file written without services",

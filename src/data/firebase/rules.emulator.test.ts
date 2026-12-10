@@ -585,7 +585,7 @@ describe('firestore.rules', () => {
       await env.clearFirestore();
       const remote = FirestoreRemoteStore.over(signedIn(env, OWNER).firestore() as unknown as Firestore, OWNER);
       const first = await aFillUp();
-      await remote.push({ vehicles: [], fillUps: [first], pendingFillUps: [] });
+      await remote.push({ vehicles: [], fillUps: [first], pendingFillUps: [], services: [] });
 
       const full = await remote.pull(null);
       expect(full.fillUps).toHaveLength(1);
@@ -597,7 +597,7 @@ describe('firestore.rules', () => {
       expect(quiet.fillUps).toHaveLength(0);
 
       const second = await aFillUp();
-      await remote.push({ vehicles: [], fillUps: [second], pendingFillUps: [] });
+      await remote.push({ vehicles: [], fillUps: [second], pendingFillUps: [], services: [] });
       const changed = await remote.pull(full.highWater ?? null);
       expect((changed.fillUps as FillUpRecord[]).map((row) => row.id)).toEqual([second.id]);
     });

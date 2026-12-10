@@ -539,6 +539,7 @@ describe('the owner reviews', () => {
       vehicles: [{ ...car, deletedAt: car.updatedAt + 1, updatedAt: car.updatedAt + 1 }],
       fillUps: [],
       pendingFillUps: [],
+      services: [],
     });
     const user = userEvent.setup();
     open({ store, initialTab: 'fillups' });

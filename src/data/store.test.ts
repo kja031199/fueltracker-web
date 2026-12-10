@@ -166,6 +166,7 @@ describe('fill-ups go through the draft, and only through the draft', () => {
       vehicles: [{ ...car, deletedAt: car.updatedAt + 1, updatedAt: car.updatedAt + 1 }],
       fillUps: [],
       pendingFillUps: [],
+      services: [],
     });
     await expect(store.updateFillUp(created.id, draft({ gallons: 12 }))).rejects.toMatchObject({ reason: 'car-gone' });
     expect((await store.fillUp(created.id))?.gallons).toBe(10);

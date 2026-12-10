@@ -18,8 +18,8 @@
 import type { ImportSummary, TieBreak } from './backup';
 import { exportSnapshot, importBackup } from './backup';
 import { atomically } from './atomically';
-import type { FillUpRecord, PendingFillUpRecord, Snapshot, SyncFields, VehicleRecord } from './records';
-import { boundFillUpText, boundPendingText, boundVehicleText } from './recordText';
+import type { FillUpRecord, PendingFillUpRecord, ServiceRecord, Snapshot, SyncFields, VehicleRecord } from './records';
+import { boundFillUpText, boundPendingText, boundServiceText, boundVehicleText } from './recordText';
 import type { Collection } from './remote';
 import type { Repositories, Repository } from './repository';
 import type { MonotonicClock } from './syncClock';
@@ -65,6 +65,7 @@ export class Replica {
   async rowsById(collection: 'vehicles', ids: readonly string[]): Promise<VehicleRecord[]>;
   async rowsById(collection: 'fillUps', ids: readonly string[]): Promise<FillUpRecord[]>;
   async rowsById(collection: 'pendingFillUps', ids: readonly string[]): Promise<PendingFillUpRecord[]>;
+  async rowsById(collection: 'services', ids: readonly string[]): Promise<ServiceRecord[]>;
   async rowsById(collection: Collection, ids: readonly string[]): Promise<SyncFields[]> {
     if (ids.length === 0) return [];
     return (this.repos[collection] as Repository<SyncFields>).getMany(ids);
@@ -107,7 +108,7 @@ export class Replica {
    */
   async repairOversizedText(): Promise<number> {
     const ids = await this.repairOversizedTextIn(await this.snapshot());
-    return ids.vehicles.length + ids.fillUps.length + ids.pendingFillUps.length;
+    return Object.values(ids).reduce((sum, rewritten) => sum + rewritten.length, 0);
   }
 
   /**
@@ -120,6 +121,7 @@ export class Replica {
       vehicles: await this.repair(r.vehicles, rows.vehicles, boundVehicleText),
       fillUps: await this.repair(r.fillUps, rows.fillUps, boundFillUpText),
       pendingFillUps: await this.repair(r.pendingFillUps, rows.pendingFillUps, boundPendingText),
+      services: await this.repair(r.services, rows.services, boundServiceText),
     }));
   }
 
@@ -150,7 +152,7 @@ export class Replica {
    * with the account's (see `tieWinner`): a newer stamp is what gets it sent,
    * and what makes every other device take it.
    */
-  async restamp(collection: 'vehicles' | 'fillUps' | 'pendingFillUps', ids: readonly string[]): Promise<void> {
+  async restamp(collection: Collection, ids: readonly string[]): Promise<void> {
     // Read and re-stamped in one transaction (#85).
     await atomically(this.repos, async (r) => {
       const repo = r[collection] as Repository<SyncFields>;

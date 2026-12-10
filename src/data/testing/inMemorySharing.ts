@@ -222,7 +222,7 @@ class InMemoryScopedRemote implements RemoteStore {
 
   async push(snapshot: Snapshot): Promise<PushSummary> {
     await this.check('write to a car you are not in');
-    if (snapshot.vehicles.length > 0 || snapshot.pendingFillUps.length > 0) {
+    if (snapshot.vehicles.length > 0 || snapshot.pendingFillUps.length > 0 || snapshot.services.length > 0) {
       throw new Refused('a member writes fill-ups only');
     }
     const owner = this.world.remoteFor(this.share.ownerUid);
