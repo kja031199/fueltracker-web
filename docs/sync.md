@@ -461,8 +461,8 @@ that car in its owner's account. `syncAll` (`shareSync.ts`) runs them in turn:
    the owner's car would be pushed into the member's account — a copy that
    would then diverge for ever.
 2. **One sync per shared car**, through `SharingRemote.scoped`: that car's
-   fill-ups only — not its service records yet (#6) — never the car itself. Each has its own cursor in the
-   account's database, keyed `share:{owner}__{car}`.
+   fill-ups and service records (#6), never the car itself. Each has its own
+   cursor in the account's database, keyed `share:{owner}__{car}`.
 3. **Ended shares are forgotten**: a car in the device's ledger but no longer
    shared, one whose sync is refused, and one the owner deleted are removed
    with `forgetVehicle` — a hard delete with no tombstone.
@@ -501,7 +501,8 @@ large to send, rows that cannot be sent — is added to the account's own
 counts, where it used to be dropped.
 
 A member's incremental read asks for `vehicleId == car` **and** `syncedAt >
-mark`, which needs a composite index (`firestore.indexes.json`). Until it is
+mark`, on fill-ups and on services, which needs a composite index for each
+(`firestore.indexes.json`). Until it is
 deployed — see [deploying.md](deploying.md#the-shared-car-index-is-deployed-by-hand-66)
 — the read falls back to the whole car: correct, only less economical. It is
 no longer silent (#89): the pull reports `indexMissing`, and the sync's notice
@@ -567,11 +568,13 @@ device, exactly as a fill-up's does. A backup carries them under `services`; a
 file written before them simply has none, so `formatVersion` stays 1. A sync
 cursor saved before them is kept, and reads services in full once.
 
-**A shared car's services are not shared yet.** Only the owner can read or
-write them: the rules give a member no clause for `services`, a member's sync
-of the car neither pulls nor pushes them, and the member's own sync leaves a
-shared car's services out, as it does the car's fill-ups. Members join in #6's
-next rules pull request, with the index their query needs.
+**A shared car's services are shared like its fill-ups.** A member's sync of
+the car pulls and pushes them, and the member's own sync leaves them out, as it
+does the car's fill-ups. The rules give `services` the same member clauses as
+`fillUps`: a member reads the car's services by `vehicleId`, logs a new one
+under their own uid, and edits or deletes one without moving it to another car
+or changing who entered it. The member's incremental read of them needs its own
+index, below. (The Service tab that shows them is #6's next part.)
 
 Imported fill-ups go through the same validated draft as anything typed in. An
 import file is a new input source and an untrusted one — hand-edited, written by

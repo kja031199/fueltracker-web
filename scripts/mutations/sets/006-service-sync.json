@@ -53,12 +53,6 @@
       "to": "    if (mark === null || mark === undefined) highWater[name] = null;"
     },
     {
-      "name": "a shared car's sync pushes its services",
-      "file": "src/data/shareSync.ts",
-      "from": "  return (collection, row) => collection === 'fillUps' && row.vehicleId === vehicleId;",
-      "to": "  return (collection, row) => collection !== 'vehicles' && row.vehicleId === vehicleId;"
-    },
-    {
       "name": "the account's own sync pushes a shared car's services",
       "file": "src/data/shareSync.ts",
       "from": "    collection === 'vehicles' ? !sharedCars.has(row.id) : !sharedCars.has(row.vehicleId ?? '');",
@@ -89,50 +83,6 @@
       "file": "src/data/firebase/remoteStore.ts",
       "from": "      services: services.rows,",
       "to": "      services: [],",
-      "tests": [
-        "--project",
-        "rules",
-        "src/data/firebase/services.emulator.test.ts"
-      ]
-    },
-    {
-      "name": "a member reads services",
-      "file": "firestore.rules",
-      "from": "      match /services/{id} {\n        allow read: if owner();",
-      "to": "      match /services/{id} {\n        allow read: if owner() || memberOf(uid, resource.data.vehicleId);",
-      "tests": [
-        "--project",
-        "rules",
-        "src/data/firebase/services.emulator.test.ts"
-      ]
-    },
-    {
-      "name": "a member writes services",
-      "file": "firestore.rules",
-      "from": "        allow write: if owner()\n          && syncFields(id)\n          && shape(serviceKeys(), [])",
-      "to": "        allow write: if (owner() || memberOf(uid, request.resource.data.vehicleId))\n          && syncFields(id)\n          && shape(serviceKeys(), [])",
-      "tests": [
-        "--project",
-        "rules",
-        "src/data/firebase/services.emulator.test.ts"
-      ]
-    },
-    {
-      "name": "any signed-in account writes services",
-      "file": "firestore.rules",
-      "from": "        allow write: if owner()\n          && syncFields(id)\n          && shape(serviceKeys(), [])",
-      "to": "        allow write: if request.auth != null\n          && syncFields(id)\n          && shape(serviceKeys(), [])",
-      "tests": [
-        "--project",
-        "rules",
-        "src/data/firebase/services.emulator.test.ts"
-      ]
-    },
-    {
-      "name": "services without the sync fields",
-      "file": "firestore.rules",
-      "from": "          && syncFields(id)\n          && shape(serviceKeys(), [])",
-      "to": "          && shape(serviceKeys(), [])",
       "tests": [
         "--project",
         "rules",
@@ -233,6 +183,199 @@
       "file": "firestore.rules",
       "from": "          && label(request.resource.data.shop, 200)",
       "to": "          && request.resource.data.shop is string",
+      "tests": [
+        "--project",
+        "rules",
+        "src/data/firebase/services.emulator.test.ts"
+      ]
+    },
+    {
+      "name": "a shared car's sync leaves out its services",
+      "file": "src/data/shareSync.ts",
+      "from": "  return (collection, row) => (collection === 'fillUps' || collection === 'services') && row.vehicleId === vehicleId;",
+      "to": "  return (collection, row) => collection === 'fillUps' && row.vehicleId === vehicleId;",
+      "tests": [
+        "src/data/serviceSync.test.ts",
+        "src/data/shareSync.test.ts"
+      ]
+    },
+    {
+      "name": "a shared car's sync carries any car's services",
+      "file": "src/data/shareSync.ts",
+      "from": "  return (collection, row) => (collection === 'fillUps' || collection === 'services') && row.vehicleId === vehicleId;",
+      "to": "  return (collection, row) => collection === 'services' || (collection === 'fillUps' && row.vehicleId === vehicleId);",
+      "tests": [
+        "src/data/serviceSync.test.ts",
+        "src/data/shareSync.test.ts"
+      ]
+    },
+    {
+      "name": "the in-memory member reads no services",
+      "file": "src/data/testing/inMemoryRemote.ts",
+      "from": "      services: services.rows,\n      highWater: {\n        vehicles: null,",
+      "to": "      services: [],\n      highWater: {\n        vehicles: null,",
+      "tests": [
+        "src/data/shareSync.test.ts"
+      ]
+    },
+    {
+      "name": "the in-memory member's services mark never advances",
+      "file": "src/data/testing/inMemoryRemote.ts",
+      "from": "        pendingFillUps: null,\n        services: services.highWater,\n      },\n    };",
+      "to": "        pendingFillUps: null,\n        services: null,\n      },\n    };",
+      "tests": [
+        "src/data/shareSync.test.ts"
+      ]
+    },
+    {
+      "name": "the in-memory account takes any member's service",
+      "file": "src/data/testing/inMemorySharing.ts",
+      "from": "    this.checkEntries(snapshot.services, held.services as ServiceRecord[]);\n",
+      "to": "",
+      "tests": [
+        "src/data/shareSync.test.ts"
+      ]
+    },
+    {
+      "name": "the Firestore member reads no services",
+      "file": "src/data/firebase/sharingRemote.ts",
+      "from": "      services: services.rows,",
+      "to": "      services: [],",
+      "tests": [
+        "--project",
+        "rules",
+        "src/data/firebase/services.emulator.test.ts",
+        "src/data/firebase/sharing.emulator.test.ts"
+      ]
+    },
+    {
+      "name": "the Firestore member's services mark never advances",
+      "file": "src/data/firebase/sharingRemote.ts",
+      "from": "        services: services.highWater,",
+      "to": "        services: null,",
+      "tests": [
+        "--project",
+        "rules",
+        "src/data/firebase/services.emulator.test.ts",
+        "src/data/firebase/sharing.emulator.test.ts"
+      ]
+    },
+    {
+      "name": "the Firestore member pushes no services",
+      "file": "src/data/firebase/sharingRemote.ts",
+      "from": "      ...snapshot.services.map((row) => encode('services', row)),\n",
+      "to": "",
+      "tests": [
+        "--project",
+        "rules",
+        "src/data/firebase/services.emulator.test.ts",
+        "src/data/firebase/sharing.emulator.test.ts"
+      ]
+    },
+    {
+      "name": "a member reads no services",
+      "file": "firestore.rules",
+      "from": "      match /services/{id} {\n        allow read: if owner() || memberOf(uid, resource.data.vehicleId);",
+      "to": "      match /services/{id} {\n        allow read: if owner();",
+      "tests": [
+        "--project",
+        "rules",
+        "src/data/firebase/services.emulator.test.ts"
+      ]
+    },
+    {
+      "name": "any allowlisted account reads services",
+      "file": "firestore.rules",
+      "from": "      match /services/{id} {\n        allow read: if owner() || memberOf(uid, resource.data.vehicleId);",
+      "to": "      match /services/{id} {\n        allow read: if allowed();",
+      "tests": [
+        "--project",
+        "rules",
+        "src/data/firebase/services.emulator.test.ts"
+      ]
+    },
+    {
+      "name": "a member writes services the owner's way",
+      "file": "firestore.rules",
+      "from": "        allow write: if owner()\n          && serviceShape(id);",
+      "to": "        allow write: if (owner() || memberOf(uid, request.resource.data.vehicleId))\n          && serviceShape(id);",
+      "tests": [
+        "--project",
+        "rules",
+        "src/data/firebase/services.emulator.test.ts"
+      ]
+    },
+    {
+      "name": "any signed-in account writes services",
+      "file": "firestore.rules",
+      "from": "        allow write: if owner()\n          && serviceShape(id);",
+      "to": "        allow write: if request.auth != null\n          && serviceShape(id);",
+      "tests": [
+        "--project",
+        "rules",
+        "src/data/firebase/services.emulator.test.ts"
+      ]
+    },
+    {
+      "name": "services without the sync fields",
+      "file": "firestore.rules",
+      "from": "        return syncFields(id)\n          && shape(serviceKeys(), [])",
+      "to": "        return shape(serviceKeys(), [])",
+      "tests": [
+        "--project",
+        "rules",
+        "src/data/firebase/services.emulator.test.ts"
+      ]
+    },
+    {
+      "name": "a member logs a service under anyone's name",
+      "file": "firestore.rules",
+      "from": "          && request.resource.data.enteredBy == request.auth.uid\n          && serviceShape(id);",
+      "to": "          && serviceShape(id);",
+      "tests": [
+        "--project",
+        "rules",
+        "src/data/firebase/services.emulator.test.ts"
+      ]
+    },
+    {
+      "name": "a member's new service in any shape",
+      "file": "firestore.rules",
+      "from": "          && request.resource.data.enteredBy == request.auth.uid\n          && serviceShape(id);",
+      "to": "          && request.resource.data.enteredBy == request.auth.uid;",
+      "tests": [
+        "--project",
+        "rules",
+        "src/data/firebase/services.emulator.test.ts"
+      ]
+    },
+    {
+      "name": "a member renames who entered a service",
+      "file": "firestore.rules",
+      "from": "          && request.resource.data.enteredBy == resource.data.enteredBy\n",
+      "to": "",
+      "tests": [
+        "--project",
+        "rules",
+        "src/data/firebase/services.emulator.test.ts"
+      ]
+    },
+    {
+      "name": "a member moves a service to another car",
+      "file": "firestore.rules",
+      "from": "          && memberOf(uid, request.resource.data.vehicleId)\n          && request.resource.data.enteredBy == resource.data.enteredBy",
+      "to": "          && request.resource.data.enteredBy == resource.data.enteredBy",
+      "tests": [
+        "--project",
+        "rules",
+        "src/data/firebase/services.emulator.test.ts"
+      ]
+    },
+    {
+      "name": "a member takes over another car's service",
+      "file": "firestore.rules",
+      "from": "        allow update: if !owner()\n          && memberOf(uid, resource.data.vehicleId)\n          && memberOf(uid, request.resource.data.vehicleId)\n          && request.resource.data.enteredBy == resource.data.enteredBy",
+      "to": "        allow update: if !owner()\n          && memberOf(uid, request.resource.data.vehicleId)\n          && request.resource.data.enteredBy == resource.data.enteredBy",
       "tests": [
         "--project",
         "rules",

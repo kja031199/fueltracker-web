@@ -7,6 +7,14 @@
         { "fieldPath": "vehicleId", "order": "ASCENDING" },
         { "fieldPath": "syncedAt", "order": "ASCENDING" }
       ]
+    },
+    {
+      "collectionGroup": "services",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "vehicleId", "order": "ASCENDING" },
+        { "fieldPath": "syncedAt", "order": "ASCENDING" }
+      ]
     }
   ],
   "fieldOverrides": []

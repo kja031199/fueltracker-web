@@ -16,8 +16,8 @@
     {
       "name": "a vehicle mark for the car",
       "file": "src/data/testing/inMemoryRemote.ts",
-      "from": "      highWater: { vehicles: null, fillUps: fillUps.highWater, pendingFillUps: null, services: null },",
-      "to": "      highWater: { vehicles: 0, fillUps: fillUps.highWater, pendingFillUps: null, services: null },"
+      "from": "        vehicles: null,\n        fillUps: fillUps.highWater,\n        pendingFillUps: null,\n        services: services.highWater,",
+      "to": "        vehicles: 0,\n        fillUps: fillUps.highWater,\n        pendingFillUps: null,\n        services: services.highWater,"
     },
     {
       "name": "every car’s fill-ups",

@@ -6,11 +6,12 @@ import { InMemoryRepository } from '../repository';
 import type { FillUpRecord, PendingFillUpRecord, ServiceRecord, VehicleRecord } from '../records';
 import { FuelTrackerStore } from '../store';
 import type { Account } from '../sharing';
-import { syncAll, type SharingSync } from '../shareSync';
+import { shareStateKey, syncAll, type SharingSync } from '../shareSync';
 import { InMemorySyncState } from '../syncState';
 import { InMemoryShareLedger } from '../testing/inMemoryShareLedger';
 import { MonotonicClock } from '../syncClock';
 import { makeFuelEntryDraft } from '../../domain/fuelEntryDraft';
+import { makeServiceDraft } from '../../domain/serviceDraft';
 import { FirestoreRemoteStore } from './remoteStore';
 import { FirestoreSharingRemote, isMissingIndex, withIndexFallback } from './sharingRemote';
 
@@ -155,6 +156,32 @@ describe('sharing through the real rules', () => {
     await owner.sync();
     expect((await owner.store.fillUp(theirs.id))?.enteredBy).toBe(PARTNER.uid);
 
+    // Services travel the same way (#6): the owner's reaches the partner,
+    // and the partner's reaches the owner, entered by the partner — and the
+    // owner's private car's never leaves the owner.
+    const service = (odometer: number) => {
+      const made = makeServiceDraft({ date: new Date(2026, 1, 1), kind: 'oil', odometer, cost: 80 });
+      if (made === null) throw new Error('fixture service draft failed validation');
+      return made;
+    };
+    const ownersService = await owner.store.addService(service(10_100), car.id);
+    await owner.store.addService(service(50_100), mine.id);
+    await owner.sync();
+    const theirService = await partner.store.addService(service(10_400), car.id);
+    const both = await partner.sync();
+    expect(both.shares.failed).toHaveLength(0);
+    expect(both.shares.rejected).toHaveLength(0);
+    expect((await partner.store.services(car.id)).map((s) => s.id).sort()).toEqual(
+      [ownersService.id, theirService.id].sort(),
+    );
+    expect(await partner.store.services(mine.id)).toEqual([]);
+    await owner.sync();
+    expect((await owner.store.service(theirService.id))?.enteredBy).toBe(PARTNER.uid);
+    // Incrementally after that: the share's cursor holds a real services
+    // mark — a server stamp, not the 0 that a pull reporting none leaves.
+    const cursor = await partner.sharing.stateFor(shareStateKey({ ownerUid: OWNER.uid, vehicleId: car.id })).load();
+    expect(cursor?.highWater.services).toBeGreaterThan(0);
+
     // And both can see who the car is shared with.
     expect((await owner.sharing.remote.members(OWNER.uid, car.id)).map((m) => m.name)).toEqual(['Sam']);
     expect((await partner.sharing.remote.members(OWNER.uid, car.id)).map((m) => m.uid)).toEqual([PARTNER.uid]);
@@ -164,8 +191,10 @@ describe('sharing through the real rules', () => {
     const removed = await partner.sync();
     expect(removed.shares.ended).toHaveLength(1);
     expect(await partner.store.vehicles()).toHaveLength(0);
+    expect(await partner.store.services(car.id)).toEqual([]);
     await owner.sync();
     expect(await owner.store.fillUps(car.id)).toHaveLength(2);
+    expect(await owner.store.services(car.id)).toHaveLength(2);
     expect(await partner.sharing.remote.memberships()).toHaveLength(0);
   });
 

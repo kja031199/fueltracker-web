@@ -5,7 +5,7 @@ import { makeStore } from '../test/fixtures';
 import { SCHEMA_VERSION, type ServiceRecord } from './records';
 import { validateSnapshot } from './recordValidation';
 import type { RawSnapshot } from './remote';
-import { excluding, onlyFillUpsOf } from './shareSync';
+import { excluding, onlyEntriesOf } from './shareSync';
 import { syncOnce } from './sync';
 import { InMemorySyncState, parseCursor } from './syncState';
 import { InMemoryRemoteStore } from './testing/inMemoryRemote';
@@ -15,8 +15,8 @@ import { MonotonicClock } from './syncClock';
  * Service records through sync (#6, part 3): a service logged on one device
  * reaches the account and every other device, deletions travel as
  * tombstones, and what the account holds is decoded like every other row.
- * A shared car's services stay off both accounts until members may write
- * them (part 3b).
+ * A shared car's services stay in its owner's tree, and travel to and from
+ * its members through that car's own sync (part 3b).
  */
 
 function service(overrides: Partial<ServiceDraftInput> = {}): ServiceDraft {
@@ -196,14 +196,16 @@ describe('a cursor saved before services synced (#6)', () => {
   });
 });
 
-describe('a shared car’s services stay off both accounts for now (#6, #66)', () => {
+describe('a shared car’s services stay in the owner’s tree (#6, #66)', () => {
   test('the account’s own sync leaves out a shared car’s services', () => {
     const scope = excluding(new Set(['shared']));
     expect(scope('services', { id: 's', vehicleId: 'shared' })).toBe(false);
     expect(scope('services', { id: 's', vehicleId: 'mine' })).toBe(true);
   });
 
-  test('a shared car’s sync pushes its fill-ups only, not its services, until members may write them', () => {
-    expect(onlyFillUpsOf('shared')('services', { id: 's', vehicleId: 'shared' })).toBe(false);
+  test('a shared car’s sync carries its services, and no other car’s', () => {
+    expect(onlyEntriesOf('shared')('services', { id: 's', vehicleId: 'shared' })).toBe(true);
+    expect(onlyEntriesOf('shared')('services', { id: 's', vehicleId: 'other' })).toBe(false);
+    expect(onlyEntriesOf('shared')('services', { id: 's' })).toBe(false);
   });
 });

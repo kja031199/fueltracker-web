@@ -127,24 +127,29 @@ export class InMemoryRemoteStore implements RemoteStore {
   /**
    * One car as a member reads it, the way `FirestoreScopedRemote.pull` does
    * (#96): the car's document whole on every pull — live, a tombstone, or
-   * nothing if it is gone outright — and that car's fill-ups stamped after
-   * the cursor's fill-up mark. The cursor it hands back is the car's own:
-   * no vehicle mark, since the car is always read whole, and the newest stamp
-   * among *this car's* fill-ups, never the account's.
+   * nothing if it is gone outright — and that car's fill-ups and services
+   * (#6) stamped after the cursor's marks. The cursor it hands back is the
+   * car's own: no vehicle mark, since the car is always read whole, and the
+   * newest stamps among *this car's* rows, never the account's.
    */
   pullCar(vehicleId: string, since: PullCursor | null = null): RawSnapshot {
     if (this.failPull) throw new Error('offline');
     const car = this.vehicles.get(vehicleId);
     const fillUps = this.read('fillUps', this.fillUps, since, (row) => row.vehicleId === vehicleId);
+    const services = this.read('services', this.services, since, (row) => row.vehicleId === vehicleId);
     const vehicles = car === undefined ? [] : [car];
-    this.pullLog.push({ since, rows: vehicles.length + fillUps.rows.length });
+    this.pullLog.push({ since, rows: vehicles.length + fillUps.rows.length + services.rows.length });
     return {
       vehicles,
       fillUps: fillUps.rows,
       pendingFillUps: [],
-      // A member reads no services yet (#6, part 3b).
-      services: [],
-      highWater: { vehicles: null, fillUps: fillUps.highWater, pendingFillUps: null, services: null },
+      services: services.rows,
+      highWater: {
+        vehicles: null,
+        fillUps: fillUps.highWater,
+        pendingFillUps: null,
+        services: services.highWater,
+      },
     };
   }
 

@@ -206,9 +206,11 @@ hosting target, so `--only firestore:rules` stays fast and skips the build.
 
 ### The shared-car index is deployed by hand (#66)
 
-A member's sync of a shared car reads with a query that needs a composite index
-on `fillUps` (`vehicleId`, `syncedAt`), declared in `firestore.indexes.json`.
-**Deploy it once**, from the repository folder on your own machine:
+A member's sync of a shared car reads with queries that need a composite index
+on `fillUps` and one on `services` (`vehicleId`, `syncedAt`), declared in
+`firestore.indexes.json`. **Deploy it** from the repository folder on your own
+machine — once, and again whenever that file changes (the `services` index
+arrived with #6):
 
 ```bash
 git checkout main && git pull                          # firestore.indexes.json arrived in #72
