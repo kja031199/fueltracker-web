@@ -6,6 +6,7 @@
 
 import type { Snapshot, FillUpRecord, ServiceRecord, VehicleRecord } from '../data/records';
 import type { ImportSummary } from '../data/backup';
+import type { ForeignTable } from '../data/foreignCsv';
 import type { NewVehicle } from '../data/store';
 import type { Invite, Member, Membership } from '../data/sharing';
 import type { FuelEntryDraft } from '../domain/fuelEntryDraft';
@@ -91,6 +92,11 @@ export interface FuelLog extends Omit<AppData, 'reload'> {
   setServiceIntervals(vehicleId: string, intervals: Parameters<typeof makeServiceIntervals>[0]): Promise<VehicleRecord>;
   importBackup(snapshot: Snapshot): Promise<ImportSummary>;
   /**
+   * Writes fill-ups read from another app's CSV (#180) onto one car, skipping
+   * those it already has. Rejects with `StaleEdit` when the car has gone.
+   */
+  importFillUps(drafts: readonly FuelEntryDraft[], vehicleId: string): Promise<{ written: number; duplicates: number }>;
+  /**
    * Queues a fill-up that arrived by link (#3) for review. Refused as
    * `'not-yours'` for a car shared *with* this account: requests are made
    * from a car's owner, so a submission for somebody else's car was not sent
@@ -121,7 +127,10 @@ export interface FuelLog extends Omit<AppData, 'reload'> {
   exportCsv(): Promise<number>;
   /**
    * Reads a file somebody chose — `.csv` or a JSON backup — and imports it.
-   * A file that cannot be read imports nothing and says why.
+   * A file that cannot be read imports nothing and says why. Another app's
+   * CSV (#180) is not imported: it comes back as `foreign`, for the preview to
+   * import through `importFillUps` once the reader confirms. A CSV over
+   * `MAX_FOREIGN_CSV_BYTES` is refused before it is read.
    */
   importFile(file: File): Promise<FileImport>;
 }
@@ -130,6 +139,8 @@ export interface FuelLog extends Omit<AppData, 'reload'> {
 export interface FileImport {
   readonly summary: ImportSummary | null;
   readonly problems: readonly string[];
+  /** Another app's CSV, read and not yet imported (#180). */
+  readonly foreign?: ForeignTable;
 }
 
 /**

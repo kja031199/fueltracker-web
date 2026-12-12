@@ -30,10 +30,17 @@
 import { makeFuelEntryDraft, type FuelEntryDraft } from '../domain/fuelEntryDraft';
 import { distance as distances, pricePerGallonFrom, volume as volumes } from '../domain/units';
 import type { DistanceUnit, VolumeUnit } from '../domain/units';
-import { splitCsv, unguardCsvCell } from './backupFormat';
+import { CSV_REQUIRED_COLUMNS, splitCsv, unguardCsvCell } from './backupFormat';
 
 /** Longest file read, in characters: far past any real history, short of a frozen tab. */
 export const MAX_FOREIGN_CSV_CHARS = 5_000_000;
+/**
+ * Largest file read, in bytes, checked on the file's size before it is read
+ * (#180). A UTF-16 character is at most three bytes of UTF-8, so a file over
+ * this is over the character cap too, and nothing the character cap allows is
+ * refused here.
+ */
+export const MAX_FOREIGN_CSV_BYTES = 3 * MAX_FOREIGN_CSV_CHARS;
 /** Most data rows read. Thirty years of weekly fill-ups is about 1,600. */
 export const MAX_FOREIGN_CSV_ROWS = 10_000;
 
@@ -88,6 +95,33 @@ export function readForeignTable(text: string): { table: ForeignTable } | { prob
   }
   if (rows.length === 0) return { problem: 'no-rows' };
   return { table: { header, rows } };
+}
+
+/**
+ * A CSV somebody chose, sorted (#180): FuelTracker's own — every column
+ * `parseCsv` requires, matched as it matches them — is left to `parseCsv`, as
+ * it always was; anything else is another app's, read as a table or refused.
+ */
+export function classifyCsv(text: string): { own: true } | { table: ForeignTable } | { problem: TableProblem } {
+  const header = firstRow(text);
+  if (header !== null) {
+    const names = new Set(header.map((name) => name.trim().toLowerCase()));
+    if (CSV_REQUIRED_COLUMNS.every((name) => names.has(name))) return { own: true };
+  }
+  return readForeignTable(text);
+}
+
+/** The first non-blank line's cells, read without splitting the whole file. */
+function firstRow(text: string): string[] | null {
+  let start = 0;
+  while (start < text.length) {
+    let end = text.indexOf('\n', start);
+    if (end === -1) end = text.length;
+    const cells = splitCsv(text.slice(start, end))[0];
+    if (cells !== undefined && !isBlank(cells)) return cells;
+    start = end + 1;
+  }
+  return null;
 }
 
 // MARK: - Recognising a source

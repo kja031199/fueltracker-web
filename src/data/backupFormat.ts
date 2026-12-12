@@ -444,6 +444,16 @@ export function splitCsv(text: string): string[][] {
   return rows;
 }
 
+/** The columns a CSV must have to be read as FuelTracker's own (#180: anything else is another app's). */
+export const CSV_REQUIRED_COLUMNS: readonly string[] = [
+  'id',
+  'vehicle_id',
+  'date_iso',
+  'odometer_miles',
+  'gallons',
+  'price_per_gallon',
+];
+
 /**
  * Reads a CSV back into fill-up records.
  *
@@ -460,8 +470,7 @@ export function parseCsv(text: string): ParseResult<FillUpRecord[]> {
   }
 
   const index = new Map(header.map((name, position) => [name.trim().toLowerCase(), position]));
-  const required = ['id', 'vehicle_id', 'date_iso', 'odometer_miles', 'gallons', 'price_per_gallon'];
-  const missing = required.filter((name) => !index.has(name));
+  const missing = CSV_REQUIRED_COLUMNS.filter((name) => !index.has(name));
   if (missing.length > 0) {
     return {
       value: null,
