@@ -3,7 +3,8 @@ import { computeFuelStatistics } from '../domain/fuelStatistics';
 import type { FuelEntryStats } from '../domain/models';
 import { METRIC, US } from '../domain/units';
 import type { UnitPreferences } from '../domain/units';
-import { dashboardKPIs } from '../domain/kpi';
+import { dashboardKPIs, runningCostKPIs } from '../domain/kpi';
+import { computeServiceCosts } from '../domain/serviceCosts';
 import type { DisplayStyle } from '../domain/format';
 import { US_STYLE } from '../domain/format';
 import { kpiText } from './kpiText';
@@ -150,5 +151,42 @@ describe('in the reader\u2019s locale and currency (#94)', () => {
     expect(german.find((k) => k.id === 'distanceTracked')?.value).toBe('1.287,5');
     expect(german.find((k) => k.id === 'totalVolume')?.value).toBe('113,562');
     expect(byId(history, 'totalSpent')?.value).toBe('$90.00');
+  });
+});
+
+describe('the running-cost cards in words (#6)', () => {
+  const cards = (
+    services: { date: Date; cost: number }[],
+    units: UnitPreferences = US,
+    style: DisplayStyle = US_STYLE,
+  ) =>
+    runningCostKPIs(computeServiceCosts(services, computeFuelStatistics(history))).map((kpi) => ({
+      ...kpiText(kpi, units, style),
+      id: kpi.id,
+    }));
+  const two = [
+    { date: new Date(2025, 0, 5), cost: 40 },
+    { date: new Date(2025, 0, 15), cost: 20 },
+  ];
+
+  test('say service spend with its count, fuel plus service, and the cost per distance', () => {
+    const [service, running, perMile] = cards(two);
+    expect(service?.label).toBe('Service Spent, $60.00, 2 services');
+    expect(running?.label).toBe('Cost of Running, $150.00');
+    expect(perMile?.title).toBe('Running Cost per Mile');
+    // $60 of fuel that covered 800 miles, and $60 of service.
+    expect(perMile?.value).toBe('$0.15');
+  });
+
+  test('one service is singular', () => {
+    expect(cards([{ date: new Date(2025, 0, 5), cost: 0 }])[0]?.label).toBe('Service Spent, $0.00, 1 service');
+  });
+
+  test('follow the reader’s distance unit and currency', () => {
+    const [service, , perKm] = cards(two, METRIC, { locale: 'de-DE', currency: 'EUR' });
+    expect(service?.value).toBe('60,00 €');
+    expect(perKm?.title).toBe('Running Cost per Kilometer');
+    // 120 over 800 miles is 120 over 1,287.5 km.
+    expect(perKm?.value).toBe('0,093 €');
   });
 });

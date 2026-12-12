@@ -143,8 +143,15 @@ be accepted. The odometer is optional, because a renewal has none. It is typed
 in your distance unit and stored in miles. A repair or "other" needs a short
 description. The receipt photo goes through the same bounded intake as a
 fill-up's and is kept, not read. On a shared car, each service says who
-entered it. Due reminders and service costs on the dashboard are #6's last
-part.
+entered it.
+
+Once a car has a service, the dashboard adds three cards after the fuel ones,
+for the same range: **Service Spent** (with how many services), **Cost of
+Running** (fuel plus service) and **Running Cost per Mile** (or kilometer). A
+service counts when it is dated inside the range; the cost per distance spreads
+it over the same distance, and the same fuel, as the fuel-only **Cost per
+Mile**, so the gap between the two is service's share. The fuel cards are
+unchanged. Due reminders are #6's last part.
 
 ## Moving around without seeing the screen (#95)
 

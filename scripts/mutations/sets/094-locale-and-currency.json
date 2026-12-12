@@ -23,8 +23,8 @@
     {
       "name": "KPI money dropping the style",
       "file": "src/ui/kpiText.ts",
-      "from": "    case 'totalSpent':\n      return currency(value, style);",
-      "to": "    case 'totalSpent':\n      return currency(value);"
+      "from": "    case 'totalSpent':\n    case 'serviceSpend':\n    case 'runningCost':\n      return currency(value, style);",
+      "to": "    case 'totalSpent':\n    case 'serviceSpend':\n    case 'runningCost':\n      return currency(value);"
     },
     {
       "name": "volume back to US English",

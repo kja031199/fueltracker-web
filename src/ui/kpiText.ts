@@ -11,7 +11,7 @@ import type { KPI, KpiDetail } from '../domain/kpi';
 import type { UnitPreferences } from '../domain/units';
 import { US, distance as distanceUnits, economy as economyUnits, volume as volumeUnits } from '../domain/units';
 import type { DisplayStyle } from '../domain/format';
-import { US_STYLE, costPerDistance, currency, distance, economy, fuelPrice, volume } from '../domain/format';
+import { US_STYLE, costPerDistance, countOf, currency, distance, economy, fuelPrice, volume } from '../domain/format';
 import { distanceWords, volumeWords } from './words';
 
 export interface KpiText {
@@ -55,6 +55,12 @@ function titleOf(kpi: KPI, units: UnitPreferences): string {
       return 'Fill-Ups';
     case 'totalVolume':
       return `Total ${volumeWords[units.volume].name}`;
+    case 'serviceSpend':
+      return 'Service Spent';
+    case 'runningCost':
+      return 'Cost of Running';
+    case 'runningCostPerDistance':
+      return `Running Cost per ${distanceWords[units.distance].noun}`;
   }
 }
 
@@ -67,8 +73,11 @@ function valueOf(kpi: KPI, units: UnitPreferences, style: DisplayStyle): string 
     case 'lastEconomy':
       return economy(value, units.economy, locale);
     case 'totalSpent':
+    case 'serviceSpend':
+    case 'runningCost':
       return currency(value, style);
     case 'costPerDistance':
+    case 'runningCostPerDistance':
       return costPerDistance(value, units.distance, style);
     case 'avgPrice':
       return fuelPrice(value, units.volume, style);
@@ -97,5 +106,7 @@ function detailOf(detail: KpiDetail, units: UnitPreferences, style: DisplayStyle
       return `${volume(detail.gallons, units.volume, false, locale)} ${volumeUnits[units.volume].abbreviation} avg`;
     case 'costPerFill':
       return `${currency(detail.amount, style)}/fill avg`;
+    case 'serviceCount':
+      return countOf(detail.count, { one: '# service', other: '# services' }, locale);
   }
 }
