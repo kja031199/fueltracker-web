@@ -10,6 +10,7 @@ import type { NewVehicle } from '../data/store';
 import type { Invite, Member, Membership } from '../data/sharing';
 import type { FuelEntryDraft } from '../domain/fuelEntryDraft';
 import type { ServiceDraft } from '../domain/serviceDraft';
+import type { makeServiceIntervals } from '../domain/serviceDue';
 import type { Submission } from '../data/fillUpLink';
 import type { BackupPromptReason } from '../domain/exportReminder';
 import type { AppData } from './useAppData';
@@ -82,6 +83,12 @@ export interface FuelLog extends Omit<AppData, 'reload'> {
    */
   updateService(id: string, draft: ServiceDraft): Promise<ServiceRecord>;
   removeService(id: string): Promise<void>;
+  /**
+   * Replaces a car's service intervals (#6) with what the gate accepts; a kind
+   * left out is cleared. An own car only: a member cannot write the vehicle.
+   * Rejects with `StaleEdit` when the car has gone — and refreshes.
+   */
+  setServiceIntervals(vehicleId: string, intervals: Parameters<typeof makeServiceIntervals>[0]): Promise<VehicleRecord>;
   importBackup(snapshot: Snapshot): Promise<ImportSummary>;
   /**
    * Queues a fill-up that arrived by link (#3) for review. Refused as

@@ -1,0 +1,58 @@
+{
+  "title": "#6 Service reminders: intervals set on the car, and what is due",
+  "tests": [
+    "src/ui/ServiceDue.test.tsx",
+    "src/ui/FuelLog.test.tsx",
+    "src/domain/serviceDue.test.ts"
+  ],
+  "mutations": [
+    {
+      "name": "fuel log: new intervals are written but not refreshed or synced",
+      "file": "src/ui/fuelLog.tsx",
+      "from": "      setServiceIntervals: refreshOnStale(\n        written(",
+      "to": "      setServiceIntervals: refreshOnStale(\n        ("
+    },
+    {
+      "name": "fuel log: intervals refused as stale leave the cars out of date",
+      "file": "src/ui/fuelLog.tsx",
+      "from": "      setServiceIntervals: refreshOnStale(\n        written(",
+      "to": "      setServiceIntervals: ((f) => f)(\n        written("
+    },
+    {
+      "name": "intervals form: suggestions overwrite what was typed",
+      "file": "src/ui/ServiceIntervalsForm.tsx",
+      "from": "if (row.milesText.trim() === '' && row.monthsText.trim() === '') next[kind] = suggested[kind];",
+      "to": "next[kind] = suggested[kind];"
+    },
+    {
+      "name": "intervals form: a row that is not an interval is quietly dropped instead of refusing the save",
+      "file": "src/ui/ServiceIntervalsForm.tsx",
+      "from": "  const canSave = parsed.every(([, row]) => row !== 'invalid');",
+      "to": "  const canSave = true;"
+    },
+    {
+      "name": "intervals form: a typed distance is stored as typed, not in miles",
+      "file": "src/ui/ServiceIntervalsForm.tsx",
+      "from": "miles: typedMiles === null ? null : toMiles(typedMiles)",
+      "to": "miles: typedMiles"
+    },
+    {
+      "name": "Service tab: the form follows the selection instead of the car it opened on",
+      "file": "src/ui/ServiceScreen.tsx",
+      "from": "  if (intervalsFor !== null) {",
+      "to": "  if (intervalsFor !== null && vehicleId !== null) {"
+    },
+    {
+      "name": "suggested intervals: a repair gets a schedule",
+      "file": "src/domain/serviceDue.ts",
+      "from": "  registration: { miles: null, months: 12 },\n};",
+      "to": "  registration: { miles: null, months: 12 },\n  repair: { miles: null, months: 12 },\n};"
+    },
+    {
+      "name": "dashboard: the overdue line also names what is only due soon",
+      "file": "src/ui/DashboardScreen.tsx",
+      "from": "useServiceDue().filter((due) => due.status === 'overdue');",
+      "to": "useServiceDue().filter((due) => due.status !== 'ok');"
+    }
+  ]
+}

@@ -1,6 +1,13 @@
 import { describe, expect, test } from 'vitest';
 import { addMonths } from './dashboardTimeRange';
-import { latestKnownOdometer, makeServiceInterval, serviceDue, serviceDueList } from './serviceDue';
+import {
+  latestKnownOdometer,
+  makeServiceInterval,
+  makeServiceIntervals,
+  serviceDue,
+  serviceDueList,
+  SUGGESTED_SERVICE_INTERVALS,
+} from './serviceDue';
 
 const DAY = 24 * 60 * 60 * 1000;
 const OIL = makeServiceInterval({ miles: 5000, months: 6 })!;
@@ -176,5 +183,16 @@ describe('adding months', () => {
     expect(addMonths(new Date(2026, 0, 31), 1)).toEqual(new Date(2026, 1, 28));
     expect(addMonths(new Date(2028, 1, 29), 12)).toEqual(new Date(2029, 1, 28));
     expect(addMonths(new Date(2026, 10, 15), 3)).toEqual(new Date(2027, 1, 15));
+  });
+});
+
+describe('the suggested intervals', () => {
+  test('pass the gate unchanged, so saving them stores exactly what was offered', () => {
+    expect(makeServiceIntervals(SUGGESTED_SERVICE_INTERVALS)).toEqual(SUGGESTED_SERVICE_INTERVALS);
+  });
+
+  test('suggest nothing for a repair or "other", which have no schedule', () => {
+    expect(SUGGESTED_SERVICE_INTERVALS).not.toHaveProperty('repair');
+    expect(SUGGESTED_SERVICE_INTERVALS).not.toHaveProperty('other');
   });
 });

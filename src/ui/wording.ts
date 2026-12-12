@@ -17,6 +17,7 @@
 import type { UnitPreferences } from '../domain/units';
 import { countOf, distance, formatDate, US_STYLE, volume } from '../domain/format';
 import type { ServiceKind } from '../domain/serviceDraft';
+import type { ServiceDue } from '../domain/serviceDue';
 import { serviceKindLabel } from './words';
 
 /**
@@ -141,4 +142,17 @@ export function serviceFacts(
   if (entry.shop !== '') facts.push(entry.shop);
   if (entry.hasReceipt) facts.push('receipt kept');
   return facts;
+}
+
+/**
+ * When a reminder falls due (#6): "Due at 15,000 mi or by Jun 1, 2026" —
+ * whichever measures the interval has — or why it cannot say.
+ */
+export function serviceDueWhen(due: ServiceDue, units: UnitPreferences, locale = US_STYLE.locale): string {
+  if (due.status === 'noHistory') return `Log a ${serviceKindLabel(due.kind).toLowerCase()} to start counting.`;
+  const parts: string[] = [];
+  if (due.dueOdometer !== null) parts.push(`at ${distance(due.dueOdometer, units.distance, true, locale)}`);
+  if (due.dueDate !== null) parts.push(`by ${formatDate(due.dueDate.getTime(), locale)}`);
+  if (parts.length === 0) return 'Its last one has no odometer reading to count from.';
+  return `${due.status === 'overdue' ? 'Was due' : 'Due'} ${parts.join(' or ')}.`;
 }

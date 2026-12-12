@@ -9,6 +9,23 @@ request. Every pull request that closes an issue adds its note here — the
 "Release notes" check refuses one that does not
 ([how it works](docs/development.md#release-notes)).
 
+## 2026-12-12
+
+- **Log your car's services and repairs, and see when the next one is due.** A
+  new **Service** tab keeps each car's oil changes, tires, brakes, battery,
+  inspections, registrations and repairs, with the cost, shop, notes and a
+  receipt photo. Set how often each is due, by distance, months or both, and
+  the tab shows what is **Overdue** or **Due soon**; the dashboard says when
+  something is overdue, and adds service spend and the cost of running the car.
+  Reminders appear only while the app is open. A shared car's members see and
+  log its services too.
+  *Technical:* built in parts: the domain gate and due maths, Dexie v5
+  storage and backup, sync and rules (owner and member), the tab, the dashboard
+  costs, a car's `serviceIntervals` (a rules key), and here the interval form
+  (`ServiceIntervalsForm`, a `useFuelLog().setServiceIntervals` write, own
+  cars only) and the reminders (`useServiceDue`).
+  [#6](https://github.com/kja031199/fueltracker-web/issues/6) · [PR #179](https://github.com/kja031199/fueltracker-web/pull/179)
+
 ## 2026-12-06
 
 - **Nothing you see changes.** The project's dependency security warnings are

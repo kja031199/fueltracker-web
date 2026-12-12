@@ -51,6 +51,20 @@ export function makeServiceIntervals(
   return intervals;
 }
 
+/**
+ * Intervals the app offers for a car (#6): common advice, in canonical miles
+ * and months. Offered, never applied silently — the reader fills them into the
+ * form, can change them, and saves. A repair or "other" has no schedule.
+ */
+export const SUGGESTED_SERVICE_INTERVALS: ServiceIntervals = {
+  oil: { miles: 5_000, months: 6 },
+  tyres: { miles: 6_000, months: null },
+  brakes: { miles: null, months: 12 },
+  battery: { miles: null, months: 48 },
+  inspection: { miles: null, months: 12 },
+  registration: { miles: null, months: 12 },
+};
+
 /** A positive, finite reading: what a gate would have let in. */
 function isReading(value: number | null): value is number {
   return value !== null && Number.isFinite(value) && value > 0;
