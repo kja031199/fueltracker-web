@@ -3,5 +3,18 @@
     "allow": [
       "Bash(gh api -X PUT repos/kja031199/fueltracker-web/pulls/*/merge -f merge_method=squash -f sha=*)"
     ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node --no-warnings --experimental-strip-types \"$CLAUDE_PROJECT_DIR/.claude/hooks/merge-guard.ts\""
+          }
+        ]
+      }
+    ]
   }
 }

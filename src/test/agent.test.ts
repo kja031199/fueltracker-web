@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
+import { ownedPatterns as ownedPaths, owns } from '../../.claude/hooks/merge-guard';
 
 /**
  * The scheduled maintenance agent merges on the checks `docs/agent.md` names
@@ -179,35 +180,10 @@ describe('the agent reads security alerts, and never dismisses one (#163)', () =
   });
 });
 
-/** The paths a CODEOWNERS file owns: each pattern as written, one per line. */
-export function ownedPaths(codeowners: string): string[] {
-  return codeowners
-    .split('\n')
-    .map((line) => line.trim())
-    .filter((line) => line !== '' && !line.startsWith('#'))
-    .map((line) => line.split(/\s+/)[0]!);
-}
-
-/** Whether a CODEOWNERS pattern (`/dir/` or `/file`) owns a repository path. */
-export function owns(pattern: string, path: string): boolean {
-  const target = `/${path.replace(/^\//, '')}`;
-  return pattern.endsWith('/') ? target.startsWith(pattern) : target === pattern;
-}
-
-describe('owns', () => {
-  test('a directory owns what is under it, a file only itself', () => {
-    expect(owns('/.github/', '.github/workflows/deploy.yml')).toBe(true);
-    expect(owns('/.github/', '.githubber')).toBe(false);
-    expect(owns('/firebase.json', 'firebase.json')).toBe(true);
-    expect(owns('/firebase.json', 'firebase.json.bak')).toBe(false);
-  });
-});
-
-describe('GitHub enforces what the agent may never merge (#183)', () => {
-  // The agent merges with the owner's credential, so its never-list is only
-  // as strong as what GitHub refuses. A Code Owner review cannot come from a
-  // pull request's own author, so every path the never-list names must be
-  // owned here; the ruleset then refuses the merge.
+describe('the merge guard protects everything the agent may never merge (#183)', () => {
+  // The agent merges with the owner's credential, so GitHub cannot tell it
+  // from the owner (#199). The merge guard refuses any merge touching a path
+  // CODEOWNERS owns, so every path the never-list names must be owned there.
   const doc = readFileSync('docs/agent.md', 'utf8');
   const never = doc.slice(doc.indexOf('## 6. Never'), doc.indexOf('## 7.'));
   const firstBullet = never.slice(
