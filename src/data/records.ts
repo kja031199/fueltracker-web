@@ -27,6 +27,7 @@
 import type { FuelGrade } from '../domain/fuelGrade';
 import type { FuelEntryStats } from '../domain/models';
 import type { ServiceKind } from '../domain/serviceDraft';
+import type { ServiceIntervals } from '../domain/serviceDue';
 
 /**
  * The version of the stored shape. A row stamped with a higher one is never
@@ -60,6 +61,13 @@ export interface VehicleRecord extends SyncFields {
   readonly model: string;
   readonly year: number;
   readonly createdAt: number;
+  /**
+   * When each kind of service is due (#6): "oil: 5,000 mi or 6 months", in
+   * canonical miles. Optional — an added field, not a schema bump — so a car
+   * stored before it existed reads as having none. The owner sets it; the
+   * rules accept it as an optional key and hold its shape.
+   */
+  readonly serviceIntervals?: ServiceIntervals;
 }
 
 export interface FillUpRecord extends SyncFields {

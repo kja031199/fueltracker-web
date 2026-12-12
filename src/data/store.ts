@@ -63,6 +63,7 @@ import { draftFromRecord, fillUpFromDraft, pendingFromDraft, serviceFromDraft } 
 import { atomically } from './atomically';
 import { TEXT_LIMITS, boundText } from '../domain/textLimits';
 import { StaleEdit } from './staleEdit';
+import { makeServiceIntervals } from '../domain/serviceDue';
 
 export interface NewVehicle {
   readonly name: string;
@@ -124,6 +125,28 @@ export class FuelTrackerStore {
    */
   async hasVehicle(id: string): Promise<boolean> {
     return this.replica.hasVehicle(id);
+  }
+
+  /**
+   * Replaces a car's service intervals (#6) with the ones the gate accepts —
+   * a kind left out is cleared — keeping everything else about the car.
+   * `StaleEdit` when the car has gone meanwhile.
+   */
+  async setServiceIntervals(
+    vehicleId: string,
+    intervals: Parameters<typeof makeServiceIntervals>[0],
+  ): Promise<VehicleRecord> {
+    return atomically(this.repos, async (r) => {
+      const existing = await r.vehicles.get(vehicleId);
+      if (existing === undefined) throw new StaleEdit('intervals-car-gone');
+      const record: VehicleRecord = {
+        ...existing,
+        updatedAt: this.clock.now(),
+        serviceIntervals: makeServiceIntervals(intervals),
+      };
+      await r.vehicles.put(record);
+      return record;
+    });
   }
 
   async vehicles(): Promise<VehicleRecord[]> {

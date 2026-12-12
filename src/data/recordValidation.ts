@@ -37,7 +37,8 @@
  */
 
 import { fuelGradeFromRaw } from '../domain/fuelGrade';
-import { serviceKindFromRaw } from '../domain/serviceDraft';
+import { SERVICE_KINDS, serviceKindFromRaw } from '../domain/serviceDraft';
+import { makeServiceIntervals, type ServiceIntervals } from '../domain/serviceDue';
 import { TEXT_LIMITS } from '../domain/textLimits';
 import { MAX_RECEIPT_BYTES } from '../domain/fuelEntryDraft';
 import { idProblem } from './recordId';
@@ -105,6 +106,23 @@ function syncFields(
   return { id, updatedAt, deletedAt: deletedAt === null ? null : deletedAt, schemaVersion };
 }
 
+/**
+ * A car's service intervals (#6), repaired rather than refused: an interval
+ * with any measure that is not a number goes, and the gate drops the rest it
+ * would not accept, kind by kind. A field that is not a map is absent.
+ */
+function serviceIntervals(value: unknown): ServiceIntervals | undefined {
+  if (!isRecord(value) || Array.isArray(value)) return undefined;
+  const measure = (field: unknown): number | null =>
+    field === undefined || field === null ? null : isFiniteNumber(field) ? field : Number.NaN;
+  const input: Partial<Record<(typeof SERVICE_KINDS)[number], { miles: number | null; months: number | null }>> = {};
+  for (const kind of SERVICE_KINDS) {
+    const raw = value[kind];
+    if (isRecord(raw)) input[kind] = { miles: measure(raw.miles), months: measure(raw.months) };
+  }
+  return makeServiceIntervals(input);
+}
+
 export function validateVehicle(value: unknown): VehicleRecord | string {
   if (!isRecord(value)) return 'vehicle: not an object';
   const common = syncFields(value);
@@ -112,6 +130,7 @@ export function validateVehicle(value: unknown): VehicleRecord | string {
   if (!isFiniteNumber(value.createdAt)) return `vehicle ${common.id}: createdAt is not a number`;
 
   const year = isFiniteNumber(value.year) ? Math.trunc(value.year) : 0;
+  const intervals = serviceIntervals(value.serviceIntervals);
   return {
     ...common,
     name: textOr(value.name, TEXT_LIMITS.name),
@@ -121,6 +140,7 @@ export function validateVehicle(value: unknown): VehicleRecord | string {
     // rather than a date nobody drove in.
     year: year >= MIN_YEAR && year <= MAX_YEAR ? year : 0,
     createdAt: value.createdAt,
+    ...(intervals === undefined ? {} : { serviceIntervals: intervals }),
   };
 }
 

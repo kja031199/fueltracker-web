@@ -213,7 +213,13 @@ service cloud.firestore {
               'latitude', 'longitude', 'receiptImageData'];
     }
 
-    function vehicleKeys() { return syncKeys().concat(['name', 'make', 'model', 'year', 'createdAt']); }
+    function vehicleKeys() {
+      return syncKeys().concat(['name', 'make', 'model', 'year', 'createdAt', 'serviceIntervals']);
+    }
+
+    // A car's service intervals (#6): optional, so an older build can still
+    // write the car without them.
+    function optionalVehicleKeys() { return ['serviceIntervals']; }
 
     function fillUpKeys() {
       return syncKeys().concat(['vehicleId', 'missedPreviousFillUp', 'enteredBy']).concat(measurementKeys());
@@ -239,6 +245,32 @@ service cloud.firestore {
     // that writes it.
     function serviceKinds() {
       return ['oil', 'tyres', 'brakes', 'battery', 'inspection', 'registration', 'repair', 'other'];
+    }
+
+    // A car's service intervals (#6): a map from service kind to an interval,
+    // `{ miles, months }`, each a number or null. The rules cannot loop over
+    // a map, so every kind is checked by name — `rulesLimits.test.ts` holds
+    // the list to `SERVICE_KINDS`. The gate (`makeServiceIntervals`) owns the
+    // values: positive, whole months, at least one measure.
+    function serviceIntervals(m) {
+      return m is map
+        && m.keys().removeAll(serviceKinds()) == []
+        && interval(m.get('oil', null))
+        && interval(m.get('tyres', null))
+        && interval(m.get('brakes', null))
+        && interval(m.get('battery', null))
+        && interval(m.get('inspection', null))
+        && interval(m.get('registration', null))
+        && interval(m.get('repair', null))
+        && interval(m.get('other', null));
+    }
+
+    function interval(i) {
+      return i == null
+        || (i is map
+            && i.keys().toSet() == ['miles', 'months'].toSet()
+            && optionalNumber(i.miles)
+            && optionalNumber(i.months));
     }
 
     function inviteKeys() { return ['ownerUid', 'vehicleId', 'email', 'ownerName', 'vehicleName', 'createdAt']; }
@@ -341,12 +373,14 @@ service cloud.firestore {
         allow read: if owner() || memberOf(uid, id);
         allow write: if owner()
           && syncFields(id)
-          && shape(vehicleKeys(), [])
+          && shape(vehicleKeys(), optionalVehicleKeys())
           && label(request.resource.data.name, 200)
           && label(request.resource.data.make, 200)
           && label(request.resource.data.model, 200)
           && number(request.resource.data.year)
-          && number(request.resource.data.createdAt);
+          && number(request.resource.data.createdAt)
+          && (!('serviceIntervals' in request.resource.data)
+              || serviceIntervals(request.resource.data.serviceIntervals));
 
         // Who the car is shared with (#66). Kept apart from the vehicle
         // record on purpose: the owner's sync pushes that record whole, last

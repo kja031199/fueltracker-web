@@ -31,6 +31,26 @@ export function makeServiceInterval(input: { miles?: number | null; months?: num
   return { miles, months };
 }
 
+/** A car's intervals, by kind; a kind with none is absent. */
+export type ServiceIntervals = Readonly<Partial<Record<ServiceKind, ServiceInterval>>>;
+
+/**
+ * The gate for a car's intervals: every known kind whose interval
+ * `makeServiceInterval` accepts, and nothing else. What the store writes and
+ * the decoder reads, so a stored set always passes it.
+ */
+export function makeServiceIntervals(
+  input: Readonly<Partial<Record<ServiceKind, { miles?: number | null; months?: number | null }>>>,
+): ServiceIntervals {
+  const intervals: Partial<Record<ServiceKind, ServiceInterval>> = {};
+  for (const kind of SERVICE_KINDS) {
+    const raw = input[kind];
+    const interval = raw === undefined ? null : makeServiceInterval(raw);
+    if (interval !== null) intervals[kind] = interval;
+  }
+  return intervals;
+}
+
 /** A positive, finite reading: what a gate would have let in. */
 function isReading(value: number | null): value is number {
   return value !== null && Number.isFinite(value) && value > 0;
@@ -118,7 +138,7 @@ export function serviceDue(
 
 /** One row per kind with an interval, most urgent first, then in kind order. */
 export function serviceDueList(
-  intervals: Readonly<Partial<Record<ServiceKind, ServiceInterval>>>,
+  intervals: ServiceIntervals,
   services: readonly ServiceHistoryEntry[],
   latestOdometer: number | null,
   now: Date,

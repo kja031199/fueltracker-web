@@ -29,9 +29,6 @@ const ENTRY = 'src/main.tsx';
 const KEPT: ReadonlyMap<string, string> = new Map([
   // Ambient declarations: the compiler reads them, nothing imports them.
   ['src/vite-env.d.ts', 'type declarations for Vite'],
-  // Service due dates (#6): the domain landed first; the reminders pull
-  // request of #6, with the vehicle's intervals, wires it in.
-  ['src/domain/serviceDue.ts', '#6, until the reminders pull request'],
 ]);
 
 /** The file a relative specifier names, the way the bundler resolves it. */

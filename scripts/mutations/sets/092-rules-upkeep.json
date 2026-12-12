@@ -32,8 +32,8 @@
     {
       "name": "junk key allowed on vehicles",
       "file": "firestore.rules",
-      "from": "concat(['name', 'make', 'model', 'year', 'createdAt'])",
-      "to": "concat(['name', 'make', 'model', 'year', 'createdAt', 'junk'])"
+      "from": "concat(['name', 'make', 'model', 'year', 'createdAt', 'serviceIntervals'])",
+      "to": "concat(['name', 'make', 'model', 'year', 'createdAt', 'serviceIntervals', 'junk'])"
     },
     {
       "name": "enteredBy required",

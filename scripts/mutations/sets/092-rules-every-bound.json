@@ -114,8 +114,8 @@
     {
       "name": "label(name) bound 200 raised by one (#12)",
       "file": "firestore.rules",
-      "from": "          && shape(vehicleKeys(), [])\n          && label(request.resource.data.name, 200)",
-      "to": "          && shape(vehicleKeys(), [])\n          && label(request.resource.data.name, 201)",
+      "from": "          && shape(vehicleKeys(), optionalVehicleKeys())\n          && label(request.resource.data.name, 200)",
+      "to": "          && shape(vehicleKeys(), optionalVehicleKeys())\n          && label(request.resource.data.name, 201)",
       "tests": [
         "src/data/rulesLimits.test.ts",
         "src/data/firebase/rulesShape.test.ts"

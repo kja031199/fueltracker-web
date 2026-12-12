@@ -175,7 +175,15 @@ describe('each document’s keys are listed once, and are what the client writes
   });
 
   const SYNC = { id: 'x', updatedAt: 1, deletedAt: null, schemaVersion: SCHEMA_VERSION };
-  const vehicle: Required<VehicleRecord> = { ...SYNC, name: '', make: '', model: '', year: 2020, createdAt: 1 };
+  const vehicle: Required<VehicleRecord> = {
+    ...SYNC,
+    name: '',
+    make: '',
+    model: '',
+    year: 2020,
+    createdAt: 1,
+    serviceIntervals: {},
+  };
   const fillUp: Required<FillUpRecord> = {
     ...SYNC,
     vehicleId: 'v',
@@ -255,9 +263,21 @@ describe('each document’s keys are listed once, and are what the client writes
     expect(CODE).toMatch(/request\.resource\.data\.kind in serviceKinds\(\)/);
   });
 
-  test('the only optional field is a fill-up’s `enteredBy`, which older builds do not write (#66)', () => {
+  test('the only optional fields are ones older builds do not write: a fill-up’s `enteredBy` (#66) and a car’s `serviceIntervals` (#6)', () => {
     expect(keysOf('optionalFillUpKeys')).toEqual(['enteredBy']);
     expect(keysOf('fillUpKeys')).toContain('enteredBy');
+    expect(keysOf('optionalVehicleKeys')).toEqual(['serviceIntervals']);
+    expect(keysOf('vehicleKeys')).toContain('serviceIntervals');
+    const optional = [...CODE.matchAll(/shape\(\w+\(\), (\w+\(\)|\[\])\)/g)].map((m) => m[1]);
+    expect(optional.filter((list) => list !== '[]').sort()).toEqual(['optionalFillUpKeys()', 'optionalVehicleKeys()']);
+  });
+
+  test('a car’s intervals are checked for every service kind, and only those (#6)', () => {
+    const body = functionBody('serviceIntervals');
+    if (body === undefined) throw new Error('firestore.rules has no serviceIntervals()');
+    const checked = [...body.matchAll(/interval\(m\.get\('(\w+)', null\)\)/g)].map((m) => m[1]);
+    expect(checked).toEqual([...SERVICE_KINDS]);
+    expect(body).toMatch(/m\.keys\(\)\.removeAll\(serviceKinds\(\)\) == \[\]/);
   });
 });
 
