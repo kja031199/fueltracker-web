@@ -82,9 +82,10 @@ with `npm run format` before committing.
    built by `written` in `fuelLog.tsx` (store call, refresh, sync);
    `storeBoundary.test.ts` lists the files that may import the store.
 9. **A shared car stays in its owner's tree.** A member's own sync excludes
-   shared cars and each shared car's sync pushes only its fill-ups; an ended
-   share is forgotten with no tombstone; the share ledger fails closed; and a
-   share whose car id is already yours is never joined, synced or recorded.
+   shared cars and each shared car's sync pushes only its fill-ups and
+   services; an ended share is forgotten with no tombstone; the share ledger
+   fails closed; and a share whose car id is already yours is never joined,
+   synced or recorded.
 
 ## Where the rules are
 

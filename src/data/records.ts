@@ -158,13 +158,15 @@ export interface Snapshot {
   readonly fillUps: readonly FillUpRecord[];
   readonly pendingFillUps: readonly PendingFillUpRecord[];
   /**
-   * Service records (#6). Synced to the account's own tree; a shared car's
-   * services are not exchanged with its members yet.
+   * Service records (#6). Synced to the account's own tree, and a shared
+   * car's to and from its members like its fill-ups (part 3b).
    *
-   * @trap #6 — A member's sync neither pushes nor pulls a shared car's
-   * services: `onlyFillUpsOf` leaves them out, the scoped remotes read no
-   * `services`, and the rules have no member clause for them. Widen all three
-   * together, with the composite index a member's `services` query needs.
+   * @trap #6 — A member's share of a car is its fill-ups **and** services, in
+   * four places that move together: `onlyEntriesOf`, both scoped remotes
+   * (`FirestoreScopedRemote`, `InMemoryRemoteStore.pullCar` and its push
+   * checks), the rules' member clauses, and a `vehicleId, syncedAt` index per
+   * collection in `firestore.indexes.json`. Widening one without the others
+   * either drops a member's entries silently or fails every share's sync.
    */
   readonly services: readonly ServiceRecord[];
 }

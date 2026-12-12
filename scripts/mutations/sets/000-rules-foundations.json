@@ -26,8 +26,8 @@
     {
       "name": "any allowlisted account reads any fill-up",
       "file": "firestore.rules",
-      "from": "        allow read: if owner() || memberOf(uid, resource.data.vehicleId);",
-      "to": "        allow read: if allowed();"
+      "from": "        // query must say `where vehicleId == <shared car>`, or it is refused.\n        allow read: if owner() || memberOf(uid, resource.data.vehicleId);",
+      "to": "        // query must say `where vehicleId == <shared car>`, or it is refused.\n        allow read: if allowed();"
     },
     {
       "name": "joining without an invitation",

@@ -37,7 +37,7 @@ import {
   type Firestore,
   type Query,
 } from 'firebase/firestore';
-import type { Snapshot } from '../records';
+import type { FillUpRecord, ServiceRecord, Snapshot } from '../records';
 import type { PullCursor, PushSummary, RawSnapshot, RemoteStore } from '../remote';
 import { getFirestore } from 'firebase/firestore';
 import type { Account, Invite, Member, Membership, SharingRemote } from '../sharing';
@@ -239,8 +239,9 @@ export async function withIndexFallback<T>(
 
 /**
  * The owner's account, narrowed to one shared car: what a member's sync of
- * that car talks to. Reads the car and **its** fill-ups — the only query the
- * rules allow a member, `where vehicleId == <car>` — and writes fill-ups only.
+ * that car talks to. Reads the car and **its** fill-ups and services — the
+ * only query the rules allow a member, `where vehicleId == <car>` — and writes
+ * fill-ups and services only (#6).
  */
 export class FirestoreScopedRemote implements RemoteStore {
   constructor(
@@ -250,15 +251,13 @@ export class FirestoreScopedRemote implements RemoteStore {
 
   async pull(since: PullCursor | null = null): Promise<RawSnapshot> {
     const { ownerUid, vehicleId } = this.share;
-    const all = query(collection(this.db, 'users', ownerUid, 'fillUps'), where('vehicleId', '==', vehicleId));
-    const mark = since?.fillUps ?? null;
     const read = (target: Query) => getDocsFromServer(target);
     let indexMissing = false;
-    // The car itself is one document, read whole every time — alongside its
-    // fill-ups rather than before them (#89).
-    const [car, found] = await Promise.all([
-      getDocFromServer(doc(this.db, 'users', ownerUid, 'vehicles', vehicleId)),
-      mark === null
+    /** One collection's rows of this car, since its own mark. */
+    const entries = (name: 'fillUps' | 'services') => {
+      const all = query(collection(this.db, 'users', ownerUid, name), where('vehicleId', '==', vehicleId));
+      const mark = since?.[name] ?? null;
+      return mark === null
         ? read(all)
         : withIndexFallback(
             () => read(query(all, where('syncedAt', '>', fromMicros(mark)))),
@@ -266,32 +265,47 @@ export class FirestoreScopedRemote implements RemoteStore {
             () => {
               indexMissing = true;
             },
-          ),
+          );
+    };
+    // The car itself is one document, read whole every time — alongside its
+    // fill-ups and services rather than before them (#89).
+    const [car, foundFillUps, foundServices] = await Promise.all([
+      getDocFromServer(doc(this.db, 'users', ownerUid, 'vehicles', vehicleId)),
+      entries('fillUps'),
+      entries('services'),
     ]);
-    const { rows: fillUps, highWater } = readStamped(found.docs);
+    const fillUps = readStamped(foundFillUps.docs);
+    const services = readStamped(foundServices.docs);
     return {
       vehicles: car.exists() ? [decode(car.data())] : [],
-      fillUps,
+      fillUps: fillUps.rows,
       pendingFillUps: [],
-      // A member reads no services yet (#6, part 3b).
-      services: [],
+      services: services.rows,
       // The car is read in full each time, so it carries no mark of its own.
-      highWater: { vehicles: null, fillUps: highWater, pendingFillUps: null, services: null },
+      highWater: {
+        vehicles: null,
+        fillUps: fillUps.highWater,
+        pendingFillUps: null,
+        services: services.highWater,
+      },
       ...(indexMissing ? { indexMissing: true } : {}),
     };
   }
 
   async push(snapshot: Snapshot): Promise<PushSummary> {
-    // Not services either, yet: the rules give a member none (#6, part 3b).
-    if (snapshot.vehicles.length > 0 || snapshot.pendingFillUps.length > 0 || snapshot.services.length > 0) {
-      throw new Refused('a member writes fill-ups only');
+    if (snapshot.vehicles.length > 0 || snapshot.pendingFillUps.length > 0) {
+      throw new Refused('a member writes fill-ups and services only');
     }
     let receiptsOmitted = 0;
-    const writes = snapshot.fillUps.map((row) => {
+    const encode = (name: 'fillUps' | 'services', row: FillUpRecord | ServiceRecord) => {
       const { data, omitted } = encodeReceipt(row);
       if (omitted) receiptsOmitted += 1;
-      return { ref: doc(this.db, 'users', this.share.ownerUid, 'fillUps', row.id), data };
-    });
+      return { ref: doc(this.db, 'users', this.share.ownerUid, name, row.id), data };
+    };
+    const writes = [
+      ...snapshot.fillUps.map((row) => encode('fillUps', row)),
+      ...snapshot.services.map((row) => encode('services', row)),
+    ];
     return { written: await writeStamped(this.db, writes), receiptsOmitted };
   }
 }

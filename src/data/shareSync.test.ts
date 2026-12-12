@@ -4,12 +4,13 @@ import { InMemoryRepository } from './repository';
 import type { FillUpRecord, PendingFillUpRecord, ServiceRecord, VehicleRecord } from './records';
 import { FuelTrackerStore } from './store';
 import { Refused, type Account } from './sharing';
-import { excluding, onlyFillUpsOf, shareStateKey, syncAll, type SharingSync } from './shareSync';
+import { excluding, onlyEntriesOf, shareStateKey, syncAll, type SharingSync } from './shareSync';
 import { InMemorySyncState, type SyncStateStore } from './syncState';
 import { InMemorySharingWorld } from './testing/inMemorySharing';
 import { InMemoryShareLedger } from './testing/inMemoryShareLedger';
 import { MonotonicClock } from './syncClock';
 import { makeFuelEntryDraft, type FuelEntryDraft } from '../domain/fuelEntryDraft';
+import { makeServiceDraft, type ServiceDraft } from '../domain/serviceDraft';
 import { computeFuelStatistics } from '../domain/fuelStatistics';
 import { toStats } from './records';
 
@@ -309,8 +310,8 @@ describe('the scopes, on their own', () => {
     expect(scope('fillUps', { id: 'f' })).toBe(true);
   });
 
-  test('onlyFillUpsOf() is that car’s fill-ups — never the car, never submissions', () => {
-    const scope = onlyFillUpsOf('shared');
+  test('onlyEntriesOf() is that car’s fill-ups and services — never the car, never submissions', () => {
+    const scope = onlyEntriesOf('shared');
     expect(scope('fillUps', { id: 'f', vehicleId: 'shared' })).toBe(true);
     expect(scope('fillUps', { id: 'f', vehicleId: 'other' })).toBe(false);
     expect(scope('fillUps', { id: 'f' })).toBe(false);
@@ -571,16 +572,18 @@ describe('over time', () => {
     expect(await partner.store.fillUps(car.id)).toHaveLength(1);
   });
 
-  test('a second sync with nothing new reads nothing new', async () => {
-    const { partner } = await sharedCar();
-    const reads: number[] = [];
+  test('a second sync with nothing new reads nothing new — fill-ups or services', async () => {
+    const { owner, partner, car } = await sharedCar();
+    await owner.store.addService(serviceAt(10_100), car.id);
+    await owner.sync();
+    const reads: [number, number][] = [];
     const realScoped = partner.sharing.remote.scoped.bind(partner.sharing.remote);
     partner.sharing.remote.scoped = (membership) => {
       const remote = realScoped(membership);
       return {
         pull: async (since) => {
           const raw = await remote.pull(since);
-          reads.push(raw.fillUps.length);
+          reads.push([raw.fillUps.length, raw.services.length]);
           return raw;
         },
         push: (snapshot) => remote.push(snapshot),
@@ -588,7 +591,10 @@ describe('over time', () => {
     };
     await partner.sync();
     await partner.sync();
-    expect(reads).toEqual([1, 0]);
+    expect(reads).toEqual([
+      [1, 1],
+      [0, 0],
+    ]);
   });
 
   test('the owner deletes a fill-up the partner is correcting: both end up agreeing', async () => {
@@ -818,6 +824,102 @@ describe('a member cannot lock the owner’s fill-up with a far-future stamp (#7
         services: [],
       }),
     ).rejects.toBeInstanceOf(Refused);
+  });
+});
+
+// --- #6: a shared car's services -----------------------------------------------------
+
+function serviceAt(odometer: number, cost = 80): ServiceDraft {
+  const made = makeServiceDraft({ date: new Date(2026, 1, 1), kind: 'oil', odometer, cost });
+  if (made === null) throw new Error('fixture service draft failed validation');
+  return made;
+}
+
+async function servicesIn(world: InMemorySharingWorld, uid: string): Promise<ServiceRecord[]> {
+  return (await world.remoteFor(uid).pull(null)).services as ServiceRecord[];
+}
+
+describe('a shared car’s services (#6)', () => {
+  test('the partner’s sync brings the car’s services, and none of the owner’s other cars’', async () => {
+    const { owner, partner, car } = await sharedCar();
+    const logged = await owner.store.addService(serviceAt(10_100), car.id);
+    const other = await owner.store.addVehicle({ name: 'Private' });
+    await owner.store.addService(serviceAt(50_000), other.id);
+    await owner.sync();
+    await partner.sync();
+    expect((await partner.store.services(car.id)).map((s) => s.id)).toEqual([logged.id]);
+    expect(await partner.store.services(other.id)).toEqual([]);
+  });
+
+  test('a service the partner logs reaches the owner, entered by the partner, and never the partner’s own account', async () => {
+    const { world, owner, partner, car } = await sharedCar();
+    await partner.sync();
+    const theirs = await partner.store.addService(serviceAt(10_200), car.id);
+    const result = await partner.sync();
+    expect(result.shares.rejected).toEqual([]);
+    expect(result.shares.failed).toEqual([]);
+    await owner.sync();
+    expect((await owner.store.service(theirs.id))?.enteredBy).toBe(PARTNER.uid);
+    expect(await servicesIn(world, PARTNER.uid)).toEqual([]);
+  });
+
+  test('the owner’s edits and deletions of a service reach the partner, and the partner’s reach the owner', async () => {
+    const { owner, partner, car } = await sharedCar();
+    const ownerService = await owner.store.addService(serviceAt(10_100), car.id);
+    await owner.sync();
+    await partner.sync();
+    const partnerService = await partner.store.addService(serviceAt(10_200), car.id);
+    await partner.sync();
+    await owner.sync();
+
+    await owner.store.updateService(partnerService.id, serviceAt(10_250, 95));
+    await owner.store.removeService(ownerService.id);
+    await owner.sync();
+    await partner.sync();
+    expect((await partner.store.services(car.id)).map((s) => [s.id, s.cost])).toEqual([[partnerService.id, 95]]);
+
+    await partner.store.removeService(partnerService.id);
+    await partner.sync();
+    await owner.sync();
+    expect(await owner.store.services(car.id)).toEqual([]);
+  });
+
+  test('removed by the owner: the partner forgets the car’s services, and pushes none', async () => {
+    const { world, owner, partner, car } = await sharedCar();
+    await owner.store.addService(serviceAt(10_100), car.id);
+    await owner.sync();
+    await partner.sync();
+    await owner.sharing.remote.removeMember(car.id, PARTNER.uid);
+    const late = await partner.store.addService(serviceAt(10_400), car.id);
+    await partner.sync();
+    expect(await partner.store.services(car.id)).toEqual([]);
+    expect((await servicesIn(world, OWNER.uid)).map((s) => s.id)).not.toContain(late.id);
+    expect(await servicesIn(world, PARTNER.uid)).toEqual([]);
+  });
+
+  test('the account refuses a member’s service for another car, under someone else’s name, or renamed', async () => {
+    const { owner, partner, car } = await sharedCar();
+    const ownerService = await owner.store.addService(serviceAt(10_100), car.id);
+    const other = await owner.store.addVehicle({ name: 'Private' });
+    await owner.sync();
+    await partner.sync();
+    const [membership] = await partner.sharing.remote.memberships();
+    if (membership === undefined) throw new Error('no membership');
+    const remote = partner.sharing.remote.scoped(membership);
+    const mine = await partner.store.addService(serviceAt(10_200), car.id);
+    const push = (row: ServiceRecord) =>
+      remote.push({ vehicles: [], fillUps: [], pendingFillUps: [], services: [row] });
+
+    await expect(push({ ...mine, vehicleId: other.id })).rejects.toBeInstanceOf(Refused);
+    await expect(push({ ...mine, enteredBy: OWNER.uid })).rejects.toBeInstanceOf(Refused);
+    const whole = await partner.store.service(ownerService.id);
+    if (whole === undefined) throw new Error('no service');
+    await expect(push({ ...whole, enteredBy: PARTNER.uid, updatedAt: whole.updatedAt + 1 })).rejects.toBeInstanceOf(
+      Refused,
+    );
+    await expect(push({ ...whole, cost: 1, updatedAt: whole.updatedAt - 1 })).rejects.toBeInstanceOf(Refused);
+    // Its own, on its own car, is accepted.
+    await expect(push(mine)).resolves.toMatchObject({ written: 1 });
   });
 });
 

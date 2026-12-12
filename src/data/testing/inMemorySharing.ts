@@ -13,7 +13,7 @@
  * module that production never runs.
  */
 
-import type { FillUpRecord, Snapshot, VehicleRecord } from '../records';
+import type { FillUpRecord, ServiceRecord, Snapshot, VehicleRecord } from '../records';
 import type { PullCursor, PushSummary, RawSnapshot, RemoteStore } from '../remote';
 import { MAX_ACCEPTED_AHEAD_MS } from '../syncClock';
 import type { Account, Invite, Member, Membership } from '../sharingTypes';
@@ -209,8 +209,8 @@ class InMemoryScopedRemote implements RemoteStore {
 
   /**
    * As `FirestoreScopedRemote.pull` reads (#96): the car's document whole,
-   * every time, and its fill-ups since the cursor's fill-up mark — so the car
-   * carries no mark of its own, and the fill-up mark is this car's, never the
+   * every time, and its fill-ups and services since the cursor's marks — so the
+   * car carries no mark of its own, and each mark is this car's, never the
    * owner's whole account's. It used to filter the owner's incremental pull,
    * which returned the car only when it had changed: a deleted car was then
    * seen by tests in a way production never shows it.
@@ -222,18 +222,29 @@ class InMemoryScopedRemote implements RemoteStore {
 
   async push(snapshot: Snapshot): Promise<PushSummary> {
     await this.check('write to a car you are not in');
-    if (snapshot.vehicles.length > 0 || snapshot.pendingFillUps.length > 0 || snapshot.services.length > 0) {
-      throw new Refused('a member writes fill-ups only');
+    if (snapshot.vehicles.length > 0 || snapshot.pendingFillUps.length > 0) {
+      throw new Refused('a member writes fill-ups and services only');
     }
     const owner = this.world.remoteFor(this.share.ownerUid);
-    const existing = new Map(((await owner.pull(null)).fillUps as FillUpRecord[]).map((row) => [row.id, row]));
-    for (const row of snapshot.fillUps) {
+    const held = await owner.pull(null);
+    // The same member clauses for both (#6), as in firestore.rules.
+    this.checkEntries(snapshot.fillUps, held.fillUps as FillUpRecord[]);
+    this.checkEntries(snapshot.services, held.services as ServiceRecord[]);
+    return owner.push(snapshot);
+  }
+
+  private checkEntries(
+    rows: readonly (FillUpRecord | ServiceRecord)[],
+    held: readonly (FillUpRecord | ServiceRecord)[],
+  ): void {
+    const existing = new Map(held.map((row) => [row.id, row]));
+    for (const row of rows) {
       const before = existing.get(row.id);
-      if (row.vehicleId !== this.share.vehicleId) throw new Refused('a fill-up for another car');
+      if (row.vehicleId !== this.share.vehicleId) throw new Refused('an entry for another car');
       if (before === undefined && row.enteredBy !== this.uid) throw new Refused('entered by someone else');
-      if (before !== undefined && before.vehicleId !== this.share.vehicleId) throw new Refused('another car’s fill-up');
+      if (before !== undefined && before.vehicleId !== this.share.vehicleId) throw new Refused('another car’s entry');
       if (before !== undefined && (row.enteredBy ?? null) !== (before.enteredBy ?? null)) {
-        throw new Refused('changing who entered a fill-up');
+        throw new Refused('changing who entered it');
       }
       // As firestore.rules (#79): no stamp further ahead than an honest
       // device can be, and none taking a document backwards.
@@ -242,6 +253,5 @@ class InMemoryScopedRemote implements RemoteStore {
       }
       if (before !== undefined && row.updatedAt < before.updatedAt) throw new Refused('a stamp taken backwards');
     }
-    return owner.push(snapshot);
   }
 }

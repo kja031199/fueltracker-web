@@ -10,8 +10,8 @@
  *    that scope the owner's car would be pushed into the member's own account
  *    — a copy nobody asked for, which would then diverge for ever.
  * 2. **One sync per shared car**, against `SharingRemote.scoped`: that car's
- *    fill-ups only, and never the car itself, which the rules keep the
- *    owner's to edit. Each has its own cursor (`stateFor`).
+ *    fill-ups and services only (#6), and never the car itself, which the
+ *    rules keep the owner's to edit. Each has its own cursor (`stateFor`).
  * 3. **Ended shares are forgotten.** A car in the ledger but no longer in the
  *    membership list (left elsewhere), one whose sync is refused (removed by
  *    the owner), and one the owner deleted are all `forgetVehicle`d — a hard
@@ -145,9 +145,13 @@ export function excluding(sharedCars: ReadonlySet<string>): RowScope {
     collection === 'vehicles' ? !sharedCars.has(row.id) : !sharedCars.has(row.vehicleId ?? '');
 }
 
-/** Only `vehicleId`'s fill-ups: one shared car's sync (step 2). */
-export function onlyFillUpsOf(vehicleId: string): RowScope {
-  return (collection, row) => collection === 'fillUps' && row.vehicleId === vehicleId;
+/**
+ * Only `vehicleId`'s fill-ups and services: one shared car's sync (step 2).
+ * What a member may write to the owner's account — never the car itself,
+ * never a submission, which stays the owner's to approve.
+ */
+export function onlyEntriesOf(vehicleId: string): RowScope {
+  return (collection, row) => (collection === 'fillUps' || collection === 'services') && row.vehicleId === vehicleId;
 }
 
 export async function syncAll(
@@ -230,7 +234,7 @@ export async function syncAll(
       store,
       sharing.remote.scoped(membership),
       sharing.stateFor(shareStateKey(membership)),
-      { scope: onlyFillUpsOf(membership.vehicleId), local, repair: false },
+      { scope: onlyEntriesOf(membership.vehicleId), local, repair: false },
     );
     if (!result.ok && result.kind === 'refused') {
       // Removed by the owner: the rules say no. Tidy our own list too.

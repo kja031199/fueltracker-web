@@ -1,17 +1,31 @@
 /**
  * The `services` collection against the real `firestore.rules` (#6, part 3).
  *
- * Owner only, for now: the owner reads and writes their services, in the
- * shape the app writes them; nobody else does — not a stranger, not another
- * allowlisted account, and not a member of the car it belongs to, until #6's
- * part 3b gives members a clause of their own.
+ * The owner reads and writes their services, in the shape the app writes
+ * them. A member of a shared car reads that car's services and writes them
+ * the way they write its fill-ups (part 3b): a new one under their own uid,
+ * an edit that neither moves it nor renames who entered it. Nobody else —
+ * a stranger, or another allowlisted account — reads or writes any.
  *
  * Run with `npm run test:rules` (see `rules.emulator.test.ts`).
  */
 
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { assertFails, assertSucceeds, type RulesTestEnvironment } from '@firebase/rules-unit-testing';
-import { Bytes, doc, getDoc, serverTimestamp, setDoc, writeBatch, type Firestore } from 'firebase/firestore';
+import {
+  Bytes,
+  collection,
+  deleteDoc,
+  doc,
+  getDoc,
+  getDocs,
+  query,
+  serverTimestamp,
+  setDoc,
+  where,
+  writeBatch,
+  type Firestore,
+} from 'firebase/firestore';
 import { makeStore } from '../../test/fixtures';
 import { allowedUidsInRules, rulesEnvironment, signedIn } from '../../test/emulator';
 import { makeServiceDraft } from '../../domain/serviceDraft';
@@ -104,8 +118,8 @@ describe('services (#6)', () => {
     await assertFails(setDoc(at(as(uid), service.id), forWire(service)));
   });
 
-  it('refuses a member of the shared car, until part 3b gives members a clause', async () => {
-    const { vehicle, service } = await records();
+  /** The owner's car, shared with the partner, who has joined: returns the partner's view. */
+  async function shared(vehicle: VehicleRecord): Promise<ReturnType<typeof as>> {
     const car = { ...vehicle, syncedAt: serverTimestamp() };
     await assertSucceeds(setDoc(doc(as(OWNER), `users/${OWNER}/vehicles/${vehicle.id}`), car));
     const invite = `${OWNER}__${vehicle.id}__${PARTNER_EMAIL}`;
@@ -129,12 +143,97 @@ describe('services (#6)', () => {
     });
     join.delete(doc(partner, `invites/${invite}`));
     await assertSucceeds(join.commit());
-    // A member: the car itself is readable…
-    await assertSucceeds(getDoc(doc(partner, `users/${OWNER}/vehicles/${vehicle.id}`)));
-    await assertSucceeds(setDoc(at(as(OWNER), service.id), forWire(service)));
-    // …its services are not, and cannot be written, even under their own uid.
-    await assertFails(getDoc(at(partner, service.id)));
-    await assertFails(setDoc(at(partner, 'theirs'), forWire(service, { id: 'theirs', enteredBy: PARTNER })));
+    return partner;
+  }
+
+  /** A second car of the owner's, not shared. */
+  async function privateCar(vehicle: VehicleRecord): Promise<string> {
+    const id = `${vehicle.id}-private`;
+    await assertSucceeds(
+      setDoc(doc(as(OWNER), `users/${OWNER}/vehicles/${id}`), { ...vehicle, id, syncedAt: serverTimestamp() }),
+    );
+    return id;
+  }
+
+  describe('a member of the shared car (part 3b)', () => {
+    it('reads its services, by the query a member’s sync makes', async () => {
+      const { vehicle, service } = await records();
+      const partner = await shared(vehicle);
+      await assertSucceeds(setDoc(at(as(OWNER), service.id), forWire(service)));
+      await assertSucceeds(getDoc(at(partner, service.id)));
+      const services = collection(partner, `users/${OWNER}/services`);
+      await assertSucceeds(getDocs(query(services, where('vehicleId', '==', vehicle.id))));
+      // The whole collection is the owner's other cars too.
+      await assertFails(getDocs(services));
+    });
+
+    it('logs one under their own uid, and edits and deletes it', async () => {
+      const { vehicle, service, tombstone } = await records();
+      const partner = await shared(vehicle);
+      const theirs = forWire(service, { id: 'theirs', enteredBy: PARTNER });
+      await assertSucceeds(setDoc(at(partner, 'theirs'), theirs));
+      await assertSucceeds(setDoc(at(partner, 'theirs'), { ...theirs, cost: 12, updatedAt: service.updatedAt + 1 }));
+      await assertSucceeds(
+        setDoc(
+          at(partner, 'theirs'),
+          forWire(tombstone, { id: 'theirs', enteredBy: PARTNER, updatedAt: service.updatedAt + 2 }),
+        ),
+      );
+    });
+
+    it('edits the owner’s service, keeping who entered it', async () => {
+      const { vehicle, service } = await records();
+      const partner = await shared(vehicle);
+      await assertSucceeds(setDoc(at(as(OWNER), service.id), forWire(service)));
+      await assertSucceeds(
+        setDoc(at(partner, service.id), forWire(service, { cost: 1, updatedAt: service.updatedAt + 1 })),
+      );
+    });
+
+    it.each([
+      ['under the owner’s uid', { enteredBy: OWNER }],
+      ['under nobody’s', { enteredBy: null }],
+      ['in a bad shape', { kind: 'tune-up' }],
+    ])('refuses a new one %s', async (_what, overrides) => {
+      const { vehicle, service } = await records();
+      const partner = await shared(vehicle);
+      await assertFails(
+        setDoc(at(partner, 'theirs'), forWire(service, { id: 'theirs', enteredBy: PARTNER, ...overrides })),
+      );
+    });
+
+    it('refuses one on a car they are not a member of, reading or writing', async () => {
+      const { vehicle, service } = await records();
+      const partner = await shared(vehicle);
+      const other = await privateCar(vehicle);
+      await assertSucceeds(setDoc(at(as(OWNER), 'private'), forWire(service, { id: 'private', vehicleId: other })));
+      await assertFails(getDoc(at(partner, 'private')));
+      await assertFails(
+        setDoc(at(partner, 'theirs'), forWire(service, { id: 'theirs', vehicleId: other, enteredBy: PARTNER })),
+      );
+    });
+
+    it('refuses an edit that renames who entered it, or moves it to another car', async () => {
+      const { vehicle, service } = await records();
+      const partner = await shared(vehicle);
+      const other = await privateCar(vehicle);
+      await assertSucceeds(setDoc(at(as(OWNER), service.id), forWire(service)));
+      const later = { updatedAt: service.updatedAt + 1 };
+      await assertFails(setDoc(at(partner, service.id), forWire(service, { ...later, enteredBy: PARTNER })));
+      await assertFails(setDoc(at(partner, service.id), forWire(service, { ...later, vehicleId: other })));
+      // Nor a service of the private car moved onto the shared one.
+      await assertSucceeds(setDoc(at(as(OWNER), 'private'), forWire(service, { id: 'private', vehicleId: other })));
+      await assertFails(setDoc(at(partner, 'private'), forWire(service, { ...later, id: 'private' })));
+    });
+
+    it('is refused once removed', async () => {
+      const { vehicle, service } = await records();
+      const partner = await shared(vehicle);
+      await assertSucceeds(setDoc(at(as(OWNER), service.id), forWire(service)));
+      await assertSucceeds(deleteDoc(doc(as(OWNER), `users/${OWNER}/vehicles/${vehicle.id}/members/${PARTNER}`)));
+      await assertFails(getDoc(at(partner, service.id)));
+      await assertFails(setDoc(at(partner, 'theirs'), forWire(service, { id: 'theirs', enteredBy: PARTNER })));
+    });
   });
 
   it.each([

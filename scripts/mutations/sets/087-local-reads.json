@@ -49,8 +49,8 @@
     {
       "name": "a view per remote",
       "file": "src/data/shareSync.ts",
-      "from": "      { scope: onlyFillUpsOf(membership.vehicleId), local, repair: false },",
-      "to": "      { scope: onlyFillUpsOf(membership.vehicleId), repair: false },"
+      "from": "      { scope: onlyEntriesOf(membership.vehicleId), local, repair: false },",
+      "to": "      { scope: onlyEntriesOf(membership.vehicleId), repair: false },"
     },
     {
       "name": "car lookup misses what the share sync wrote",

@@ -440,15 +440,31 @@ service cloud.firestore {
           && measurements();
       }
 
-      // Services (#6): the owner's alone for now. A member of a shared car
-      // has no clause here, so a member's read or write is refused — the
-      // default — until #6's part 3b adds one, mirroring `fillUps`. The
-      // write gate (`makeServiceDraft`) owns the value rules: a cost of zero
-      // or more, a positive reading, a known kind. These check shape and size.
+      // Services (#6). Who may read and write them is `fillUps`' clauses,
+      // clause for clause (part 3b): the owner, or a member of **this
+      // service's** car — a new one under their own uid, and an edit (or a
+      // tombstone) that neither moves it to another car nor changes who
+      // entered it. A member's query must say `where vehicleId == <car>`.
       match /services/{id} {
-        allow read: if owner();
+        allow read: if owner() || memberOf(uid, resource.data.vehicleId);
+        allow create: if !owner()
+          && memberOf(uid, request.resource.data.vehicleId)
+          && request.resource.data.enteredBy == request.auth.uid
+          && serviceShape(id);
+        allow update: if !owner()
+          && memberOf(uid, resource.data.vehicleId)
+          && memberOf(uid, request.resource.data.vehicleId)
+          && request.resource.data.enteredBy == resource.data.enteredBy
+          && serviceShape(id);
         allow write: if owner()
-          && syncFields(id)
+          && serviceShape(id);
+      }
+
+      // The write gate (`makeServiceDraft`) owns the value rules: a cost of
+      // zero or more, a positive reading, a known kind. These check shape and
+      // size.
+      function serviceShape(id) {
+        return syncFields(id)
           && shape(serviceKeys(), [])
           && sized(request.resource.data.vehicleId, 1, 200)
           && number(request.resource.data.date)
