@@ -75,6 +75,36 @@
       "file": "docs/agent.md",
       "from": "- Dismiss a security alert, or reopen one. Deciding a risk is tolerable is the\n  owner's call; propose it, with the reason.\n",
       "to": ""
+    },
+    {
+      "name": "the agent's permissions no longer owned in CODEOWNERS",
+      "file": ".github/CODEOWNERS",
+      "from": "/.claude/                @kja031199\n",
+      "to": ""
+    },
+    {
+      "name": "the security rules no longer owned in CODEOWNERS",
+      "file": ".github/CODEOWNERS",
+      "from": "/firestore.rules         @kja031199\n",
+      "to": ""
+    },
+    {
+      "name": "an ecosystem without a cooldown",
+      "file": ".github/dependabot.yml",
+      "from": "      interval: monthly\n    cooldown:\n      default-days: 7\n      semver-major-days: 30\n    open-pull-requests-limit: 2\n",
+      "to": "      interval: monthly\n    open-pull-requests-limit: 2\n"
+    },
+    {
+      "name": "a cooldown of one day",
+      "file": ".github/dependabot.yml",
+      "from": "        update-types: [minor, patch]\n    cooldown:\n      default-days: 7\n      semver-major-days: 30\n    open-pull-requests-limit: 3\n    commit-message:\n      prefix: \"deps\"",
+      "to": "        update-types: [minor, patch]\n    cooldown:\n      default-days: 1\n      semver-major-days: 30\n    open-pull-requests-limit: 3\n    commit-message:\n      prefix: \"deps\""
+    },
+    {
+      "name": "the agent no longer checks a release's age",
+      "file": "docs/agent.md",
+      "from": "every version it brings was published at least 7 days ago",
+      "to": "every version it brings was published"
     }
   ]
 }

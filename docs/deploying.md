@@ -204,6 +204,30 @@ with an obvious error, but a *stale* one deploys perfectly happily and serves
 last week's code with no sign that anything is wrong. The hook is scoped to the
 hosting target, so `--only firestore:rules` stays fast and skips the build.
 
+### What the agent cannot merge (#183)
+
+The scheduled maintenance agent (`docs/agent.md`) merges pull requests with the
+owner's own GitHub credential, and every merge to `main` deploys. Its
+instructions list what it must never merge — the deploy workflow and the rest
+of `.github/`, the security rules, `firebase.json`, its own permissions in
+`.claude/` and its own procedure — and GitHub enforces that list rather than
+trusting the instructions:
+
+- `.github/CODEOWNERS` names the owner as Code Owner of each of those paths.
+- The `main` ruleset requires a **review from Code Owners** (with 0 required
+  approvals otherwise), and **"Repository admin" is not on its bypass list**.
+
+GitHub never counts a pull request's author as its reviewer, and the agent's
+pull requests are authored as the owner. So a pull request touching any owned
+path cannot be merged by the agent — or by anything else holding that
+credential, a successful prompt injection included. Everything else still
+merges on green checks alone.
+
+**To change an owned file yourself:** open the pull request as usual, then in
+**Settings → Rules → Rulesets → main** add **Repository admin** to the bypass
+list, merge, and remove it again. `src/test/agent.test.ts` fails if the
+agent's never-list names a path that `CODEOWNERS` does not own.
+
 ### The shared-car index is deployed by hand (#66)
 
 A member's sync of a shared car reads with queries that need a composite index

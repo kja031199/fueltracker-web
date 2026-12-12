@@ -178,3 +178,79 @@ describe('the agent reads security alerts, and never dismisses one (#163)', () =
     expect(never).toMatch(/Dismiss a security alert/);
   });
 });
+
+/** The paths a CODEOWNERS file owns: each pattern as written, one per line. */
+export function ownedPaths(codeowners: string): string[] {
+  return codeowners
+    .split('\n')
+    .map((line) => line.trim())
+    .filter((line) => line !== '' && !line.startsWith('#'))
+    .map((line) => line.split(/\s+/)[0]!);
+}
+
+/** Whether a CODEOWNERS pattern (`/dir/` or `/file`) owns a repository path. */
+export function owns(pattern: string, path: string): boolean {
+  const target = `/${path.replace(/^\//, '')}`;
+  return pattern.endsWith('/') ? target.startsWith(pattern) : target === pattern;
+}
+
+describe('owns', () => {
+  test('a directory owns what is under it, a file only itself', () => {
+    expect(owns('/.github/', '.github/workflows/deploy.yml')).toBe(true);
+    expect(owns('/.github/', '.githubber')).toBe(false);
+    expect(owns('/firebase.json', 'firebase.json')).toBe(true);
+    expect(owns('/firebase.json', 'firebase.json.bak')).toBe(false);
+  });
+});
+
+describe('GitHub enforces what the agent may never merge (#183)', () => {
+  // The agent merges with the owner's credential, so its never-list is only
+  // as strong as what GitHub refuses. A Code Owner review cannot come from a
+  // pull request's own author, so every path the never-list names must be
+  // owned here; the ruleset then refuses the merge.
+  const doc = readFileSync('docs/agent.md', 'utf8');
+  const never = doc.slice(doc.indexOf('## 6. Never'), doc.indexOf('## 7.'));
+  const firstBullet = never.slice(
+    never.indexOf('- Merge a change to'),
+    never.indexOf('\n- ', never.indexOf('- Merge')),
+  );
+  const named = [...firstBullet.matchAll(/`([^`]+)`/g)]
+    .map((match) => match[1]!)
+    .filter((path) => path !== '.claude/settings.json');
+  const owned = ownedPaths(readFileSync('.github/CODEOWNERS', 'utf8'));
+
+  test('the never-list names paths to protect', () => {
+    expect(named.length).toBeGreaterThanOrEqual(8);
+  });
+
+  test.each(named)('CODEOWNERS owns %s', (path) => {
+    expect(owned.some((pattern) => owns(pattern, path))).toBe(true);
+  });
+
+  test('CODEOWNERS owns itself and the agent’s own procedure', () => {
+    expect(owned.some((pattern) => owns(pattern, '.github/CODEOWNERS'))).toBe(true);
+    expect(owned.some((pattern) => owns(pattern, 'docs/agent.md'))).toBe(true);
+  });
+});
+
+describe('nothing reaches the app the day it is published (#184)', () => {
+  // Most npm compromises ship as a fresh patch or minor release, pulled within
+  // hours. A cooldown keeps Dependabot from proposing one, and the agent's own
+  // rule refuses one that arrives anyway.
+  const config = readFileSync('.github/dependabot.yml', 'utf8');
+  const ecosystems = config.split(/^ {2}- package-ecosystem:/m).slice(1);
+
+  test('every ecosystem waits at least 7 days', () => {
+    expect(ecosystems.length).toBeGreaterThanOrEqual(3);
+    for (const block of ecosystems) {
+      const days = /^ {4}cooldown:\s*\n(?: {6}.*\n)*? {6}default-days:\s*(\d+)/m.exec(block)?.[1];
+      expect(Number(days), block.split('\n')[0]).toBeGreaterThanOrEqual(7);
+    }
+  });
+
+  test('the agent refuses a version younger than 7 days', () => {
+    const review = readFileSync('docs/agent.md', 'utf8');
+    const section = review.slice(review.indexOf('## 3. Review Dependabot'), review.indexOf('### Security alerts'));
+    expect(section).toMatch(/published at least 7 days ago/);
+  });
+});
