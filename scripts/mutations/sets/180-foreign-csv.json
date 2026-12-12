@@ -1,0 +1,182 @@
+{
+  "title": "#180 Importing another app's CSV: caps, dates, units, the gate and duplicates",
+  "tests": [
+    "src/data/foreignCsv.test.ts"
+  ],
+  "mutations": [
+    {
+      "name": "size cap removed",
+      "file": "src/data/foreignCsv.ts",
+      "from": "  if (text.length > MAX_FOREIGN_CSV_CHARS) return { problem: 'too-large' };\n",
+      "to": ""
+    },
+    {
+      "name": "size cap off by one",
+      "file": "src/data/foreignCsv.ts",
+      "from": "text.length > MAX_FOREIGN_CSV_CHARS)",
+      "to": "text.length >= MAX_FOREIGN_CSV_CHARS + 2)"
+    },
+    {
+      "name": "row cap removed",
+      "file": "src/data/foreignCsv.ts",
+      "from": "  if (breaks > MAX_FOREIGN_CSV_ROWS + 1) return { problem: 'too-many-rows' };\n",
+      "to": ""
+    },
+    {
+      "name": "row cap one too strict",
+      "file": "src/data/foreignCsv.ts",
+      "from": "breaks > MAX_FOREIGN_CSV_ROWS + 1)",
+      "to": "breaks > MAX_FOREIGN_CSV_ROWS)"
+    },
+    {
+      "name": "ambiguous dates guessed month-first",
+      "file": "src/data/foreignCsv.ts",
+      "from": "  if (mdy && !dmy) return 'mdy';",
+      "to": "  if (mdy) return 'mdy';"
+    },
+    {
+      "name": "ambiguous dates guessed day-first",
+      "file": "src/data/foreignCsv.ts",
+      "from": "  if (dmy && !mdy) return 'dmy';",
+      "to": "  if (dmy) return 'dmy';"
+    },
+    {
+      "name": "slash date read with no order chosen",
+      "file": "src/data/foreignCsv.ts",
+      "from": "  if (slash === null || order === null) return null;",
+      "to": "  if (slash === null) return null;"
+    },
+    {
+      "name": "two-digit years in the 1900s",
+      "file": "src/data/foreignCsv.ts",
+      "from": "return year >= 90 ? 1900 + year : 2000 + year;",
+      "to": "return 1900 + year;"
+    },
+    {
+      "name": "impossible dates rolled over",
+      "file": "src/data/foreignCsv.ts",
+      "from": "date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day",
+      "to": "date.getFullYear() !== year"
+    },
+    {
+      "name": "dates before 1990 accepted",
+      "file": "src/data/foreignCsv.ts",
+      "from": "date.getTime() < EARLIEST_DATE || ",
+      "to": ""
+    },
+    {
+      "name": "future dates accepted",
+      "file": "src/data/foreignCsv.ts",
+      "from": " || date.getTime() > options.now + FUTURE_SLACK_MS",
+      "to": ""
+    },
+    {
+      "name": "no slack for time zones",
+      "file": "src/data/foreignCsv.ts",
+      "from": "options.now + FUTURE_SLACK_MS",
+      "to": "options.now"
+    },
+    {
+      "name": "formula guard kept on cells",
+      "file": "src/data/foreignCsv.ts",
+      "from": "  return unguardCsvCell((row.cells[column] ?? '').trim());",
+      "to": "  return (row.cells[column] ?? '').trim();"
+    },
+    {
+      "name": "any text Number() accepts",
+      "file": "src/data/foreignCsv.ts",
+      "from": "DECIMAL.test(text) ? Number(text) : Number.NaN",
+      "to": "text === '' ? Number.NaN : Number(text)"
+    },
+    {
+      "name": "infinity accepted",
+      "file": "src/data/foreignCsv.ts",
+      "from": "  if (!Number.isFinite(value)) throw",
+      "to": "  if (Number.isNaN(value)) throw"
+    },
+    {
+      "name": "non-positive left to the gate",
+      "file": "src/data/foreignCsv.ts",
+      "from": "  if (value <= 0) throw new Refusal('not-positive', field);\n",
+      "to": ""
+    },
+    {
+      "name": "unreadable flag read as false",
+      "file": "src/data/foreignCsv.ts",
+      "from": "  throw new Refusal('unreadable-flag', field);",
+      "to": "  return false;"
+    },
+    {
+      "name": "partial flag ignored",
+      "file": "src/data/foreignCsv.ts",
+      "from": "isFullTank: !partial,",
+      "to": "isFullTank: true,"
+    },
+    {
+      "name": "missed flag ignored",
+      "file": "src/data/foreignCsv.ts",
+      "from": "missedPreviousFillUp: missed,",
+      "to": "missedPreviousFillUp: false,"
+    },
+    {
+      "name": "kilometres stored as miles",
+      "file": "src/data/foreignCsv.ts",
+      "from": "odometer: distances[options.distance].toMiles(odometer),",
+      "to": "odometer,"
+    },
+    {
+      "name": "litres stored as gallons",
+      "file": "src/data/foreignCsv.ts",
+      "from": "gallons: volumes[options.volume].toGallons(amount),",
+      "to": "gallons: amount,"
+    },
+    {
+      "name": "price per litre stored as per gallon",
+      "file": "src/data/foreignCsv.ts",
+      "from": "pricePerGallon: pricePerGallonFrom(pricePerUnit, options.volume),",
+      "to": "pricePerGallon: pricePerUnit,"
+    },
+    {
+      "name": "total taken as the price",
+      "file": "src/data/foreignCsv.ts",
+      "from": "numberIn(row, mapping.totalCost, 'totalCost') / amount",
+      "to": "numberIn(row, mapping.totalCost, 'totalCost')"
+    },
+    {
+      "name": "other vehicles imported",
+      "file": "src/data/foreignCsv.ts",
+      "from": "      otherVehicles += 1;\n      continue;\n",
+      "to": "      otherVehicles += 1;\n"
+    },
+    {
+      "name": "duplicates on any day",
+      "file": "src/data/foreignCsv.ts",
+      "from": "  sameDay(draft.date.getTime(), stored.date) &&\n",
+      "to": ""
+    },
+    {
+      "name": "odometer slack widened",
+      "file": "src/data/foreignCsv.ts",
+      "from": "<= ODOMETER_SLACK &&",
+      "to": "<= ODOMETER_SLACK * 2 &&"
+    },
+    {
+      "name": "odometer ignored",
+      "file": "src/data/foreignCsv.ts",
+      "from": "  Math.abs(draft.odometer - stored.odometer) <= ODOMETER_SLACK &&\n",
+      "to": ""
+    },
+    {
+      "name": "volume slack widened",
+      "file": "src/data/foreignCsv.ts",
+      "from": "<= stored.gallons * VOLUME_SLACK;",
+      "to": "<= stored.gallons * VOLUME_SLACK * 2;"
+    },
+    {
+      "name": "repeated rows within a file kept",
+      "file": "src/data/foreignCsv.ts",
+      "from": "    seen.push({ ...imported.draft, date: imported.draft.date.getTime() });\n",
+      "to": ""
+    }
+  ]
+}
