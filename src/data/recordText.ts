@@ -14,25 +14,14 @@ import type { FillUpRecord, PendingFillUpRecord, ServiceRecord, VehicleRecord } 
 const VEHICLE_TEXT = ['name', 'make', 'model'] as const satisfies readonly TextField[];
 const FILL_UP_TEXT = ['station', 'notes', 'fuelGrade'] as const satisfies readonly TextField[];
 const PENDING_TEXT = ['submitterName', 'station', 'notes', 'fuelGrade'] as const satisfies readonly TextField[];
-/**
- * A service's text fields, and the limit each is held to (#6). Borrowed limits
- * until the rules give `title` and `shop` their own: the #6 rule in
- * `domain/serviceDraft.ts`, whose gate uses the same two.
- */
-const SERVICE_TEXT = [
-  ['title', 'name'],
-  ['shop', 'station'],
-  ['notes', 'notes'],
-] as const satisfies readonly (readonly [keyof ServiceRecord, TextField])[];
+const SERVICE_TEXT = ['title', 'shop', 'notes'] as const satisfies readonly TextField[];
 
-/** Each field, with the limit it is held to: its own name, or the one paired with it. */
-function bound<T extends object>(row: T, fields: readonly (TextField | readonly [string, TextField])[]): T {
+function bound<T extends object>(row: T, fields: readonly TextField[]): T {
   let changed: Record<string, string> | null = null;
-  for (const entry of fields) {
-    const [field, limit] = typeof entry === 'string' ? [entry, entry] : entry;
+  for (const field of fields) {
     const value = (row as Record<string, unknown>)[field];
     if (typeof value !== 'string') continue;
-    const bounded = boundText(value, TEXT_LIMITS[limit]);
+    const bounded = boundText(value, TEXT_LIMITS[field]);
     if (bounded !== value) (changed ??= {})[field] = bounded;
   }
   return changed === null ? row : { ...row, ...changed };

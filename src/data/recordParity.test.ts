@@ -55,11 +55,17 @@ const PENDING = {
   receiptImageData: null,
 };
 
-function bothWays(raw: { vehicles?: unknown[]; fillUps?: unknown[]; pendingFillUps?: unknown[] }) {
+function bothWays(raw: {
+  vehicles?: unknown[];
+  fillUps?: unknown[];
+  pendingFillUps?: unknown[];
+  services?: unknown[];
+}) {
   const collections = {
     vehicles: raw.vehicles ?? [],
     fillUps: raw.fillUps ?? [],
     pendingFillUps: raw.pendingFillUps ?? [],
+    services: raw.services ?? [],
   };
   const file = parseJsonBackup(JSON.stringify({ format: 'fueltracker-backup', formatVersion: 1, ...collections }));
   const account = validateSnapshot(collections);

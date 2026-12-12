@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { draftWith } from '../test/fixtures';
 import { computeFuelStatistics } from '../domain/fuelStatistics';
 import { parseJsonBackup, toJsonBackup } from './backupFormat';
-import { backupFilename, exportBackup, exportSnapshot, importBackup } from './backup';
+import { backupFilename, exportSnapshot, importBackup } from './backup';
 import { InMemoryRepository } from './repository';
 import type { FillUpRecord, PendingFillUpRecord, ServiceRecord, VehicleRecord } from './records';
 import { FuelTrackerStore } from './store';
@@ -43,7 +43,7 @@ describe('exportSnapshot', () => {
 
   test('an empty store exports empty collections rather than failing', async () => {
     const snapshot = await exportSnapshot(makeRepos());
-    expect(snapshot).toEqual({ vehicles: [], fillUps: [], pendingFillUps: [] });
+    expect(snapshot).toEqual({ vehicles: [], fillUps: [], pendingFillUps: [], services: [] });
   });
 });
 
@@ -55,7 +55,7 @@ describe('the whole round trip', () => {
     const vehicleId = await seedDemoData(sourceStore, { now: new Date(2025, 5, 15) });
     const before = computeFuelStatistics(toStats(await sourceStore.fillUps(vehicleId)));
 
-    const file = toJsonBackup(await exportBackup(source));
+    const file = toJsonBackup(await exportSnapshot(source));
 
     // A brand-new, empty store — the "cleared browser data" case.
     const restored = makeRepos();
@@ -79,7 +79,7 @@ describe('the whole round trip', () => {
     // duplicate an entire history.
     const source = makeRepos();
     await seedDemoData(new FuelTrackerStore(source), { now: new Date(2025, 5, 15) });
-    const file = toJsonBackup(await exportBackup(source));
+    const file = toJsonBackup(await exportSnapshot(source));
 
     const target = makeRepos();
     const first = await importBackup(target, parseJsonBackup(file).value!);
@@ -103,6 +103,7 @@ describe('merging, not replacing', () => {
     const stale = {
       vehicles: [],
       pendingFillUps: [],
+      services: [],
       fillUps: [{ ...record, station: 'Shell', updatedAt: record.updatedAt - 10_000 }],
     };
     const summary = await importBackup(repos, stale);
@@ -121,6 +122,7 @@ describe('merging, not replacing', () => {
     await importBackup(repos, {
       vehicles: [],
       pendingFillUps: [],
+      services: [],
       fillUps: [{ ...record, station: 'Shell', updatedAt: record.updatedAt + 10_000 }],
     });
     expect((await repos.fillUps.get(record.id))?.station).toBe('Shell');
@@ -132,7 +134,7 @@ describe('merging, not replacing', () => {
     const vehicle = await store.addVehicle({ name: 'Car' });
     await store.addFillUp(draft(), vehicle.id);
 
-    await importBackup(repos, { vehicles: [], fillUps: [], pendingFillUps: [] });
+    await importBackup(repos, { vehicles: [], fillUps: [], pendingFillUps: [], services: [] });
     expect(await repos.fillUps.list()).toHaveLength(1);
     expect(await repos.vehicles.list()).toHaveLength(1);
   });
@@ -146,6 +148,7 @@ describe('merging, not replacing', () => {
     await importBackup(repos, {
       vehicles: [],
       pendingFillUps: [],
+      services: [],
       fillUps: [{ ...record, deletedAt: record.updatedAt + 1, updatedAt: record.updatedAt + 1 }],
     });
     expect(await repos.fillUps.get(record.id)).toBeUndefined();
@@ -180,6 +183,7 @@ describe('the write gate applies to imported rows', () => {
     const summary = await importBackup(repos, {
       vehicles: [],
       pendingFillUps: [],
+      services: [],
       fillUps: [
         good,
         { ...good, id: 'zero', gallons: 0 },
@@ -202,6 +206,7 @@ describe('the write gate applies to imported rows', () => {
     const summary = await importBackup(repos, {
       vehicles: [],
       pendingFillUps: [],
+      services: [],
       fillUps: [
         {
           id: 'gone',
@@ -290,7 +295,7 @@ describe('imports are bounded like every other write (#50)', () => {
 
   test('stores every text field within its limit', async () => {
     const repos = makeRepos();
-    await importBackup(repos, { vehicles: [vehicle], fillUps: [fillUp], pendingFillUps: [pending] });
+    await importBackup(repos, { vehicles: [vehicle], fillUps: [fillUp], pendingFillUps: [pending], services: [] });
 
     expect((await repos.vehicles.get('v1'))?.name).toHaveLength(TEXT_LIMITS.name);
     const stored = await repos.fillUps.get('f1');
@@ -307,6 +312,7 @@ describe('imports are bounded like every other write (#50)', () => {
       vehicles: [],
       fillUps: [{ ...fillUp, vehicleId: 'v'.repeat(300) }],
       pendingFillUps: [],
+      services: [],
     });
 
     expect(await repos.fillUps.get('f1')).toBeUndefined();

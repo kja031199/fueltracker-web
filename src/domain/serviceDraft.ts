@@ -11,11 +11,10 @@ import { TEXT_LIMITS, boundText } from './textLimits';
  * The stored `kind` is an identifier, never words: the screen names it
  * through `ui/words.ts` (#94).
  *
- * @trap #6 — `title` and `shop` are bounded by `TEXT_LIMITS.name` and
- * `TEXT_LIMITS.station` until the rules give the `services` collection its own
- * labels: a `TEXT_LIMITS` key the rules do not enforce fails
- * `rulesLimits.test.ts`. The pull request that adds those labels adds `title`
- * and `shop` there and switches these two lines to them.
+ * @trap #6 — `title` and `shop` are bounded by their own `TEXT_LIMITS` keys,
+ * which are the `services` rules' labels (`rulesLimits.test.ts` holds them
+ * equal). Change a limit in both, rules deployed first, or the account refuses
+ * what the gate let through.
  */
 export const SERVICE_KINDS = [
   'oil',
@@ -86,7 +85,7 @@ export function makeServiceDraft(input: ServiceDraftInput): ServiceDraft | null 
   const odometer = input.odometer ?? null;
   if (odometer !== null && !(Number.isFinite(odometer) && odometer > 0)) return null;
 
-  const title = boundText(input.title ?? '', TEXT_LIMITS.name);
+  const title = boundText(input.title ?? '', TEXT_LIMITS.title);
   if (NEEDS_TITLE.has(kind) && title.trim() === '') return null;
 
   const receipt = input.receiptImageData ?? null;
@@ -99,7 +98,7 @@ export function makeServiceDraft(input: ServiceDraftInput): ServiceDraft | null 
     title,
     // `-0` is a zero the form could print as "-0.00".
     cost: cost === 0 ? 0 : cost,
-    shop: boundText(input.shop ?? '', TEXT_LIMITS.station),
+    shop: boundText(input.shop ?? '', TEXT_LIMITS.shop),
     notes: boundText(input.notes ?? '', TEXT_LIMITS.notes),
     receiptImageData: keptReceipt,
   };

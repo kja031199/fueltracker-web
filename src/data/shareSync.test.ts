@@ -664,6 +664,7 @@ describe('a share whose car id is already one of yours (#78)', () => {
       vehicles: [{ ...mine, name: 'Bait', updatedAt: mine.updatedAt + 1_000_000 }],
       fillUps: [],
       pendingFillUps: [],
+      services: [],
     });
     return { world, owner, victim, mine };
   }
@@ -784,7 +785,9 @@ describe('a member cannot lock the owner’s fill-up with a far-future stamp (#7
     // Written straight to the account, as a modified client could.
     const locked = { ...whole, odometer: 99_999, updatedAt: Date.now() + 365 * 24 * 60 * 60 * 1000 };
     await expect(
-      partner.sharing.remote.scoped(membership).push({ vehicles: [], fillUps: [locked], pendingFillUps: [] }),
+      partner.sharing.remote
+        .scoped(membership)
+        .push({ vehicles: [], fillUps: [locked], pendingFillUps: [], services: [] }),
     ).rejects.toBeInstanceOf(Refused);
 
     // The owner can still change it, and the change reaches the partner.
@@ -812,6 +815,7 @@ describe('a member cannot lock the owner’s fill-up with a far-future stamp (#7
         vehicles: [],
         fillUps: [{ ...whole, odometer: 99_999, updatedAt: whole.updatedAt - 1 }],
         pendingFillUps: [],
+        services: [],
       }),
     ).rejects.toBeInstanceOf(Refused);
   });
@@ -840,7 +844,7 @@ describe('ending a share holds on the account side (#80)', () => {
 
     await expect(partner.sharing.remote.scoped(membership).pull(null)).rejects.toBeInstanceOf(Refused);
     await expect(
-      partner.sharing.remote.scoped(membership).push({ vehicles: [], fillUps: [], pendingFillUps: [] }),
+      partner.sharing.remote.scoped(membership).push({ vehicles: [], fillUps: [], pendingFillUps: [], services: [] }),
     ).rejects.toBeInstanceOf(Refused);
     await expect(partner.sharing.remote.members(OWNER.uid, car.id)).rejects.toBeInstanceOf(Refused);
 
@@ -885,6 +889,7 @@ describe('a shared car’s sync is reported, not thrown away (#84)', () => {
       vehicles: [],
       fillUps: [{ ...whole, id: 'planted', enteredBy: 'someone-else', updatedAt: Date.now() }],
       pendingFillUps: [],
+      services: [],
     });
     return 'planted';
   }

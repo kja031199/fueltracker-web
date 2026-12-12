@@ -124,6 +124,7 @@ describe('structural problems reject the row', () => {
       vehicles: [VEHICLE],
       fillUps: [FILL_UP, { ...FILL_UP, id: 'a/b' }, { ...FILL_UP, id: 'f3' }],
       pendingFillUps: [],
+      services: [],
     });
     expect(result.snapshot.fillUps).toHaveLength(2);
     expect(result.rejected).toHaveLength(1);
@@ -340,6 +341,7 @@ describe('validateSnapshot', () => {
       vehicles: [VEHICLE, { ...VEHICLE, id: '' }],
       fillUps: [FILL_UP, { ...FILL_UP, id: 'f2', gallons: 'ten' }, { ...FILL_UP, id: 'f3' }],
       pendingFillUps: [],
+      services: [],
     });
 
     expect(result.snapshot.vehicles).toHaveLength(1);
@@ -348,7 +350,7 @@ describe('validateSnapshot', () => {
   });
 
   it('survives empty collections', () => {
-    const result = validateSnapshot({ vehicles: [], fillUps: [], pendingFillUps: [] });
+    const result = validateSnapshot({ vehicles: [], fillUps: [], pendingFillUps: [], services: [] });
     expect(result.rejected).toEqual([]);
     expect(result.snapshot.fillUps).toEqual([]);
   });
@@ -359,6 +361,7 @@ describe('validateSnapshot', () => {
       vehicles: [],
       fillUps: [...rows, 'not a document'],
       pendingFillUps: [],
+      services: [],
     });
     expect(result.snapshot.fillUps).toHaveLength(50);
     expect(result.rejected).toHaveLength(1);

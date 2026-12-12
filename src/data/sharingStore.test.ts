@@ -235,7 +235,7 @@ describe('who entered it, through a backup', () => {
     const store = new FuelTrackerStore(memory(), undefined, 'partner');
     const car = await store.addVehicle({ name: 'Civic' });
     const entry = await store.addFillUp(draft(), car.id);
-    const parsed = parseJsonBackup(toJsonBackup(await store.exportBackup()));
+    const parsed = parseJsonBackup(toJsonBackup(await store.exportSnapshot()));
     expect(parsed.value?.fillUps.find((f) => f.id === entry.id)?.enteredBy).toBe('partner');
 
     const restored = new FuelTrackerStore(memory(), undefined, 'someone-else');
@@ -248,7 +248,7 @@ describe('who entered it, through a backup', () => {
     const store = new FuelTrackerStore(memory());
     const car = await store.addVehicle({ name: 'Civic' });
     await store.addFillUp(draft(), car.id);
-    const snapshot = await store.exportBackup();
+    const snapshot = await store.exportSnapshot();
     const old = { ...snapshot, fillUps: snapshot.fillUps.map(({ enteredBy: _who, ...rest }) => rest) };
     const parsed = parseJsonBackup(toJsonBackup(old as typeof snapshot));
     expect(parsed.value?.fillUps[0]?.enteredBy).toBeNull();
@@ -259,7 +259,7 @@ describe('who entered it, through a backup', () => {
     const store = new FuelTrackerStore(memory(), undefined, 'me');
     const car = await store.addVehicle({ name: 'Civic' });
     await store.addFillUp(draft(), car.id);
-    const snapshot = await store.exportBackup();
+    const snapshot = await store.exportSnapshot();
     const forged = { ...snapshot, fillUps: snapshot.fillUps.map((f) => ({ ...f, enteredBy: 'x'.repeat(10_000) })) };
     const parsed = parseJsonBackup(toJsonBackup(forged));
     expect(parsed.value?.fillUps[0]?.enteredBy).toBeNull();

@@ -205,7 +205,12 @@ describe('a save that lands while sync merges (#85)', () => {
     const history = Array.from({ length: 50 }, (_, i) =>
       fillUp({ id: `h-${i}`, vehicleId: car.id, updatedAt: mine.updatedAt + 1, odometer: 1_000 + i }),
     );
-    const remote = new InMemoryRemoteStore({ vehicles: [car], fillUps: [...history, theirs], pendingFillUps: [] });
+    const remote = new InMemoryRemoteStore({
+      vehicles: [car],
+      fillUps: [...history, theirs],
+      pendingFillUps: [],
+      services: [],
+    });
     const state = new InMemorySyncState();
 
     // The edit is saved the moment the merge has read the fill-ups it was sent.
@@ -233,7 +238,12 @@ describe('a save that lands while sync merges (#85)', () => {
     const unstorable = { ...pendingRow(), extra: () => undefined } as unknown as PendingFillUpRecord;
 
     await expect(
-      account.store.importBackup({ vehicles: [vehicle()], fillUps: [fillUp()], pendingFillUps: [unstorable] }),
+      account.store.importBackup({
+        vehicles: [vehicle()],
+        fillUps: [fillUp()],
+        pendingFillUps: [unstorable],
+        services: [],
+      }),
     ).rejects.toThrow();
 
     expect(await account.store.vehicles()).toEqual([]);
@@ -339,7 +349,7 @@ describe('a merge (#85)', () => {
     const submission = pendingRow();
 
     await expect(
-      broken.importBackup({ vehicles: [vehicle()], fillUps: [fillUp()], pendingFillUps: [submission] }),
+      broken.importBackup({ vehicles: [vehicle()], fillUps: [fillUp()], pendingFillUps: [submission], services: [] }),
     ).rejects.toThrow('disk full');
 
     expect(await setup.vehicles()).toEqual([]);
@@ -354,7 +364,7 @@ describe('a merge (#85)', () => {
       const { store } = memoryStore();
       const rows = order.map((at) => vehicle({ updatedAt: at, name: `v${at}` }));
 
-      const summary = await store.importBackup({ vehicles: rows, fillUps: [], pendingFillUps: [] });
+      const summary = await store.importBackup({ vehicles: rows, fillUps: [], pendingFillUps: [], services: [] });
 
       expect((await store.vehicles())[0]?.name).toBe('v9');
       expect(summary.vehiclesWritten + summary.skippedOlder).toBe(2);
@@ -386,7 +396,12 @@ describe('repairing oversized text (#85)', () => {
     // Edited since sync took its look: the note now fits, and it is newer.
     await repos.fillUps.put(fillUp({ notes: 'fixed by hand', odometer: 12_345, updatedAt: 200 }));
 
-    const ids = await store.replica.repairOversizedTextIn({ vehicles: [], fillUps: [stale], pendingFillUps: [] });
+    const ids = await store.replica.repairOversizedTextIn({
+      vehicles: [],
+      fillUps: [stale],
+      pendingFillUps: [],
+      services: [],
+    });
 
     expect(ids.fillUps).toEqual([]);
     const now = await repos.fillUps.get('f1');
@@ -403,6 +418,7 @@ describe('repairing oversized text (#85)', () => {
       vehicles: [],
       fillUps: [fillUp({ notes: long, updatedAt: 100 })],
       pendingFillUps: [],
+      services: [],
     });
 
     expect(ids.fillUps).toEqual(['f1']);

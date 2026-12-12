@@ -50,6 +50,7 @@ async function world(): Promise<InMemorySharingWorld> {
     vehicles: [vehicle('civic'), vehicle('truck'), vehicle('gone', 5)],
     fillUps: [fillUp('f1', 'civic', OWNER.uid), fillUp('t1', 'truck', OWNER.uid)],
     pendingFillUps: [],
+    services: [],
   });
   return w;
 }
@@ -326,14 +327,14 @@ describe('the in-memory world refuses what the rules refuse', () => {
       // The owner's other car moves the account's marks, not this car's.
       await w
         .remoteFor(OWNER.uid)
-        .push({ vehicles: [], fillUps: [fillUp('t2', 'truck', OWNER.uid)], pendingFillUps: [] });
+        .push({ vehicles: [], fillUps: [fillUp('t2', 'truck', OWNER.uid)], pendingFillUps: [], services: [] });
       const quiet = await scoped.pull(before);
       expect(quiet.fillUps).toEqual([]);
       expect(quiet.highWater?.fillUps).toBeNull();
 
       await w
         .remoteFor(OWNER.uid)
-        .push({ vehicles: [], fillUps: [fillUp('f2', 'civic', OWNER.uid)], pendingFillUps: [] });
+        .push({ vehicles: [], fillUps: [fillUp('f2', 'civic', OWNER.uid)], pendingFillUps: [], services: [] });
       const fresh = await scoped.pull(before);
       expect((fresh.fillUps as FillUpRecord[]).map((row) => row.id)).toEqual(['f2']);
       expect(fresh.highWater?.fillUps).toBeGreaterThan(before.fillUps ?? 0);
@@ -344,7 +345,7 @@ describe('the in-memory world refuses what the rules refuse', () => {
       const [membership] = await w.sharingFor(PARTNER).memberships();
       const scoped = w.sharingFor(PARTNER).scoped(membership!);
       const cursor = (await scoped.pull(null)).highWater!;
-      await w.remoteFor(OWNER.uid).push({ vehicles: [vehicle('van')], fillUps: [], pendingFillUps: [] });
+      await w.remoteFor(OWNER.uid).push({ vehicles: [vehicle('van')], fillUps: [], pendingFillUps: [], services: [] });
       const next = await scoped.pull(cursor);
       expect((next.vehicles as VehicleRecord[]).map((v) => v.id)).toEqual(['civic']);
     });
@@ -357,7 +358,7 @@ describe('the in-memory world refuses what the rules refuse', () => {
       const next = await w
         .sharingFor(PARTNER)
         .scoped(membership!)
-        .pull({ vehicles: 1e15, fillUps: null, pendingFillUps: null });
+        .pull({ vehicles: 1e15, fillUps: null, pendingFillUps: null, services: null });
       expect((next.vehicles as VehicleRecord[]).map((v) => v.id)).toEqual(['civic']);
     });
 
@@ -378,7 +379,12 @@ describe('the in-memory world refuses what the rules refuse', () => {
       const w = await joined();
       const [membership] = await w.sharingFor(PARTNER).memberships();
       const scoped = w.sharingFor(PARTNER).scoped(membership!);
-      await scoped.push({ vehicles: [], fillUps: [fillUp('f2', 'civic', PARTNER.uid)], pendingFillUps: [] });
+      await scoped.push({
+        vehicles: [],
+        fillUps: [fillUp('f2', 'civic', PARTNER.uid)],
+        pendingFillUps: [],
+        services: [],
+      });
       const owner = await w.remoteFor(OWNER.uid).pull(null);
       expect((owner.fillUps as FillUpRecord[]).find((f) => f.id === 'f2')?.enteredBy).toBe(PARTNER.uid);
     });
@@ -393,7 +399,9 @@ describe('the in-memory world refuses what the rules refuse', () => {
       const w = await joined();
       const [membership] = await w.sharingFor(PARTNER).memberships();
       const scoped = w.sharingFor(PARTNER).scoped(membership!);
-      await expect(scoped.push({ vehicles: [], fillUps: [row], pendingFillUps: [] })).rejects.toBeInstanceOf(Refused);
+      await expect(
+        scoped.push({ vehicles: [], fillUps: [row], pendingFillUps: [], services: [] }),
+      ).rejects.toBeInstanceOf(Refused);
     });
 
     test('refuses the car itself, and submissions', async () => {
@@ -401,7 +409,7 @@ describe('the in-memory world refuses what the rules refuse', () => {
       const [membership] = await w.sharingFor(PARTNER).memberships();
       const scoped = w.sharingFor(PARTNER).scoped(membership!);
       await expect(
-        scoped.push({ vehicles: [vehicle('civic')], fillUps: [], pendingFillUps: [] }),
+        scoped.push({ vehicles: [vehicle('civic')], fillUps: [], pendingFillUps: [], services: [] }),
       ).rejects.toBeInstanceOf(Refused);
     });
 
@@ -412,7 +420,7 @@ describe('the in-memory world refuses what the rules refuse', () => {
       await w
         .sharingFor(PARTNER)
         .scoped(membership!)
-        .push({ vehicles: [], fillUps: [edited], pendingFillUps: [] });
+        .push({ vehicles: [], fillUps: [edited], pendingFillUps: [], services: [] });
       const owner = await w.remoteFor(OWNER.uid).pull(null);
       expect((owner.fillUps as FillUpRecord[]).find((f) => f.id === 'f1')?.odometer).toBe(12_345);
     });
@@ -423,7 +431,9 @@ describe('the in-memory world refuses what the rules refuse', () => {
       const scoped = w.sharingFor(PARTNER).scoped(membership!);
       await w.sharingFor(OWNER).removeMember('civic', PARTNER.uid);
       await expect(scoped.pull(null)).rejects.toBeInstanceOf(Refused);
-      await expect(scoped.push({ vehicles: [], fillUps: [], pendingFillUps: [] })).rejects.toBeInstanceOf(Refused);
+      await expect(scoped.push({ vehicles: [], fillUps: [], pendingFillUps: [], services: [] })).rejects.toBeInstanceOf(
+        Refused,
+      );
     });
 
     test('leaving removes the membership and the access together', async () => {

@@ -7,8 +7,8 @@
     {
       "name": "export back to two reads per table",
       "file": "src/data/backup.ts",
-      "from": "  const [vehicles, fillUps, pendingFillUps] = await Promise.all([\n    repos.vehicles.listAll(),\n    repos.fillUps.listAll(),\n    repos.pendingFillUps.listAll(),\n  ]);\n  return { vehicles, fillUps, pendingFillUps };",
-      "to": "  const v = [...(await repos.vehicles.list()), ...(await repos.vehicles.listDeleted())];\n  const f = [...(await repos.fillUps.list()), ...(await repos.fillUps.listDeleted())];\n  const p = [...(await repos.pendingFillUps.list()), ...(await repos.pendingFillUps.listDeleted())];\n  return { vehicles: v, fillUps: f, pendingFillUps: p };"
+      "from": "  const [vehicles, fillUps, pendingFillUps, services] = await Promise.all([\n    repos.vehicles.listAll(),\n    repos.fillUps.listAll(),\n    repos.pendingFillUps.listAll(),\n    repos.services.listAll(),\n  ]);\n  return { vehicles, fillUps, pendingFillUps, services };",
+      "to": "  const v = [...(await repos.vehicles.list()), ...(await repos.vehicles.listDeleted())];\n  const f = [...(await repos.fillUps.list()), ...(await repos.fillUps.listDeleted())];\n  const p = [...(await repos.pendingFillUps.list()), ...(await repos.pendingFillUps.listDeleted())];\n  const s = await repos.services.listAll();\n  return { vehicles: v, fillUps: f, pendingFillUps: p, services: s };"
     },
     {
       "name": "merge reads every row again",

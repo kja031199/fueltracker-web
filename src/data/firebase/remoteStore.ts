@@ -9,6 +9,7 @@
  * users/{uid}/vehicles/{id}
  * users/{uid}/fillUps/{id}
  * users/{uid}/pendingFillUps/{id}
+ * users/{uid}/services/{id}
  * ```
  *
  * One document per row, under the owner's uid. Everything about this shape is
@@ -64,7 +65,7 @@ import {
   type DocumentReference,
   type Firestore,
 } from 'firebase/firestore';
-import type { FillUpRecord, PendingFillUpRecord, Snapshot } from '../records';
+import type { FillUpRecord, PendingFillUpRecord, ServiceRecord, Snapshot } from '../records';
 import type { Collection, PullCursor, PushSummary, RawSnapshot, RemoteStore } from '../remote';
 import { firebaseApp, type FirebaseSettings } from './config';
 
@@ -168,19 +169,22 @@ export class FirestoreRemoteStore implements RemoteStore {
    * layer unchecked. `syncOnce` validates it — see `recordValidation.ts`.
    */
   async pull(since: PullCursor | null = null): Promise<RawSnapshot> {
-    const [vehicles, fillUps, pendingFillUps] = await Promise.all([
+    const [vehicles, fillUps, pendingFillUps, services] = await Promise.all([
       this.read('vehicles', since?.vehicles ?? null),
       this.read('fillUps', since?.fillUps ?? null),
       this.read('pendingFillUps', since?.pendingFillUps ?? null),
+      this.read('services', since?.services ?? null),
     ]);
     return {
       vehicles: vehicles.rows,
       fillUps: fillUps.rows,
       pendingFillUps: pendingFillUps.rows,
+      services: services.rows,
       highWater: {
         vehicles: vehicles.highWater,
         fillUps: fillUps.highWater,
         pendingFillUps: pendingFillUps.highWater,
+        services: services.highWater,
       },
     };
   }
@@ -200,6 +204,11 @@ export class FirestoreRemoteStore implements RemoteStore {
       const { data, omitted } = encodeReceipt(row);
       if (omitted) receiptsOmitted += 1;
       writes.push({ ref: at('pendingFillUps', row.id), data });
+    }
+    for (const row of snapshot.services) {
+      const { data, omitted } = encodeReceipt(row);
+      if (omitted) receiptsOmitted += 1;
+      writes.push({ ref: at('services', row.id), data });
     }
 
     return { written: await writeStamped(this.db, writes), receiptsOmitted };
@@ -248,12 +257,12 @@ export function decode(data: Record<string, unknown>): Record<string, unknown> {
 }
 
 /**
- * A fill-up or submission as it is written: the receipt as Firestore `Bytes`,
+ * A fill-up, submission or service as it is written: the receipt as Firestore `Bytes`,
  * or dropped (and counted) when it is larger than one document can hold. The
  * shared-car remote writes fill-ups with this too (#66), so the two can never
  * disagree about what a row looks like on the wire.
  */
-export function encodeReceipt(row: FillUpRecord | PendingFillUpRecord): {
+export function encodeReceipt(row: FillUpRecord | PendingFillUpRecord | ServiceRecord): {
   readonly data: object;
   readonly omitted: boolean;
 } {

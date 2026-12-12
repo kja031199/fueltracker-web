@@ -46,7 +46,7 @@ function refusingUntilAllowed(): RemoteStore & { allow: () => void } {
       allowed = true;
     },
     async pull(): Promise<RawSnapshot> {
-      if (allowed) return { vehicles: [], fillUps: [], pendingFillUps: [] };
+      if (allowed) return { vehicles: [], fillUps: [], pendingFillUps: [], services: [] };
       const error = new Error('Missing or insufficient permissions.');
       (error as unknown as Record<string, unknown>)['code'] = 'permission-denied';
       throw error;
@@ -220,7 +220,7 @@ describe('a refused change is not a refused account (#50)', () => {
     // the fill-up that caused it.
     const refusesWrites: RemoteStore = {
       async pull(): Promise<RawSnapshot> {
-        return { vehicles: [], fillUps: [], pendingFillUps: [] };
+        return { vehicles: [], fillUps: [], pendingFillUps: [], services: [] };
       },
       async push(): Promise<PushSummary> {
         const error = new Error('Missing or insufficient permissions.');

@@ -201,6 +201,7 @@ describe('who logged what', () => {
       vehicles: [],
       fillUps: [{ ...whole, id: 'by-sam', odometer: 10_300, enteredBy: SAM.uid, updatedAt: Date.now() }],
       pendingFillUps: [],
+      services: [],
     });
     await world.remoteFor(KYLE.uid).push(await kyle.store.exportSnapshot());
 
@@ -443,7 +444,9 @@ describe('an invitation to a car whose id is one of yours (#78)', () => {
     });
     if (draft === null) throw new Error('fixture draft failed validation');
     await sam.store.addFillUp(draft, mine.id);
-    await world.remoteFor(KYLE.uid).push({ vehicles: [{ ...mine, name: 'Bait' }], fillUps: [], pendingFillUps: [] });
+    await world
+      .remoteFor(KYLE.uid)
+      .push({ vehicles: [{ ...mine, name: 'Bait' }], fillUps: [], pendingFillUps: [], services: [] });
     await world
       .sharingFor({ uid: KYLE.uid, name: 'Kyle', email: KYLE.email, emailVerified: true })
       .invite({ id: mine.id, name: 'Bait' }, SAM.email);
@@ -532,6 +535,7 @@ describe('what a shared car’s sync says (#84)', () => {
       vehicles: [],
       fillUps: [{ ...whole, id: 'planted', enteredBy: 'someone-else', updatedAt: Date.now() }],
       pendingFillUps: [],
+      services: [],
     });
 
     open(world, sam, 'settings');

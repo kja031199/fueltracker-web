@@ -242,7 +242,7 @@ describe('a refusal is not the same as being unreachable', () => {
 
     async pull(): Promise<RawSnapshot> {
       if (this.where === 'pull') throw refusal();
-      return { vehicles: [], fillUps: [], pendingFillUps: [] };
+      return { vehicles: [], fillUps: [], pendingFillUps: [], services: [] };
     }
 
     async push(): Promise<import('./remote').PushSummary> {
@@ -951,7 +951,7 @@ describe('incremental pull (#52)', () => {
 
     const since = remote.pullLog[1]?.since;
     expect(since).not.toBeNull();
-    expect(Object.keys(since ?? {}).sort()).toEqual(['fillUps', 'pendingFillUps', 'vehicles']);
+    expect(Object.keys(since ?? {}).sort()).toEqual(['fillUps', 'pendingFillUps', 'services', 'vehicles']);
   });
 
   it('keeps each collection at its own mark, not the newest of all three', async () => {
@@ -982,7 +982,7 @@ describe('incremental pull (#52)', () => {
     const remote: RemoteStore = {
       pull: async (since) => {
         const result = await inner.pull(since);
-        return lie ? { ...result, highWater: { vehicles: 0, fillUps: 0, pendingFillUps: 0 } } : result;
+        return lie ? { ...result, highWater: { vehicles: 0, fillUps: 0, pendingFillUps: 0, services: 0 } } : result;
       },
       push: (snapshot) => inner.push(snapshot),
     };
@@ -1005,8 +1005,8 @@ describe('incremental pull (#52)', () => {
     const inner = new InMemoryRemoteStore();
     const unstamped: RemoteStore = {
       pull: async () => {
-        const { vehicles, fillUps, pendingFillUps } = await inner.pull();
-        return { vehicles, fillUps, pendingFillUps };
+        const { vehicles, fillUps, pendingFillUps, services } = await inner.pull();
+        return { vehicles, fillUps, pendingFillUps, services };
       },
       push: (snapshot) => inner.push(snapshot),
     };

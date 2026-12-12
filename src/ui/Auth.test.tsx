@@ -112,6 +112,7 @@ describe('the account section', () => {
       ],
       fillUps: [],
       pendingFillUps: [],
+      services: [],
     });
 
     render(

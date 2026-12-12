@@ -69,7 +69,7 @@ describe('DexieSyncState keeps each cursor’s versions apart', () => {
     await shared.save({
       version: 2,
       schemaVersion: SCHEMA_VERSION,
-      highWater: { vehicles: null, fillUps: 1, pendingFillUps: null },
+      highWater: { vehicles: null, fillUps: 1, pendingFillUps: null, services: null },
       fullPulledAt: 1,
     });
 
@@ -127,21 +127,22 @@ function vehicle(id: string, updatedAt: number): VehicleRecord {
 }
 
 describe('a sync writes only the versions it read (#91)', () => {
-  test('a full read replaces all three; an incremental one adds what changed, and nothing else', async () => {
+  test('a full read replaces every collection; an incremental one adds what changed, and nothing else', async () => {
     const remote = new InMemoryRemoteStore();
     await remote.push({
       vehicles: Array.from({ length: 50 }, (_, i) => vehicle(`v${i}`, 100 + i)),
       fillUps: [],
       pendingFillUps: [],
+      services: [],
     });
     const store = makeStore();
     const state = new Counting();
 
     await syncOnce(store, remote, state);
-    expect(state.updates[0]?.replace).toEqual(['vehicles', 'fillUps', 'pendingFillUps']);
+    expect(state.updates[0]?.replace).toEqual(['vehicles', 'fillUps', 'pendingFillUps', 'services']);
     expect(Object.keys(state.updates[0]?.set ?? {})).toHaveLength(50);
 
-    await remote.push({ vehicles: [vehicle('v7', 900)], fillUps: [], pendingFillUps: [] });
+    await remote.push({ vehicles: [vehicle('v7', 900)], fillUps: [], pendingFillUps: [], services: [] });
     await syncOnce(store, remote, state);
 
     expect(state.updates[1]).toEqual({ replace: [], set: { 'vehicles/v7': 900 } });
@@ -151,7 +152,7 @@ describe('a sync writes only the versions it read (#91)', () => {
 
   test('versions that could not be read mean a full read, not a sync that knows nothing', async () => {
     const remote = new InMemoryRemoteStore();
-    await remote.push({ vehicles: [vehicle('v1', 100)], fillUps: [], pendingFillUps: [] });
+    await remote.push({ vehicles: [vehicle('v1', 100)], fillUps: [], pendingFillUps: [], services: [] });
     const store = makeStore();
     const state = new Counting();
     await syncOnce(store, remote, state);
@@ -164,7 +165,7 @@ describe('a sync writes only the versions it read (#91)', () => {
 
   test('when the versions cannot be saved, the cursor is not moved past them', async () => {
     const remote = new InMemoryRemoteStore();
-    await remote.push({ vehicles: [vehicle('v1', 100)], fillUps: [], pendingFillUps: [] });
+    await remote.push({ vehicles: [vehicle('v1', 100)], fillUps: [], pendingFillUps: [], services: [] });
     const store = makeStore();
     const state = new Counting();
     state.saveKnown = () => Promise.reject(new Error('quota'));

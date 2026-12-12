@@ -104,8 +104,8 @@
     {
       "name": "label(notes) bound 4000 raised by one",
       "file": "firestore.rules",
-      "from": "          && label(request.resource.data.notes, 4000)",
-      "to": "          && label(request.resource.data.notes, 4001)",
+      "from": "          && label(request.resource.data.station, 200)\n          && label(request.resource.data.notes, 4000)",
+      "to": "          && label(request.resource.data.station, 200)\n          && label(request.resource.data.notes, 4001)",
       "tests": [
         "src/data/rulesLimits.test.ts",
         "src/data/firebase/rulesShape.test.ts"
@@ -224,8 +224,8 @@
     {
       "name": "label(enteredBy) bound 128 raised by one",
       "file": "firestore.rules",
-      "from": "              || label(request.resource.data.enteredBy, 128))",
-      "to": "              || label(request.resource.data.enteredBy, 129))",
+      "from": "          && (request.resource.data.get('enteredBy', null) == null\n              || label(request.resource.data.enteredBy, 128))",
+      "to": "          && (request.resource.data.get('enteredBy', null) == null\n              || label(request.resource.data.enteredBy, 129))",
       "tests": [
         "src/data/rulesLimits.test.ts",
         "src/data/firebase/rulesShape.test.ts"
@@ -256,6 +256,66 @@
       "file": "firestore.rules",
       "from": "          && label(request.resource.data.submitterName, 200)",
       "to": "          && label(request.resource.data.submitterName, 201)",
+      "tests": [
+        "src/data/rulesLimits.test.ts",
+        "src/data/firebase/rulesShape.test.ts"
+      ]
+    },
+    {
+      "name": "services: sized(vehicleId) bound 1 raised by one",
+      "file": "firestore.rules",
+      "from": "          && shape(serviceKeys(), [])\n          && sized(request.resource.data.vehicleId, 1, 200)",
+      "to": "          && shape(serviceKeys(), [])\n          && sized(request.resource.data.vehicleId, 2, 200)",
+      "tests": [
+        "src/data/rulesLimits.test.ts",
+        "src/data/firebase/rulesShape.test.ts"
+      ]
+    },
+    {
+      "name": "services: sized(vehicleId) bound 200 raised by one",
+      "file": "firestore.rules",
+      "from": "          && shape(serviceKeys(), [])\n          && sized(request.resource.data.vehicleId, 1, 200)",
+      "to": "          && shape(serviceKeys(), [])\n          && sized(request.resource.data.vehicleId, 1, 201)",
+      "tests": [
+        "src/data/rulesLimits.test.ts",
+        "src/data/firebase/rulesShape.test.ts"
+      ]
+    },
+    {
+      "name": "label(title) bound 200 raised by one",
+      "file": "firestore.rules",
+      "from": "          && label(request.resource.data.title, 200)",
+      "to": "          && label(request.resource.data.title, 201)",
+      "tests": [
+        "src/data/rulesLimits.test.ts",
+        "src/data/firebase/rulesShape.test.ts"
+      ]
+    },
+    {
+      "name": "label(shop) bound 200 raised by one",
+      "file": "firestore.rules",
+      "from": "          && label(request.resource.data.shop, 200)",
+      "to": "          && label(request.resource.data.shop, 201)",
+      "tests": [
+        "src/data/rulesLimits.test.ts",
+        "src/data/firebase/rulesShape.test.ts"
+      ]
+    },
+    {
+      "name": "services: label(notes) bound 4000 raised by one",
+      "file": "firestore.rules",
+      "from": "          && label(request.resource.data.shop, 200)\n          && label(request.resource.data.notes, 4000)",
+      "to": "          && label(request.resource.data.shop, 200)\n          && label(request.resource.data.notes, 4001)",
+      "tests": [
+        "src/data/rulesLimits.test.ts",
+        "src/data/firebase/rulesShape.test.ts"
+      ]
+    },
+    {
+      "name": "services: label(enteredBy) bound 128 raised by one",
+      "file": "firestore.rules",
+      "from": "              || label(request.resource.data.enteredBy, 128));",
+      "to": "              || label(request.resource.data.enteredBy, 129));",
       "tests": [
         "src/data/rulesLimits.test.ts",
         "src/data/firebase/rulesShape.test.ts"

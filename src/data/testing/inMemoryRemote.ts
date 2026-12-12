@@ -33,6 +33,7 @@ export class InMemoryRemoteStore implements RemoteStore {
   private readonly vehicles = new Map<string, Snapshot['vehicles'][number]>();
   private readonly fillUps = new Map<string, Snapshot['fillUps'][number]>();
   private readonly pendingFillUps = new Map<string, Snapshot['pendingFillUps'][number]>();
+  private readonly services = new Map<string, Snapshot['services'][number]>();
   /** `collection/id` → the server time of the last push that wrote it. */
   private readonly stamps = new Map<string, number>();
   private serverTime = 0;
@@ -50,6 +51,7 @@ export class InMemoryRemoteStore implements RemoteStore {
     for (const row of seed.vehicles) this.vehicles.set(row.id, row);
     for (const row of seed.fillUps) this.fillUps.set(row.id, row);
     for (const row of seed.pendingFillUps) this.pendingFillUps.set(row.id, row);
+    for (const row of seed.services) this.services.set(row.id, row);
   }
 
   /** Whether this tree holds a vehicle document with that id, live or a tombstone. */
@@ -62,18 +64,21 @@ export class InMemoryRemoteStore implements RemoteStore {
     const vehicles = this.read('vehicles', this.vehicles, since);
     const fillUps = this.read('fillUps', this.fillUps, since);
     const pendingFillUps = this.read('pendingFillUps', this.pendingFillUps, since);
+    const services = this.read('services', this.services, since);
     this.pullLog.push({
       since,
-      rows: vehicles.rows.length + fillUps.rows.length + pendingFillUps.rows.length,
+      rows: vehicles.rows.length + fillUps.rows.length + pendingFillUps.rows.length + services.rows.length,
     });
     return {
       vehicles: vehicles.rows,
       fillUps: fillUps.rows,
       pendingFillUps: pendingFillUps.rows,
+      services: services.rows,
       highWater: {
         vehicles: vehicles.highWater,
         fillUps: fillUps.highWater,
         pendingFillUps: pendingFillUps.highWater,
+        services: services.highWater,
       },
     };
   }
@@ -105,6 +110,17 @@ export class InMemoryRemoteStore implements RemoteStore {
       this.stamps.set(`pendingFillUps/${row.id}`, at);
       written += 1;
     }
+    for (const row of snapshot.services) {
+      const bytes = row.receiptImageData;
+      if (bytes !== null && bytes.byteLength > this.receiptByteLimit) {
+        this.services.set(row.id, { ...row, receiptImageData: null });
+        receiptsOmitted += 1;
+      } else {
+        this.services.set(row.id, row);
+      }
+      this.stamps.set(`services/${row.id}`, at);
+      written += 1;
+    }
     return { written, receiptsOmitted };
   }
 
@@ -126,7 +142,9 @@ export class InMemoryRemoteStore implements RemoteStore {
       vehicles,
       fillUps: fillUps.rows,
       pendingFillUps: [],
-      highWater: { vehicles: null, fillUps: fillUps.highWater, pendingFillUps: null },
+      // A member reads no services yet (#6, part 3b).
+      services: [],
+      highWater: { vehicles: null, fillUps: fillUps.highWater, pendingFillUps: null, services: null },
     };
   }
 

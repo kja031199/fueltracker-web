@@ -1,9 +1,16 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 import { TEXT_LIMITS } from '../domain/textLimits';
+import { SERVICE_KINDS } from '../domain/serviceDraft';
 import { MAX_ID_LENGTH } from './recordId';
 import { MAX_EMAIL_LENGTH } from './sharing';
-import { SCHEMA_VERSION, type FillUpRecord, type PendingFillUpRecord, type VehicleRecord } from './records';
+import {
+  SCHEMA_VERSION,
+  type FillUpRecord,
+  type PendingFillUpRecord,
+  type ServiceRecord,
+  type VehicleRecord,
+} from './records';
 import type { Invite, Member, Membership } from './sharing';
 
 /**
@@ -22,6 +29,12 @@ const LABELS = [...RULES.matchAll(/label\(request\.resource\.data\.(\w+),\s*(\d+
 }));
 
 describe('the rules and the client agree on text limits', () => {
+  test('a service’s title and shop have limits of their own (#6)', () => {
+    expect(LABELS.map((label) => label.field)).toEqual(expect.arrayContaining(['title', 'shop']));
+    expect(TEXT_LIMITS).toHaveProperty('title');
+    expect(TEXT_LIMITS).toHaveProperty('shop');
+  });
+
   test('there are limits to compare, so a passing suite means something', () => {
     // Nine today: three vehicle fields, three shared by fill-ups and
     // submissions, the submitter's name, and vehicleId twice.
@@ -197,6 +210,19 @@ describe('each document’s keys are listed once, and are what the client writes
     longitude: null,
     receiptImageData: null,
   };
+  const service: Required<ServiceRecord> = {
+    ...SYNC,
+    vehicleId: 'v',
+    date: 1,
+    kind: 'oil',
+    odometer: null,
+    title: '',
+    cost: 0,
+    shop: '',
+    notes: '',
+    receiptImageData: null,
+    enteredBy: null,
+  };
   const invite: Required<Invite> = {
     ownerUid: '',
     vehicleId: '',
@@ -214,6 +240,7 @@ describe('each document’s keys are listed once, and are what the client writes
     ['vehicleKeys', [...Object.keys(vehicle), 'syncedAt']],
     ['fillUpKeys', [...Object.keys(fillUp), 'syncedAt']],
     ['pendingKeys', [...Object.keys(pending), 'syncedAt']],
+    ['serviceKeys', [...Object.keys(service), 'syncedAt']],
     ['inviteKeys', Object.keys(invite)],
     ['memberKeys', Object.keys(member)],
     ['membershipKeys', Object.keys(membership)],
@@ -221,6 +248,11 @@ describe('each document’s keys are listed once, and are what the client writes
     const listed = keysOf(name);
     expect(new Set(listed).size).toBe(listed.length);
     expect([...listed].sort()).toEqual([...written].sort());
+  });
+
+  test('the service kinds the rules accept are the client’s (#6)', () => {
+    expect(keysOf('serviceKinds')).toEqual([...SERVICE_KINDS]);
+    expect(CODE).toMatch(/request\.resource\.data\.kind in serviceKinds\(\)/);
   });
 
   test('the only optional field is a fill-up’s `enteredBy`, which older builds do not write (#66)', () => {

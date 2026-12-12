@@ -107,7 +107,14 @@ export function collectionOf(key: string): Collection {
   return key.slice(0, key.indexOf('/')) as Collection;
 }
 
-const COLLECTIONS = ['vehicles', 'fillUps', 'pendingFillUps'] as const;
+const COLLECTIONS = ['vehicles', 'fillUps', 'pendingFillUps', 'services'] as const;
+
+/**
+ * Collections added after cursors were first saved (#6). A cursor saved
+ * before one existed has no mark for it, which reads as `null` — that
+ * collection is read in full once — rather than discarding the whole cursor.
+ */
+const ADDED_LATER: ReadonlySet<string> = new Set(['services']);
 
 /**
  * A stored cursor, checked, or `null`. A damaged cursor costs one full read;
@@ -124,7 +131,7 @@ export function parseCursor(value: unknown): SyncCursor | null {
   const highWater: Record<string, number | null> = {};
   for (const name of COLLECTIONS) {
     const mark = (marks as Record<string, unknown>)[name];
-    if (mark === null) highWater[name] = null;
+    if (mark === null || (mark === undefined && ADDED_LATER.has(name))) highWater[name] = null;
     else if (isFiniteNumber(mark)) highWater[name] = mark;
     else return null;
   }

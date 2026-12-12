@@ -42,6 +42,9 @@ export const TEXT_LIMITS = {
   ownerUid: 128,
   ownerName: 200,
   vehicleName: 200,
+  // A service record (#6): its short description and where it was done.
+  title: 200,
+  shop: 200,
 } as const;
 
 export type TextField = keyof typeof TEXT_LIMITS;

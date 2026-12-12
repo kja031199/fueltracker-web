@@ -19,7 +19,7 @@ import { SYNC_CURSOR_VERSION, parseCursor, usableCursor, type SyncCursor } from 
 const CURSOR: SyncCursor = {
   version: SYNC_CURSOR_VERSION,
   schemaVersion: SCHEMA_VERSION,
-  highWater: { vehicles: 10, fillUps: 20, pendingFillUps: null },
+  highWater: { vehicles: 10, fillUps: 20, pendingFillUps: null, services: null },
   fullPulledAt: 1_000,
 };
 

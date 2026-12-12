@@ -7,15 +7,7 @@
  */
 
 import { draftFromRecord, serviceDraftFromRecord } from './recordMapping';
-import type {
-  DeviceSnapshot,
-  FillUpRecord,
-  PendingFillUpRecord,
-  ServiceRecord,
-  SyncFields,
-  VehicleRecord,
-  Snapshot,
-} from './records';
+import type { FillUpRecord, PendingFillUpRecord, ServiceRecord, SyncFields, VehicleRecord, Snapshot } from './records';
 import type { Repositories } from './repository';
 import { isStorableId } from './recordId';
 import { atomically } from './atomically';
@@ -33,21 +25,13 @@ import { boundFillUpText, boundPendingText, boundServiceText, boundVehicleText }
  * tombstone — each of which read the whole table.
  */
 export async function exportSnapshot(repos: Repositories): Promise<Snapshot> {
-  const [vehicles, fillUps, pendingFillUps] = await Promise.all([
+  const [vehicles, fillUps, pendingFillUps, services] = await Promise.all([
     repos.vehicles.listAll(),
     repos.fillUps.listAll(),
     repos.pendingFillUps.listAll(),
+    repos.services.listAll(),
   ]);
-  return { vehicles, fillUps, pendingFillUps };
-}
-
-/**
- * Everything the device holds, for a backup file (#6): the snapshot sync sees,
- * and the service records it does not see yet (see `DeviceSnapshot`).
- */
-export async function exportBackup(repos: Repositories): Promise<DeviceSnapshot> {
-  const [snapshot, services] = await Promise.all([exportSnapshot(repos), repos.services.listAll()]);
-  return { ...snapshot, services };
+  return { vehicles, fillUps, pendingFillUps, services };
 }
 
 /** What storage holds for exactly these rows' ids, by id (#87). */
@@ -64,7 +48,7 @@ export interface ImportSummary {
   readonly vehiclesWritten: number;
   readonly fillUpsWritten: number;
   readonly pendingWritten: number;
-  /** Service records written (#6); always 0 from a sync, which carries none yet. */
+  /** Service records written (#6). */
   readonly servicesWritten: number;
   /** Rows the file contained but storage already had a newer version of. */
   readonly skippedOlder: number;
@@ -115,7 +99,7 @@ export type TieBreak = (incoming: SyncFields, existing: SyncFields) => boolean;
  */
 export async function importBackup(
   repos: Repositories,
-  snapshot: Snapshot | DeviceSnapshot,
+  snapshot: Snapshot,
   tieBreak?: TieBreak,
 ): Promise<ImportSummary> {
   // One transaction for the whole merge (#85), and every decision is made
@@ -126,11 +110,7 @@ export async function importBackup(
   return atomically(repos, (inside) => merge(inside, snapshot, tieBreak));
 }
 
-async function merge(
-  repos: Repositories,
-  snapshot: Snapshot | DeviceSnapshot,
-  tieBreak?: TieBreak,
-): Promise<ImportSummary> {
+async function merge(repos: Repositories, snapshot: Snapshot, tieBreak?: TieBreak): Promise<ImportSummary> {
   const rejected: string[] = [];
   let skippedOlder = 0;
 
@@ -209,10 +189,8 @@ async function merge(
     },
   );
 
-  // Services (#6) come only from a file for now: a sync's snapshot has none,
-  // and having none deletes nothing — the merge never does.
-  const services = 'services' in snapshot ? snapshot.services : [];
-  const servicesWritten = await mergeInto<ServiceRecord>(repos.services, services.map(boundServiceText), {
+  // Services (#6), from a file or a pull, through their own write gate.
+  const servicesWritten = await mergeInto<ServiceRecord>(repos.services, snapshot.services.map(boundServiceText), {
     storable: (incoming) => {
       if (isStorableId(incoming.vehicleId)) return true;
       rejected.push(`service ${incoming.id}: its vehicle id cannot be stored`);

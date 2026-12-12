@@ -40,7 +40,7 @@
  */
 
 import type { ImportSummary } from './backup';
-import type { FillUpRecord, Snapshot } from './records';
+import type { Snapshot } from './records';
 import { SCHEMA_VERSION } from './records';
 import { validateSnapshot } from './recordValidation';
 import type { Collection, PullCursor, PushSummary, RawSnapshot, RemoteStore } from './remote';
@@ -174,10 +174,9 @@ export function partitionBySchema<T extends { readonly schemaVersion: number }>(
  * has its own tested behaviour, and widening that behaviour to serve this case
  * would change what a restore does.
  */
-export function preserveLocalReceipts(
-  incoming: readonly FillUpRecord[],
-  local: readonly FillUpRecord[],
-): FillUpRecord[] {
+export function preserveLocalReceipts<
+  T extends { readonly id: string; readonly deletedAt: number | null; readonly receiptImageData: Uint8Array | null },
+>(incoming: readonly T[], local: readonly T[]): T[] {
   const localById = new Map(local.map((row) => [row.id, row]));
   return incoming.map((row) => {
     if (row.deletedAt !== null) return row;
@@ -329,6 +328,7 @@ export async function syncOnce(
     ['vehicles', remoteSnapshot.vehicles],
     ['fillUps', remoteSnapshot.fillUps],
     ['pendingFillUps', remoteSnapshot.pendingFillUps],
+    ['services', remoteSnapshot.services],
   ] as const) {
     for (const row of rows) {
       known[keyOf(name, row.id)] = row.updatedAt;
@@ -347,7 +347,9 @@ export async function syncOnce(
   const vehicles = partitionBySchema(remoteSnapshot.vehicles);
   const fillUps = partitionBySchema(remoteSnapshot.fillUps);
   const pending = partitionBySchema(remoteSnapshot.pendingFillUps);
-  const skippedNewerSchema = vehicles.tooNew.length + fillUps.tooNew.length + pending.tooNew.length;
+  const services = partitionBySchema(remoteSnapshot.services);
+  const skippedNewerSchema =
+    vehicles.tooNew.length + fillUps.tooNew.length + pending.tooNew.length + services.tooNew.length;
 
   const localBefore = await local.snapshot();
   // Ties: this device and the account hold different versions of a row with
@@ -357,7 +359,12 @@ export async function syncOnce(
   // sent and every other device takes it. Without this, each kept its own
   // version and neither ever sent it.
   const localWins = tiesWonLocally(
-    { vehicles: vehicles.readable, fillUps: fillUps.readable, pendingFillUps: pending.readable },
+    {
+      vehicles: vehicles.readable,
+      fillUps: fillUps.readable,
+      pendingFillUps: pending.readable,
+      services: services.readable,
+    },
     localBefore,
   );
   const pulled = await replica.merge(
@@ -365,6 +372,8 @@ export async function syncOnce(
       vehicles: vehicles.readable,
       fillUps: preserveLocalReceipts(fillUps.readable, localBefore.fillUps),
       pendingFillUps: pending.readable,
+      // A service's receipt is kept the same way as a fill-up's (#6).
+      services: preserveLocalReceipts(services.readable, localBefore.services),
     },
     (incoming, existing) => tieWinner(incoming, existing) === 'first',
   );
@@ -380,6 +389,10 @@ export async function syncOnce(
   await local.refresh(
     'pendingFillUps',
     pending.readable.map((row) => row.id),
+  );
+  await local.refresh(
+    'services',
+    services.readable.map((row) => row.id),
   );
   for (const [collection, ids] of Object.entries(localWins) as [Collection, string[]][]) {
     if (ids.length === 0) continue;
@@ -425,6 +438,10 @@ export async function syncOnce(
       newerThanKnown('pendingFillUps', localAfter.pendingFillUps, known).filter((row) =>
         inScope('pendingFillUps', row),
       ),
+      unsendable,
+    ),
+    services: sendableRows(
+      newerThanKnown('services', localAfter.services, known).filter((row) => inScope('services', row)),
       unsendable,
     ),
   };
@@ -491,7 +508,12 @@ function advance(previous: SyncCursor | null, read: PullCursor | undefined): Pul
     if (seen === null) return before ?? 0;
     return before === null ? seen : Math.max(before, seen);
   };
-  return { vehicles: next('vehicles'), fillUps: next('fillUps'), pendingFillUps: next('pendingFillUps') };
+  return {
+    vehicles: next('vehicles'),
+    fillUps: next('fillUps'),
+    pendingFillUps: next('pendingFillUps'),
+    services: next('services'),
+  };
 }
 
 /**
@@ -517,7 +539,7 @@ async function persist(
   }
 }
 
-const ALL_COLLECTIONS: readonly Collection[] = ['vehicles', 'fillUps', 'pendingFillUps'];
+const ALL_COLLECTIONS: readonly Collection[] = ['vehicles', 'fillUps', 'pendingFillUps', 'services'];
 
 /**
  * Which of two versions of a row, stamped with the same `updatedAt`, wins.
@@ -561,8 +583,8 @@ function canonical(row: object): string {
 
 /** Ids, per collection, where this device's version wins a tie with the account's. */
 function tiesWonLocally(remote: Snapshot, local: Snapshot): Record<Collection, string[]> {
-  const won: Record<Collection, string[]> = { vehicles: [], fillUps: [], pendingFillUps: [] };
-  for (const collection of ['vehicles', 'fillUps', 'pendingFillUps'] as const) {
+  const won: Record<Collection, string[]> = { vehicles: [], fillUps: [], pendingFillUps: [], services: [] };
+  for (const collection of ALL_COLLECTIONS) {
     const mine = new Map<string, { readonly updatedAt: number; readonly deletedAt: number | null }>(
       local[collection].map((row) => [row.id, row]),
     );

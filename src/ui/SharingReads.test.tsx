@@ -137,7 +137,7 @@ describe('the cars shared with you, as the screens see them (#89)', () => {
     // the sync leaves it out of the device's ledger, and says to leave it.
     await world
       .remoteFor(THEM.uid)
-      .push({ vehicles: [{ ...mine, name: 'Their Civic' }], fillUps: [], pendingFillUps: [] });
+      .push({ vehicles: [{ ...mine, name: 'Their Civic' }], fillUps: [], pendingFillUps: [], services: [] });
     await world
       .sharingFor(ME)
       .accept(await world.sharingFor(THEM).invite({ id: mine.id, name: 'Their Civic' }, ME.email));
