@@ -574,7 +574,7 @@ does the car's fill-ups. The rules give `services` the same member clauses as
 `fillUps`: a member reads the car's services by `vehicleId`, logs a new one
 under their own uid, and edits or deletes one without moving it to another car
 or changing who entered it. The member's incremental read of them needs its own
-index, below. (The Service tab that shows them is #6's next part.)
+index, below. The Service tab shows them ([interface](interface.md#the-service-tab-6)).
 
 Imported fill-ups go through the same validated draft as anything typed in. An
 import file is a new input source and an untrusted one — hand-edited, written by

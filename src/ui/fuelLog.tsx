@@ -46,6 +46,7 @@ import type { SharingSync } from '../data/shareSync';
 import type { Membership } from '../data/sharing';
 import { StaleEdit } from '../data/staleEdit';
 import type { FuelEntryDraft } from '../domain/fuelEntryDraft';
+import type { ServiceDraft } from '../domain/serviceDraft';
 import type { Submission } from '../data/fillUpLink';
 import { useAppData } from './useAppData';
 import { saveCsvExport, saveJsonBackup } from './exportBackup';
@@ -137,6 +138,18 @@ export function FuelLogProvider({
     const { reload: _reload, ...shown } = data;
     const receive = written((submission: Submission) => store.receiveSubmission(submission));
     const update = written((id: string, draft: FuelEntryDraft) => store.updateFillUp(id, draft));
+    // An edit refused as stale (#83) — its row or its car gone since the form
+    // opened — refreshes what is shown, which is out of date, and rethrows.
+    const refreshOnStale =
+      <A extends unknown[], R>(edit: (...args: A) => Promise<R>) =>
+      async (...args: A): Promise<R> => {
+        try {
+          return await edit(...args);
+        } catch (cause) {
+          if (cause instanceof StaleEdit) await reload();
+          throw cause;
+        }
+      };
     const importBackup = written((snapshot: Snapshot) => store.importBackup(snapshot));
     // The device's ledger is read as well as the lists in state, which are
     // filled asynchronously: a link opened as the app starts is checked
@@ -163,15 +176,11 @@ export function FuelLogProvider({
         }
       }),
       addFillUp: written((draft: FuelEntryDraft, vehicleId: string) => store.addFillUp(draft, vehicleId)),
-      updateFillUp: async (id: string, draft: FuelEntryDraft) => {
-        try {
-          return await update(id, draft);
-        } catch (cause) {
-          if (cause instanceof StaleEdit) await reload();
-          throw cause;
-        }
-      },
+      updateFillUp: refreshOnStale(update),
       removeFillUp: written((id: string) => store.removeFillUp(id)),
+      addService: written((draft: ServiceDraft, vehicleId: string) => store.addService(draft, vehicleId)),
+      updateService: refreshOnStale(written((id: string, draft: ServiceDraft) => store.updateService(id, draft))),
+      removeService: written((id: string) => store.removeService(id)),
       importBackup,
       receiveSubmission: async (submission: Submission): Promise<ReceiveResult> =>
         (await heldByMembership(submission.vehicleId)) ? 'not-yours' : receive(submission),
@@ -179,6 +188,11 @@ export function FuelLogProvider({
       rejectSubmission: written((id: string) => store.rejectPendingFillUp(id)),
       loadFillUp: async (id: string) => {
         const whole = await store.fillUp(id);
+        if (whole === undefined) await reload();
+        return whole;
+      },
+      loadService: async (id: string) => {
+        const whole = await store.service(id);
         if (whole === undefined) await reload();
         return whole;
       },

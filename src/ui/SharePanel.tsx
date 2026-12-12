@@ -76,7 +76,7 @@ export function SharePanel({ vehicle }: { readonly vehicle: VehicleRecord }): Re
     <div className="space-above-sm">
       <p className="stack-sm">
         Someone you share {vehicle.name} with sees its whole history — including receipt photos, notes and stations —
-        and can add, correct and delete its fill-ups. They see nothing else of yours.
+        and can add, correct and delete its fill-ups and services. They see nothing else of yours.
       </p>
       {/* `noValidate`: the address is checked by `normalizeEmail`, so the
           message is the same plain sentence in every browser. */}

@@ -18,7 +18,7 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { FillUpSummary, PendingFillUpRecord, VehicleRecord } from '../data/records';
+import type { FillUpSummary, PendingFillUpRecord, ServiceSummary, VehicleRecord } from '../data/records';
 import type { FuelTrackerStore } from '../data/store';
 
 export interface AppData {
@@ -29,6 +29,12 @@ export interface AppData {
    * whole with `store.fillUp(id)`.
    */
   readonly fillUps: readonly FillUpSummary[];
+  /**
+   * The selected vehicle's services (#6), newest first, without photo bytes —
+   * read and applied with its fill-ups, so the list never shows one car's
+   * services under another car's name.
+   */
+  readonly services: readonly ServiceSummary[];
   /**
    * Live fill-ups across **every** vehicle, not just the selected one.
    *
@@ -56,6 +62,7 @@ type Shown = Omit<AppData, 'selectVehicle' | 'reload'>;
 const NOTHING_YET: Shown = {
   vehicles: [],
   fillUps: [],
+  services: [],
   fillUpCount: 0,
   pending: [],
   loading: true,
@@ -97,11 +104,17 @@ export function useAppData(store: FuelTrackerStore): AppData {
           choice !== null && vehicles.some((vehicle) => vehicle.id === choice) ? choice : (vehicles[0]?.id ?? null);
         // Fill-ups follow the selected car rather than being loaded wholesale,
         // since every statistic is computed per car (#53).
-        const fillUps = selectedVehicleId === null ? [] : await store.fillUps(selectedVehicleId).catch(() => []);
+        const [fillUps, services] =
+          selectedVehicleId === null
+            ? [[], []]
+            : await Promise.all([
+                store.fillUps(selectedVehicleId).catch(() => []),
+                store.services(selectedVehicleId).catch(() => []),
+              ]);
         if (ticket < applied.current) return;
         applied.current = ticket;
         if (wanted.current === choice) wanted.current = selectedVehicleId;
-        setShown({ vehicles, fillUps, fillUpCount, pending, selectedVehicleId, loading: false, error: null });
+        setShown({ vehicles, fillUps, services, fillUpCount, pending, selectedVehicleId, loading: false, error: null });
       } catch (cause) {
         if (ticket < applied.current) return;
         applied.current = ticket;

@@ -170,13 +170,14 @@ restarts the countdown rather than ending the session or holding it open.
 ## Sharing a car (#66)
 
 Two people who drive one car — a couple, say — can both log its fill-ups and
-both see everything: every fill-up, the economy, the costs and the charts.
+services and both see everything: every fill-up and service, the economy, the
+costs and the charts.
 
 **How it works for the people using it.** The owner opens Vehicles → Share on
 a car and enters the other person's Google address. The next time that person
 opens FuelTracker, a banner asks whether to accept; nothing is shared until
 they do. From then on the car appears for both, says who logged each fill-up,
-and either can add, correct and delete its fill-ups. The owner can remove
+and either can add, correct and delete its fill-ups and services. The owner can remove
 someone, the other person can leave, and either way the car disappears from
 their devices. The other person must be on the [allowlist](#who-can-sign-in)
 like anyone else.
@@ -187,7 +188,7 @@ owner's: not their other cars, not their other fill-ups, not submissions.
 
 **Where the data lives: in the owner's account.** The car stays where it was,
 and `firestore.rules` lets the people listed under that car's `members` read
-it and read and write **its** fill-ups. No data moves when a car is shared,
+it and read and write **its** fill-ups and services. No data moves when a car is shared,
 so an existing car and its whole history can be shared as it is.
 
 - **Joining needs an invitation to your own verified Google address.** The

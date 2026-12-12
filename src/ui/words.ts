@@ -15,6 +15,7 @@
 
 import type { DashboardTimeRange } from '../domain/dashboardTimeRange';
 import type { FuelGrade } from '../domain/fuelGrade';
+import type { ServiceKind } from '../domain/serviceDraft';
 import type { DistanceUnit, EconomyUnit, VolumeUnit } from '../domain/units';
 
 interface UnitWords {
@@ -57,6 +58,25 @@ const GRADE_LABELS: Record<FuelGrade, string> = {
  */
 export function gradeLabel(grade: FuelGrade): string {
   return GRADE_LABELS[grade];
+}
+
+const SERVICE_KIND_LABELS: Record<ServiceKind, string> = {
+  oil: 'Oil change',
+  tyres: 'Tires',
+  brakes: 'Brakes',
+  battery: 'Battery',
+  inspection: 'Inspection',
+  registration: 'Registration',
+  repair: 'Repair',
+  other: 'Other',
+};
+
+/**
+ * A service kind as shown (#6). The stored identifier is `tyres`, from the
+ * issue; what a reader sees is this, in the app's US English.
+ */
+export function serviceKindLabel(kind: ServiceKind): string {
+  return SERVICE_KIND_LABELS[kind];
 }
 
 const RANGE_LABELS: Record<DashboardTimeRange, string> = {

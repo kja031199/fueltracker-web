@@ -1,0 +1,69 @@
+{
+  "title": "#6 Service records: the Service tab and its writes",
+  "tests": [
+    "src/ui/ServiceFlow.test.tsx",
+    "src/ui/FuelLog.test.tsx"
+  ],
+  "mutations": [
+    {
+      "name": "fuel log: a new service is written but not refreshed or synced",
+      "file": "src/ui/fuelLog.tsx",
+      "from": "      addService: written((draft: ServiceDraft, vehicleId: string) => store.addService(draft, vehicleId)),",
+      "to": "      addService: (draft: ServiceDraft, vehicleId: string) => store.addService(draft, vehicleId),"
+    },
+    {
+      "name": "fuel log: a deleted service is tombstoned but not synced",
+      "file": "src/ui/fuelLog.tsx",
+      "from": "      removeService: written((id: string) => store.removeService(id)),",
+      "to": "      removeService: async (id: string) => {\n        await store.removeService(id);\n        await reload();\n      },"
+    },
+    {
+      "name": "fuel log: a stale service edit leaves the list out of date",
+      "file": "src/ui/fuelLog.tsx",
+      "from": "refreshOnStale(written((id: string, draft: ServiceDraft) => store.updateService(id, draft)))",
+      "to": "written((id: string, draft: ServiceDraft) => store.updateService(id, draft))"
+    },
+    {
+      "name": "fuel log: an edit loaded from a list row has no receipt bytes",
+      "file": "src/ui/fuelLog.tsx",
+      "from": "        const whole = await store.service(id);",
+      "to": "        const row = await store.service(id);\n        const whole = row === undefined ? undefined : { ...row, receiptImageData: null };"
+    },
+    {
+      "name": "data: another car's services shown under the selected car",
+      "file": "src/ui/useAppData.ts",
+      "from": "                store.services(selectedVehicleId).catch(() => []),",
+      "to": "                store.services(vehicles.at(-1)?.id ?? selectedVehicleId).catch(() => []),"
+    },
+    {
+      "name": "form: odometer text that is not a number saved as no reading",
+      "file": "src/ui/useServiceForm.ts",
+      "from": "    if (typed === null) return null;\n",
+      "to": "    if (typed === null) return makeServiceDraft({ date: form.date, kind: form.kind, cost: parseTypedNumber(form.costText), title: form.title, shop: form.shop, notes: form.notes, receiptImageData: form.receiptImageData });\n"
+    },
+    {
+      "name": "form: an edit saved as a new service",
+      "file": "src/ui/useServiceForm.ts",
+      "from": "      else await updateService(editing.id, draft);",
+      "to": "      else await addService(draft, vehicleId);"
+    },
+    {
+      "name": "form: the odometer stored in the reader's unit, not miles",
+      "file": "src/ui/useServiceForm.ts",
+      "from": "    odometer = distance[units.distance].toMiles(typed);",
+      "to": "    odometer = typed;"
+    },
+    {
+      "name": "form: an edit starts without its receipt",
+      "file": "src/ui/useServiceForm.ts",
+      "from": "    receiptImageData: record.receiptImageData,\n  };",
+      "to": "    receiptImageData: null,\n  };"
+    },
+    {
+      "name": "screen: deleting without asking",
+      "file": "src/ui/ServiceScreen.tsx",
+      "from": "                      onAsk={() => setConfirmingId(record.id)}",
+      "to": "                      onAsk={() => void remove(record.id)}"
+    }
+  ]
+}
