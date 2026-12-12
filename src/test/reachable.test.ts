@@ -29,6 +29,8 @@ const ENTRY = 'src/main.tsx';
 const KEPT: ReadonlyMap<string, string> = new Map([
   // Ambient declarations: the compiler reads them, nothing imports them.
   ['src/vite-env.d.ts', 'type declarations for Vite'],
+  // Part 1 of #180; the import preview in Settings → Backup is part 2.
+  ['src/data/foreignCsv.ts', 'the reading of other apps’ CSVs, waiting on its screen (#180)'],
 ]);
 
 /** The file a relative specifier names, the way the bundler resolves it. */

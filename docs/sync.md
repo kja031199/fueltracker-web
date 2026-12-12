@@ -595,6 +595,15 @@ reported rather than written, and one bad row does not cost you the other nine
 hundred. Imported service records go through theirs, `makeServiceDraft`, the
 same way.
 
+Another app's CSV (#180) is read by `src/data/foreignCsv.ts`, which is not on
+a screen yet: a Fuelly export is recognised by its documented columns, any
+other file by a column mapping the user picks. Units are converted to canonical
+with the form's own functions, a slash date that reads both month- and
+day-first is asked about rather than guessed, a row with any unreadable field
+is refused whole with its line and reason, and a row matching one the car
+already has (same day, odometer within a mile, volume within 0.5%) is skipped
+and counted, so importing a file twice adds nothing.
+
 Sync is deferred, not designed away. Every stored row carries four fields from
 its very first write, even though three of them are not read yet, because they
 cost nothing now and cannot be retrofitted later without migrating real data:
