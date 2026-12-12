@@ -40,6 +40,7 @@ import { useCallback, useEffect, useState } from 'react';
 export const TAB_TABLE = [
   { id: 'dashboard', label: 'Dashboard' },
   { id: 'fillups', label: 'Fill-ups' },
+  { id: 'service', label: 'Service' },
   { id: 'vehicles', label: 'Vehicles' },
   { id: 'settings', label: 'Settings' },
 ] as const;

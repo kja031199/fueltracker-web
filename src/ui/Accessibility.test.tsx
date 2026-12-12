@@ -5,6 +5,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { FuelTrackerStore } from '../data/store';
 import { makeFuelEntryDraft } from '../domain/fuelEntryDraft';
+import { makeServiceDraft } from '../domain/serviceDraft';
 import { App } from './App';
 import { LinkOut } from './LinkOut';
 import { MetricLineChart } from './charts/MetricLineChart';
@@ -31,7 +32,7 @@ import { sourcesUnder } from '../test/imports';
  * on one day share a label.
  */
 
-async function setUp(tab: 'fillups' | 'vehicles' | 'dashboard' = 'fillups'): Promise<FuelTrackerStore> {
+async function setUp(tab: 'fillups' | 'service' | 'vehicles' | 'dashboard' = 'fillups'): Promise<FuelTrackerStore> {
   saveHasOnboarded('local');
   const store = makeStore();
   const civic = await store.addVehicle({ name: 'Civic' });
@@ -47,10 +48,18 @@ async function setUp(tab: 'fillups' | 'vehicles' | 'dashboard' = 'fillups'): Pro
     if (draft === null) throw new Error('fixture draft failed validation');
     await store.addFillUp(draft, civic.id);
   }
+  // Two services of one kind, one with no odometer reading (#6).
+  for (const [i, odometer] of [12_000, null].entries()) {
+    const service = makeServiceDraft({ date: new Date(2026, 1, 2 + i, 9, 0), kind: 'oil', odometer, cost: 60 });
+    if (service === null) throw new Error('fixture service failed validation');
+    await store.addService(service, civic.id);
+  }
   render(<App store={store} initialTab={tab} />);
   await screen.findByRole('navigation', { name: /sections/i });
   return store;
 }
+
+const TAB_NAMES = ['Dashboard', 'Fill-ups', 'Service', 'Vehicles', 'Settings'];
 
 const go = async (user: ReturnType<typeof userEvent.setup>, label: string): Promise<void> => {
   await user.click(screen.getByRole('button', { name: label }));
@@ -82,6 +91,16 @@ describe('a repeated button says which row it is for', () => {
     for (const button of [...edits, ...deletes]) expect(nameOf(button).startsWith(button.textContent ?? '')).toBe(true);
   });
 
+  test('each service’s Edit and Delete name the service (#6)', async () => {
+    await setUp('service');
+    const edits = await screen.findAllByRole('button', { name: /^edit the oil change of /i });
+    const deletes = screen.getAllByRole('button', { name: /^delete the oil change of /i });
+    expect(edits).toHaveLength(2);
+    expect(deletes).toHaveLength(2);
+    expect(new Set(edits.map(nameOf)).size).toBe(2);
+    for (const button of [...edits, ...deletes]) expect(nameOf(button).startsWith(button.textContent ?? '')).toBe(true);
+  });
+
   test('each car’s buttons name the car', async () => {
     await setUp('vehicles');
     for (const name of ['Civic', 'Golf']) {
@@ -91,15 +110,19 @@ describe('a repeated button says which row it is for', () => {
     expect(screen.getByRole('button', { name: 'Select Golf' })).toBeInTheDocument();
   });
 
-  test('no two buttons on the fill-ups or vehicles screen share a name', async () => {
+  test('no two buttons on the fill-ups, service or vehicles screen share a name', async () => {
     const user = userEvent.setup();
     await setUp();
     await screen.findAllByRole('button', { name: /^edit the fill-up of /i });
-    const fillUps = buttonNames().filter((name) => !['Dashboard', 'Fill-ups', 'Vehicles', 'Settings'].includes(name));
+    const fillUps = buttonNames().filter((name) => !TAB_NAMES.includes(name));
     expect(new Set(fillUps).size).toBe(fillUps.length);
     await go(user, 'Vehicles');
-    const vehicles = buttonNames().filter((name) => !['Dashboard', 'Fill-ups', 'Vehicles', 'Settings'].includes(name));
+    const vehicles = buttonNames().filter((name) => !TAB_NAMES.includes(name));
     expect(new Set(vehicles).size).toBe(vehicles.length);
+    await go(user, 'Service');
+    await screen.findAllByRole('button', { name: /^edit the oil change of /i });
+    const services = buttonNames().filter((name) => !TAB_NAMES.includes(name));
+    expect(new Set(services).size).toBe(services.length);
   });
 });
 
@@ -129,6 +152,16 @@ describe('focus follows the screen', () => {
     await user.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(document.activeElement).toBe(screen.getByRole('heading', { name: /of \d+ fill-ups$/ }));
   });
+
+  test('the service form does the same (#6)', async () => {
+    const user = userEvent.setup();
+    await setUp('service');
+    await user.click(await screen.findByRole('button', { name: /log a service/i }));
+    expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'New service' }));
+
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(document.activeElement).toBe(screen.getByRole('heading', { name: '2 services' }));
+  });
 });
 
 /** An id, label target or ARIA reference written as a fixed string: "x", {'x'}, {"x"} or a template with nothing in it. */
@@ -154,9 +187,11 @@ describe('ids are unique however often a component renders', () => {
   test('every tab open at once — kept alive since #93 — and still no id twice', async () => {
     const user = userEvent.setup();
     await setUp('dashboard');
-    for (const tab of ['Fill-ups', 'Vehicles', 'Settings']) await go(user, tab);
+    for (const tab of ['Fill-ups', 'Service', 'Vehicles', 'Settings']) await go(user, tab);
     await user.click(screen.getByRole('button', { name: 'Fill-ups' }));
     await user.click(await screen.findByRole('button', { name: /log a fill-up/i }));
+    await user.click(screen.getByRole('button', { name: 'Service' }));
+    await user.click(await screen.findByRole('button', { name: /log a service/i }));
     const ids = [...document.querySelectorAll('[id]')].map((element) => element.id);
     const repeated = ids.filter((id, index) => ids.indexOf(id) !== index);
     expect(repeated).toEqual([]);

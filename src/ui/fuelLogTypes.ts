@@ -4,11 +4,12 @@
  * the provider in `fuelLog.tsx` is the provider and nothing else.
  */
 
-import type { Snapshot, FillUpRecord, VehicleRecord } from '../data/records';
+import type { Snapshot, FillUpRecord, ServiceRecord, VehicleRecord } from '../data/records';
 import type { ImportSummary } from '../data/backup';
 import type { NewVehicle } from '../data/store';
 import type { Invite, Member, Membership } from '../data/sharing';
 import type { FuelEntryDraft } from '../domain/fuelEntryDraft';
+import type { ServiceDraft } from '../domain/serviceDraft';
 import type { Submission } from '../data/fillUpLink';
 import type { BackupPromptReason } from '../domain/exportReminder';
 import type { AppData } from './useAppData';
@@ -73,6 +74,14 @@ export interface FuelLog extends Omit<AppData, 'reload'> {
    */
   updateFillUp(id: string, draft: FuelEntryDraft): Promise<FillUpRecord>;
   removeFillUp(id: string): Promise<void>;
+  /** Logs a service (#6) on `vehicleId`, built only from a gated draft. */
+  addService(draft: ServiceDraft, vehicleId: string): Promise<ServiceRecord>;
+  /**
+   * Edits a service on the car it is already on. Rejects with `StaleEdit`
+   * when it, or its car, has gone since the form opened — and refreshes.
+   */
+  updateService(id: string, draft: ServiceDraft): Promise<ServiceRecord>;
+  removeService(id: string): Promise<void>;
   importBackup(snapshot: Snapshot): Promise<ImportSummary>;
   /**
    * Queues a fill-up that arrived by link (#3) for review. Refused as
@@ -93,6 +102,8 @@ export interface FuelLog extends Omit<AppData, 'reload'> {
    * refreshed, but nothing is synced, because nothing here changed.
    */
   loadFillUp(id: string): Promise<FillUpRecord | undefined>;
+  /** One service whole, receipt included, for editing; as `loadFillUp`. */
+  loadService(id: string): Promise<ServiceRecord | undefined>;
   /**
    * Downloads a JSON backup, says what it held, and **records it for the
    * reminder** — whichever screen asked (#93). The no-access screen used to

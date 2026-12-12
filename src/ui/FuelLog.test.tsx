@@ -21,6 +21,14 @@ import { manualTimers, type ManualTimers } from '../test/manualTimers';
 import type { SharingSync } from '../data/shareSync';
 import { LEDGER_UNREADABLE } from './syncMessages';
 import { InMemorySyncState } from '../data/syncState';
+import { makeServiceDraft, type ServiceDraft } from '../domain/serviceDraft';
+
+/** A valid service draft (#6); `odometer` and `cost` vary per test. */
+function service(cost = 80, odometer: number | null = 12000): ServiceDraft {
+  const made = makeServiceDraft({ date: new Date(2025, 2, 1), kind: 'oil', odometer, cost });
+  if (made === null) throw new Error('the service fixture should pass the gate');
+  return made;
+}
 
 /**
  * The one place a write happens (#56).
@@ -74,7 +82,10 @@ async function remoteRow(remote: InMemoryRemoteStore, id: string): Promise<Recor
   const before = remote.pullLog.length;
   const snapshot = await remote.pull();
   remote.pullLog.length = before;
-  const rows = [...snapshot.vehicles, ...snapshot.fillUps, ...snapshot.pendingFillUps] as Record<string, unknown>[];
+  const rows = [...snapshot.vehicles, ...snapshot.fillUps, ...snapshot.pendingFillUps, ...snapshot.services] as Record<
+    string,
+    unknown
+  >[];
   return rows.find((row) => row['id'] === id);
 }
 
@@ -140,6 +151,86 @@ describe('every write reaches the account without anyone remembering to ask', ()
     expect(log().fillUpCount).toBe(0);
     await synced();
     await waitFor(async () => expect(await tombstoned(remote, entry.id)).toBe(true));
+  });
+
+  // Service records (#6), the same rule as fill-ups.
+  test('addService', async () => {
+    const { store, remote, log, synced } = await mount();
+    const vehicle = await store.addVehicle({ name: 'Civic' });
+    let id = '';
+    await act(async () => {
+      id = (await log().addService(service(), vehicle.id)).id;
+    });
+    expect(log().services.map((row) => row.id)).toEqual([id]); // refreshed
+    await synced();
+    await waitFor(async () => expect(await remoteRow(remote, id)).toBeDefined());
+  });
+
+  test('updateService', async () => {
+    const { store, remote, log, synced } = await mount();
+    const vehicle = await store.addVehicle({ name: 'Civic' });
+    const entry = await store.addService(service(80), vehicle.id);
+    await act(async () => {
+      await log().updateService(entry.id, service(95));
+    });
+    expect(log().services[0]?.cost).toBe(95);
+    await synced();
+    await waitFor(async () => expect((await remoteRow(remote, entry.id))?.['cost']).toBe(95));
+  });
+
+  test('updateService on a service deleted meanwhile refuses, and refreshes the list', async () => {
+    const store = makeStore();
+    const vehicle = await store.addVehicle({ name: 'Civic' });
+    const entry = await store.addService(service(), vehicle.id);
+    const { log } = await mount(store);
+    expect(log().services).toHaveLength(1);
+    await store.removeService(entry.id);
+    await act(async () => {
+      await expect(log().updateService(entry.id, service(95))).rejects.toThrow();
+    });
+    expect(log().services).toHaveLength(0);
+  });
+
+  test('removeService', async () => {
+    const { store, remote, log, synced } = await mount();
+    const vehicle = await store.addVehicle({ name: 'Civic' });
+    const entry = await store.addService(service(), vehicle.id);
+    await act(async () => {
+      await log().removeService(entry.id);
+    });
+    expect(log().services).toHaveLength(0);
+    await synced();
+    await waitFor(async () => expect(await tombstoned(remote, entry.id)).toBe(true));
+  });
+
+  test("the services shown are the selected car's, never another's", async () => {
+    const store = makeStore();
+    const civic = await store.addVehicle({ name: 'Civic' });
+    const golf = await store.addVehicle({ name: 'Golf' });
+    const civicService = await store.addService(service(80), civic.id);
+    const golfService = await store.addService(service(120), golf.id);
+    const { log } = await mount(store);
+    expect(log().selectedVehicleId).toBe(civic.id);
+    expect(log().services.map((row) => row.id)).toEqual([civicService.id]);
+    act(() => log().selectVehicle(golf.id));
+    await waitFor(() => expect(log().selectedVehicleId).toBe(golf.id));
+    expect(log().services.map((row) => row.id)).toEqual([golfService.id]);
+  });
+
+  test('a loaded service is whole, receipt included; the list holds none of its bytes', async () => {
+    const store = makeStore();
+    const vehicle = await store.addVehicle({ name: 'Civic' });
+    const photo = new Uint8Array([1, 2, 3]);
+    const made = makeServiceDraft({ date: new Date(2025, 2, 1), kind: 'oil', cost: 80, receiptImageData: photo });
+    const entry = await store.addService(made!, vehicle.id);
+    const { log } = await mount(store);
+    expect(log().services[0]).not.toHaveProperty('receiptImageData');
+    expect(log().services[0]?.hasReceipt).toBe(true);
+    let whole: Awaited<ReturnType<FuelLog['loadService']>>;
+    await act(async () => {
+      whole = await log().loadService(entry.id);
+    });
+    expect(whole!.receiptImageData).toEqual(photo);
   });
 
   test('importBackup', async () => {

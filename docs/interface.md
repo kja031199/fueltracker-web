@@ -7,8 +7,8 @@ hand, and an app that installs and keeps working with no network.
 
 ## Tabs live in the address
 
-Each tab has an address — `#/dashboard`, `#/fillups`, `#/vehicles`,
-`#/settings` (#56). Reloading keeps you where you were, the phone's Back
+Each tab has an address — `#/dashboard`, `#/fillups`, `#/service`,
+`#/vehicles`, `#/settings` (#56). Reloading keeps you where you were, the phone's Back
 button steps back through the tabs you visited instead of leaving the app, and
 a link can open Settings directly. A hash, not a path, so it never reaches the
 server and needs no hosting rewrite.
@@ -132,6 +132,20 @@ sync, in case it simply had not arrived yet), a car that is shared with you
 rather than yours, and a link you have already received — opening it twice,
 or after approving it, never adds it twice.
 
+## The Service tab (#6)
+
+The selected car's maintenance and repairs, newest first: an oil change, tires,
+brakes, a battery, an inspection, a registration renewal, a repair or anything
+else, with its date, cost, shop, notes and an optional receipt photo. It works
+like the Fill-ups tab. Add, edit and delete go through the same kind of gate
+(`makeServiceDraft`), so the save button is enabled only when the entry would
+be accepted. The odometer is optional, because a renewal has none. It is typed
+in your distance unit and stored in miles. A repair or "other" needs a short
+description. The receipt photo goes through the same bounded intake as a
+fill-up's and is kept, not read. On a shared car, each service says who
+entered it. Due reminders and service costs on the dashboard are #6's last
+part.
+
 ## Moving around without seeing the screen (#95)
 
 Each repeated button says what it is for — "Edit the fill-up of 05/01/2026 at
@@ -139,7 +153,7 @@ Each repeated button says what it is for — "Edit the fill-up of 05/01/2026 at
 a list hears a list of choices, not "Edit, Delete, Edit, Delete". After a tab
 is chosen or a link is left, focus moves to the page title, which names where
 it landed, and the browser tab's title follows; opening and closing the
-fill-up form moves focus to its heading and back to the list. Every id comes
+fill-up or service form moves focus to its heading and back to the list. Every id comes
 from `useId`, so a component shown twice never repeats one.
 
 ## Contrast is enforced, not asserted

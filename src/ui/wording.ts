@@ -16,6 +16,8 @@
 
 import type { UnitPreferences } from '../domain/units';
 import { countOf, distance, formatDate, US_STYLE, volume } from '../domain/format';
+import type { ServiceKind } from '../domain/serviceDraft';
+import { serviceKindLabel } from './words';
 
 /**
  * "3 minutes ago", falling back to a date once it stops being recent — the
@@ -112,4 +114,31 @@ export function fillUpName(
   locale = US_STYLE.locale,
 ): string {
   return `the fill-up of ${formatDate(entry.date, locale)} at ${distance(entry.odometer, units.distance, true, locale)}`;
+}
+
+/**
+ * Which service a row's buttons are for (#6, #95's rule): "the oil change of
+ * 03/01/2025 at 12,000 mi". A service may have no odometer reading — a
+ * registration renewal — and is then named by its kind and date alone.
+ */
+export function serviceName(
+  entry: { readonly date: number; readonly kind: ServiceKind; readonly odometer: number | null },
+  units: UnitPreferences,
+  locale = US_STYLE.locale,
+): string {
+  const at = entry.odometer === null ? '' : ` at ${distance(entry.odometer, units.distance, true, locale)}`;
+  return `the ${serviceKindLabel(entry.kind).toLowerCase()} of ${formatDate(entry.date, locale)}${at}`;
+}
+
+/** A service's grey facts line: its reading, where it was done, and whether a receipt is kept. */
+export function serviceFacts(
+  entry: { readonly odometer: number | null; readonly shop: string; readonly hasReceipt: boolean },
+  units: UnitPreferences,
+  locale = US_STYLE.locale,
+): string[] {
+  const facts: string[] = [];
+  if (entry.odometer !== null) facts.push(distance(entry.odometer, units.distance, true, locale));
+  if (entry.shop !== '') facts.push(entry.shop);
+  if (entry.hasReceipt) facts.push('receipt kept');
+  return facts;
 }

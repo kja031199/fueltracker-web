@@ -34,6 +34,7 @@ import { VehiclesScreen } from './VehiclesScreen';
 import { SettingsScreen } from './SettingsScreen';
 import { DashboardScreen } from './DashboardScreen';
 import { FillUpsScreen } from './FillUpsScreen';
+import { ServiceScreen } from './ServiceScreen';
 import { SubmitScreen } from './SubmitScreen';
 import { IncomingScreen } from './IncomingScreen';
 
@@ -51,6 +52,7 @@ interface AppShellProps {
 const SCREENS: Record<Tab, () => ReactElement> = {
   dashboard: () => <DashboardScreen />,
   fillups: () => <FillUpsScreen />,
+  service: () => <ServiceScreen />,
   vehicles: () => <VehiclesScreen />,
   settings: () => <SettingsScreen />,
 };

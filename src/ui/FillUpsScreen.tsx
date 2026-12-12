@@ -34,7 +34,7 @@ export function FillUpsScreen(): ReactElement {
   const { locale } = useDisplay().style;
   // The selected vehicle's history, and the writes, from the fuel log (#56).
   const { selectedVehicleId: vehicleId, fillUps, loadFillUp, removeFillUp } = useFuelLog();
-  const enteredByName = useEnteredByNames(vehicleId);
+  const enteredByName = useEnteredByNames(vehicleId, fillUps);
   const [filter, setFilter] = useState<FillUpFilter>(EMPTY_FILTER);
   // The **whole** row, photo included — never a list row (#53). The form saves
   // whatever it was given, so starting it from a summary would save the

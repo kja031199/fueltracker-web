@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, test } from 'vitest';
 import { makeStore, saveHasOnboarded } from '../test/fixtures';
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { App } from './App';
 import { parseTab } from './useTabRoute';
@@ -110,10 +110,23 @@ describe('an address that names no tab', () => {
   });
 });
 
+describe('the tab bar', () => {
+  test('lists Service between Fill-ups and Vehicles (#6)', async () => {
+    render(<App store={makeStore()} initialTab="dashboard" />);
+    const bar = await screen.findByRole('navigation', { name: /sections/i });
+    expect(
+      within(bar)
+        .getAllByRole('button')
+        .map((button) => button.textContent),
+    ).toEqual(['Dashboard', 'Fill-ups', 'Service', 'Vehicles', 'Settings']);
+  });
+});
+
 describe('parseTab', () => {
-  test('reads exactly the four routes', () => {
+  test('reads exactly the five routes', () => {
     expect(parseTab('#/dashboard')).toBe('dashboard');
     expect(parseTab('#/fillups')).toBe('fillups');
+    expect(parseTab('#/service')).toBe('service');
     expect(parseTab('#/vehicles')).toBe('vehicles');
     expect(parseTab('#/settings')).toBe('settings');
   });
