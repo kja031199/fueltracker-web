@@ -1,0 +1,157 @@
+{
+  "title": "#6 Service intervals on a vehicle: the gate, decoder, store and rules",
+  "mutations": [
+    {
+      "name": "rules: intervals not checked",
+      "file": "firestore.rules",
+      "from": "          && (!('serviceIntervals' in request.resource.data)\n              || serviceIntervals(request.resource.data.serviceIntervals));\n",
+      "to": "          ;\n",
+      "tests": [
+        "--project",
+        "rules",
+        "src/data/firebase/serviceIntervals.emulator.test.ts"
+      ]
+    },
+    {
+      "name": "rules: intervals not optional",
+      "file": "firestore.rules",
+      "from": "    function optionalVehicleKeys() { return ['serviceIntervals']; }",
+      "to": "    function optionalVehicleKeys() { return []; }",
+      "tests": [
+        "--project",
+        "rules",
+        "src/data/firebase/serviceIntervals.emulator.test.ts"
+      ]
+    },
+    {
+      "name": "rules: any kind of key",
+      "file": "firestore.rules",
+      "from": "        && m.keys().removeAll(serviceKinds()) == []\n",
+      "to": "",
+      "tests": [
+        "--project",
+        "rules",
+        "src/data/firebase/serviceIntervals.emulator.test.ts"
+      ]
+    },
+    {
+      "name": "rules: the last kind unchecked",
+      "file": "firestore.rules",
+      "from": "        && interval(m.get('repair', null))\n        && interval(m.get('other', null));",
+      "to": "        && interval(m.get('repair', null));",
+      "tests": [
+        "--project",
+        "rules",
+        "src/data/firebase/serviceIntervals.emulator.test.ts"
+      ]
+    },
+    {
+      "name": "rules: any keys in an interval",
+      "file": "firestore.rules",
+      "from": "            && i.keys().toSet() == ['miles', 'months'].toSet()\n",
+      "to": "",
+      "tests": [
+        "--project",
+        "rules",
+        "src/data/firebase/serviceIntervals.emulator.test.ts"
+      ]
+    },
+    {
+      "name": "rules: any distance",
+      "file": "firestore.rules",
+      "from": "            && optionalNumber(i.miles)\n",
+      "to": "",
+      "tests": [
+        "--project",
+        "rules",
+        "src/data/firebase/serviceIntervals.emulator.test.ts"
+      ]
+    },
+    {
+      "name": "rules: any months",
+      "file": "firestore.rules",
+      "from": "            && optionalNumber(i.months));",
+      "to": "            );",
+      "tests": [
+        "--project",
+        "rules",
+        "src/data/firebase/serviceIntervals.emulator.test.ts"
+      ]
+    },
+    {
+      "name": "rules: an interval need not be a map",
+      "file": "firestore.rules",
+      "from": "        || (i is map\n            && i.keys()",
+      "to": "        || (true\n            && i.keys()",
+      "tests": [
+        "--project",
+        "rules",
+        "src/data/firebase/serviceIntervals.emulator.test.ts"
+      ],
+      "survives": "Equivalent: `i.keys()` on anything but a map is an evaluation error, which refuses. `is map` says so explicitly; the keys check is the second lock on it."
+    },
+    {
+      "name": "decoder: intervals read raw",
+      "file": "src/data/recordValidation.ts",
+      "from": "  const intervals = serviceIntervals(value.serviceIntervals);",
+      "to": "  const intervals = value.serviceIntervals as ServiceIntervals | undefined;",
+      "tests": [
+        "src/data/serviceIntervals.test.ts"
+      ]
+    },
+    {
+      "name": "decoder: intervals dropped",
+      "file": "src/data/recordValidation.ts",
+      "from": "    ...(intervals === undefined ? {} : { serviceIntervals: intervals }),\n",
+      "to": "",
+      "tests": [
+        "src/data/serviceIntervals.test.ts"
+      ]
+    },
+    {
+      "name": "decoder: a measure as text read as none",
+      "file": "src/data/recordValidation.ts",
+      "from": "    field === undefined || field === null ? null : isFiniteNumber(field) ? field : Number.NaN;",
+      "to": "    field === undefined || field === null ? null : isFiniteNumber(field) ? field : null;",
+      "tests": [
+        "src/data/serviceIntervals.test.ts"
+      ]
+    },
+    {
+      "name": "store: intervals not gated",
+      "file": "src/data/store.ts",
+      "from": "        serviceIntervals: makeServiceIntervals(intervals),",
+      "to": "        serviceIntervals: intervals,",
+      "tests": [
+        "src/data/serviceIntervals.test.ts"
+      ]
+    },
+    {
+      "name": "store: the car not stamped",
+      "file": "src/data/store.ts",
+      "from": "        ...existing,\n        updatedAt: this.clock.now(),\n        serviceIntervals",
+      "to": "        ...existing,\n        serviceIntervals",
+      "tests": [
+        "src/data/serviceIntervals.test.ts"
+      ]
+    },
+    {
+      "name": "store: a gone car written",
+      "file": "src/data/store.ts",
+      "from": "      if (existing === undefined) throw new StaleEdit('intervals-car-gone');",
+      "to": "      if (existing === undefined) return {} as VehicleRecord;",
+      "tests": [
+        "src/data/serviceIntervals.test.ts"
+      ]
+    },
+    {
+      "name": "gate: a bad interval kept",
+      "file": "src/domain/serviceDue.ts",
+      "from": "    if (interval !== null) intervals[kind] = interval;",
+      "to": "    if (raw !== undefined) intervals[kind] = interval ?? (raw as ServiceInterval);",
+      "tests": [
+        "src/data/serviceIntervals.test.ts"
+      ]
+    }
+  ]
+}

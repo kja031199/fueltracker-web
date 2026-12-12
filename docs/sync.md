@@ -576,6 +576,18 @@ under their own uid, and edits or deletes one without moving it to another car
 or changing who entered it. The member's incremental read of them needs its own
 index, below. The Service tab shows them ([interface](interface.md#the-service-tab-6)).
 
+**A car's service intervals ride on the car (#6).** "Oil: 5,000 mi or 6
+months" is stored on the vehicle record as `serviceIntervals`, a map from
+service kind to `{ miles, months }` in canonical miles. It is an *added*,
+optional field, so `SCHEMA_VERSION` stays 1: a car stored before it has none,
+and an older build still writes cars without it. The owner sets them
+(`store.setServiceIntervals`, through the gate `makeServiceIntervals`); the
+decoder drops any interval it would not accept, kind by kind, and keeps the
+car. The rules accept the key as optional (`optionalVehicleKeys()`), and hold
+it to a map of known kinds, each an interval with exactly `miles` and
+`months`, each a number or null. They travel with the car through sync and
+the backup, and a deleted car's tombstone carries none.
+
 Imported fill-ups go through the same validated draft as anything typed in. An
 import file is a new input source and an untrusted one — hand-edited, written by
 another app, or truncated — so a row with impossible numbers is rejected and

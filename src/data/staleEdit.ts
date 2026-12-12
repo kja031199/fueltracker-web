@@ -19,6 +19,8 @@ const MESSAGES = {
   // A service record (#6), refused for the same two reasons.
   'service-gone': 'This service was deleted while you were editing it, so the changes were not saved.',
   'service-car-gone': 'The car this service belongs to is no longer in your log, so the changes were not saved.',
+  // A car's service intervals (#6), set on a car deleted meanwhile.
+  'intervals-car-gone': 'This car is no longer in your log, so its service intervals were not saved.',
 } as const;
 
 export type StaleEditReason = keyof typeof MESSAGES;
