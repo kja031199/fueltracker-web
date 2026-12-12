@@ -80,6 +80,35 @@ That needs the second layer, in the production project's console:
 that, a sign-in attempt for production from any local page fails with
 `auth/unauthorized-domain`, whatever code is running.
 
+### Firebase console settings (#186)
+
+These live in the Firebase and Google Cloud consoles, not in this repository,
+so they are recorded here with the date they were checked. Checked
+**2026-12-12**:
+
+| Setting | State |
+|---|---|
+| Sign-in providers | **Google only**; every other provider disabled |
+| Authorized domains | `fueltracker-899eb.firebaseapp.com` and `fueltracker-899eb.web.app`; `localhost` removed |
+| Sign-up (Authentication → Settings → User actions) | Left **on**, so a newly allowlisted person can sign in for the first time. The rules' uid allowlist still refuses everyone else's data access. |
+| Browser API key: application restrictions | **Websites**: `https://fueltracker-899eb.web.app/*` and `https://fueltracker-899eb.firebaseapp.com/*` |
+| Browser API key: API restrictions | **Identity Toolkit API, Token Service API and Cloud Firestore API** only. This is narrowed from Firebase's default list of about 25. |
+| Checked by | Signing in and loading the log in a private window after the change |
+
+**Why those three APIs.** The app loads only `firebase/app`, `firebase/auth`
+and `firebase/firestore`. The CSP's `connect-src` lets the browser reach only
+`firestore`, `identitytoolkit` and `securetoken.googleapis.com`. Any other API
+on the key could be used only by someone who copied the key, so the key no
+longer allows them.
+
+**If you add a Firebase feature** (Analytics, Messaging, App Check…), its API
+must be added to the key as well as to the CSP. Otherwise it fails with an
+"API key not valid" or "blocked" error that names the API.
+
+**App Check stays deferred**, as `docs/security.md` plans, until the allowlist
+grows past people who are trusted. It needs reCAPTCHA, a code change and CSP
+entries, so it would be a pull request of its own.
+
 ## Deploying
 
 Two package names matter here. The CLI is **`firebase-tools`**; `firebase` is
