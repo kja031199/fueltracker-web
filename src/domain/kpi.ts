@@ -24,6 +24,7 @@
 
 import type { FuelStatistics } from './fuelStatistics';
 import type { Metric } from './metric';
+import type { ServiceCosts } from './serviceCosts';
 
 /** The cards, in display order. */
 export const KPI_IDS = [
@@ -37,7 +38,14 @@ export const KPI_IDS = [
   'totalVolume',
 ] as const;
 
-export type KpiId = (typeof KPI_IDS)[number];
+/**
+ * The running-cost cards (#6), in display order: service spend, fuel plus
+ * service, and the cost per mile with service. A set of their own, beside the
+ * fuel cards, so the fuel-only figures stay exactly as they were.
+ */
+export const RUNNING_COST_KPI_IDS = ['serviceSpend', 'runningCost', 'runningCostPerDistance'] as const;
+
+export type KpiId = (typeof KPI_IDS)[number] | (typeof RUNNING_COST_KPI_IDS)[number];
 
 /** What a card's secondary line is about, with its canonical value. */
 export type KpiDetail =
@@ -46,7 +54,8 @@ export type KpiDetail =
   | { readonly kind: 'lastPrice'; readonly pricePerGallon: number }
   | { readonly kind: 'milesPerFill'; readonly miles: number }
   | { readonly kind: 'gallonsPerFill'; readonly gallons: number }
-  | { readonly kind: 'costPerFill'; readonly amount: number };
+  | { readonly kind: 'costPerFill'; readonly amount: number }
+  | { readonly kind: 'serviceCount'; readonly count: number };
 
 export interface KPI {
   readonly id: KpiId;
@@ -108,5 +117,19 @@ export function dashboardKPIs(stats: FuelStatistics): KPI[] {
       detail: stats.averageFillUpCost === null ? null : { kind: 'costPerFill', amount: stats.averageFillUpCost },
       metric: 'price',
     },
+  ];
+}
+
+/** The running-cost cards for the same range, from `computeServiceCosts`. */
+export function runningCostKPIs(costs: ServiceCosts): KPI[] {
+  return [
+    {
+      id: 'serviceSpend',
+      value: costs.serviceSpend,
+      detail: { kind: 'serviceCount', count: costs.serviceCount },
+      metric: 'spending',
+    },
+    { id: 'runningCost', value: costs.runningCost, detail: null, metric: 'spending' },
+    { id: 'runningCostPerDistance', value: costs.runningCostPerMile, detail: null, metric: 'spending' },
   ];
 }

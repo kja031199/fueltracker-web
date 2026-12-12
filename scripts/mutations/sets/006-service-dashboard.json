@@ -1,0 +1,46 @@
+{
+  "title": "#6 Service records: service spend and the cost of running on the dashboard",
+  "tests": [
+    "src/ui/Dashboard.test.tsx",
+    "src/ui/kpiText.test.ts",
+    "src/domain/kpi.test.ts"
+  ],
+  "mutations": [
+    {
+      "name": "dashboard: service spend ignores the range",
+      "file": "src/ui/DashboardScreen.tsx",
+      "from": "      stats,\n      { from: cutoff },\n    );",
+      "to": "      stats,\n    );"
+    },
+    {
+      "name": "dashboard: the running-cost cards are not shown",
+      "file": "src/ui/DashboardScreen.tsx",
+      "from": "{[...kpis, ...runningCosts].map((kpi) => (",
+      "to": "{kpis.map((kpi) => ("
+    },
+    {
+      "name": "dashboard: running-cost cards for a car with no service",
+      "file": "src/ui/DashboardScreen.tsx",
+      "from": "    if (services.length === 0) return [];\n",
+      "to": ""
+    },
+    {
+      "name": "cost of running reports fuel alone",
+      "file": "src/domain/kpi.ts",
+      "from": "{ id: 'runningCost', value: costs.runningCost,",
+      "to": "{ id: 'runningCost', value: costs.runningCost - costs.serviceSpend,"
+    },
+    {
+      "name": "running cost per distance not converted to the reader's unit",
+      "file": "src/ui/kpiText.ts",
+      "from": "    case 'costPerDistance':\n    case 'runningCostPerDistance':\n      return costPerDistance(value, units.distance, style);",
+      "to": "    case 'costPerDistance':\n      return costPerDistance(value, units.distance, style);\n    case 'runningCostPerDistance':\n      return costPerDistance(value, 'miles', style);"
+    },
+    {
+      "name": "service count always plural",
+      "file": "src/ui/kpiText.ts",
+      "from": "{ one: '# service', other: '# services' }",
+      "to": "{ one: '# services', other: '# services' }"
+    }
+  ]
+}

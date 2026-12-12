@@ -2,7 +2,8 @@ import type { ReactElement } from 'react';
 import { useId, useMemo, useState } from 'react';
 import { toStats } from '../data/records';
 import { computeFuelStatistics } from '../domain/fuelStatistics';
-import { dashboardKPIs } from '../domain/kpi';
+import { dashboardKPIs, runningCostKPIs } from '../domain/kpi';
+import { computeServiceCosts } from '../domain/serviceCosts';
 import { kpiText } from './kpiText';
 import { insightText } from './insightText';
 import { hueFor } from '../domain/metric';
@@ -45,7 +46,7 @@ export function DashboardScreen(): ReactElement {
   const { style } = useDisplay();
   const { locale } = style;
   // What to chart comes from the fuel log, like every other screen (#56).
-  const { vehicles, selectedVehicleId, selectVehicle: onSelect, fillUps } = useFuelLog();
+  const { vehicles, selectedVehicleId, selectVehicle: onSelect, fillUps, services } = useFuelLog();
   const [range, setRange] = useState<DashboardTimeRange>('All');
 
   const cutoff = useMemo(() => cutoffFrom(range), [range]);
@@ -64,6 +65,17 @@ export function DashboardScreen(): ReactElement {
     () => dashboardKPIs(stats).map((kpi) => ({ ...kpiText(kpi, units, style), id: kpi.id, metric: kpi.metric })),
     [stats, units, style],
   );
+  // Fuel and service together (#6), for the same range: cards of their own,
+  // so the fuel cards above stay fuel only. None for a car with no service.
+  const runningCosts = useMemo(() => {
+    if (services.length === 0) return [];
+    const costs = computeServiceCosts(
+      services.map((s) => ({ date: new Date(s.date), cost: s.cost })),
+      stats,
+      { from: cutoff },
+    );
+    return runningCostKPIs(costs).map((kpi) => ({ ...kpiText(kpi, units, style), id: kpi.id, metric: kpi.metric }));
+  }, [services, stats, cutoff, units, style]);
   // Mapped once, not once per use (#88).
   const inRangeStats = useMemo(() => toStats(inRange), [inRange]);
   const insight = useMemo(() => {
@@ -145,7 +157,7 @@ export function DashboardScreen(): ReactElement {
           {insight !== null && <p className="card accent-orange">{insight}</p>}
 
           <ul className="kpi-grid">
-            {kpis.map((kpi) => (
+            {[...kpis, ...runningCosts].map((kpi) => (
               // The card is labelled as one phrase rather than three separate
               // texts, so a screen reader reads a coherent stat instead of
               // "Avg MPG", "40.0", "Best: 42.0" as unrelated fragments.

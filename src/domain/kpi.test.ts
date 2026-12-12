@@ -1,7 +1,8 @@
 import { describe, expect, test } from 'vitest';
 import { computeFuelStatistics } from './fuelStatistics';
 import type { FuelEntryStats } from './models';
-import { KPI_IDS, dashboardKPIs } from './kpi';
+import { KPI_IDS, RUNNING_COST_KPI_IDS, dashboardKPIs, runningCostKPIs } from './kpi';
+import { computeServiceCosts } from './serviceCosts';
 
 let nextId = 0;
 function entry(date: Date, odometer: number, gallons: number, price: number): FuelEntryStats {
@@ -74,5 +75,29 @@ describe('an empty history', () => {
     expect(byId([], 'totalSpent')?.value).toBe(0);
     expect(byId([], 'totalVolume')?.value).toBe(0);
     expect(kpisFor([])).toHaveLength(8);
+  });
+});
+
+describe('the running-cost cards (#6): fuel and service together', () => {
+  const fuel = computeFuelStatistics(history);
+  const costs = computeServiceCosts([{ date: new Date(2025, 0, 15), cost: 60 }], fuel);
+
+  test('are three cards, in the order of RUNNING_COST_KPI_IDS, apart from the fuel set', () => {
+    const cards = runningCostKPIs(costs);
+    expect(cards.map((k) => k.id)).toEqual([...RUNNING_COST_KPI_IDS]);
+    for (const id of RUNNING_COST_KPI_IDS) expect(KPI_IDS as readonly string[]).not.toContain(id);
+  });
+
+  test('carry canonical numbers: service spend, fuel plus service, and per mile', () => {
+    const [service, running, perMile] = runningCostKPIs(costs);
+    expect(service).toMatchObject({ value: 60, detail: { kind: 'serviceCount', count: 1 }, metric: 'spending' });
+    expect(running).toMatchObject({ value: 90 + 60, detail: null, metric: 'spending' });
+    // The first fill-up's fuel covers no tracked distance, as in `costPerMile`.
+    expect(perMile?.value).toBeCloseTo((60 + 60) / 800, 10);
+  });
+
+  test('a cost per mile with no distance is "no data yet", not a zero', () => {
+    const none = computeServiceCosts([{ date: new Date(2025, 0, 15), cost: 60 }], computeFuelStatistics([]));
+    expect(runningCostKPIs(none)[2]?.value).toBeNull();
   });
 });
