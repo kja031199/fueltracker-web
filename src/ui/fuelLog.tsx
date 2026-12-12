@@ -47,6 +47,7 @@ import type { Membership } from '../data/sharing';
 import { StaleEdit } from '../data/staleEdit';
 import type { FuelEntryDraft } from '../domain/fuelEntryDraft';
 import type { ServiceDraft } from '../domain/serviceDraft';
+import type { makeServiceIntervals } from '../domain/serviceDue';
 import type { Submission } from '../data/fillUpLink';
 import { useAppData } from './useAppData';
 import { saveCsvExport, saveJsonBackup } from './exportBackup';
@@ -181,6 +182,11 @@ export function FuelLogProvider({
       addService: written((draft: ServiceDraft, vehicleId: string) => store.addService(draft, vehicleId)),
       updateService: refreshOnStale(written((id: string, draft: ServiceDraft) => store.updateService(id, draft))),
       removeService: written((id: string) => store.removeService(id)),
+      setServiceIntervals: refreshOnStale(
+        written((vehicleId: string, intervals: Parameters<typeof makeServiceIntervals>[0]) =>
+          store.setServiceIntervals(vehicleId, intervals),
+        ),
+      ),
       importBackup,
       receiveSubmission: async (submission: Submission): Promise<ReceiveResult> =>
         (await heldByMembership(submission.vehicleId)) ? 'not-yours' : receive(submission),

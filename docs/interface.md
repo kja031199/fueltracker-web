@@ -151,7 +151,23 @@ Running** (fuel plus service) and **Running Cost per Mile** (or kilometer). A
 service counts when it is dated inside the range; the cost per distance spreads
 it over the same distance, and the same fuel, as the fuel-only **Cost per
 Mile**, so the gap between the two is service's share. The fuel cards are
-unchanged. Due reminders are #6's last part.
+unchanged.
+
+Above the list, **Reminders** says what is **Overdue**, **Due soon** or not
+due yet. The car's owner sets how often each kind is due: a distance (typed in
+your unit, stored in miles), a number of months, or both, whichever comes
+first. **Fill in suggested intervals** offers common ones (an oil change every
+5,000 miles or 6 months, for example) in the empty kinds, to read and change;
+nothing is saved until you save. Due is counted from the last service of that
+kind, against the car's latest known odometer: the highest reading among its
+fill-ups and services, so logging a service moves it on. **Due soon** is
+within 10% of the distance, or of the months (at least two weeks). A member of
+a shared car sees its reminders but cannot change them; the intervals are part
+of the car, which only its owner writes. When something is overdue, the
+dashboard shows one line naming it. Reminders appear **only in the app**: a web
+page cannot alert you while it is closed without a server
+([#4](https://github.com/kja031199/fueltracker-web/issues/4)), and the tab says
+so.
 
 ## Moving around without seeing the screen (#95)
 

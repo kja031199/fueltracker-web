@@ -187,7 +187,7 @@ export interface Repositories {
   readonly vehicles: Repository<VehicleRecord>;
   readonly fillUps: VehicleScopedRepository<FillUpRecord>;
   readonly pendingFillUps: VehicleScopedRepository<PendingFillUpRecord>;
-  /** Maintenance and repairs (#6). In the backup; not yet in sync. */
+  /** Maintenance and repairs (#6), synced and in the backup. */
   readonly services: VehicleScopedRepository<ServiceRecord>;
   /**
    * Runs `work` as one transaction over all the tables (#85): every write

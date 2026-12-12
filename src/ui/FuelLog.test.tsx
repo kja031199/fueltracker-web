@@ -203,6 +203,29 @@ describe('every write reaches the account without anyone remembering to ask', ()
     await waitFor(async () => expect(await tombstoned(remote, entry.id)).toBe(true));
   });
 
+  test('setServiceIntervals', async () => {
+    const { store, remote, log, synced } = await mount();
+    const vehicle = await store.addVehicle({ name: 'Civic' });
+    await act(async () => {
+      await log().setServiceIntervals(vehicle.id, { oil: { miles: 5000, months: 6 } });
+    });
+    expect(log().vehicles[0]?.serviceIntervals).toEqual({ oil: { miles: 5000, months: 6 } }); // refreshed
+    await synced();
+    await waitFor(async () => expect((await remoteRow(remote, vehicle.id))?.['serviceIntervals']).toBeDefined());
+  });
+
+  test('setServiceIntervals on a car deleted meanwhile refuses, and refreshes', async () => {
+    const store = makeStore();
+    const vehicle = await store.addVehicle({ name: 'Civic' });
+    const { log } = await mount(store);
+    expect(log().vehicles).toHaveLength(1);
+    await store.removeVehicle(vehicle.id);
+    await act(async () => {
+      await expect(log().setServiceIntervals(vehicle.id, { oil: { miles: 5000, months: 6 } })).rejects.toThrow();
+    });
+    expect(log().vehicles).toHaveLength(0);
+  });
+
   test("the services shown are the selected car's, never another's", async () => {
     const store = makeStore();
     const civic = await store.addVehicle({ name: 'Civic' });

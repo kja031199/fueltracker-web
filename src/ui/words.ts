@@ -16,6 +16,7 @@
 import type { DashboardTimeRange } from '../domain/dashboardTimeRange';
 import type { FuelGrade } from '../domain/fuelGrade';
 import type { ServiceKind } from '../domain/serviceDraft';
+import type { DueStatus } from '../domain/serviceDue';
 import type { DistanceUnit, EconomyUnit, VolumeUnit } from '../domain/units';
 
 interface UnitWords {
@@ -77,6 +78,18 @@ const SERVICE_KIND_LABELS: Record<ServiceKind, string> = {
  */
 export function serviceKindLabel(kind: ServiceKind): string {
   return SERVICE_KIND_LABELS[kind];
+}
+
+const DUE_STATUS_LABELS: Record<DueStatus, string> = {
+  overdue: 'Overdue',
+  dueSoon: 'Due soon',
+  ok: 'Not due yet',
+  noHistory: 'Not logged yet',
+};
+
+/** A reminder's state as shown (#6). */
+export function dueStatusLabel(status: DueStatus): string {
+  return DUE_STATUS_LABELS[status];
 }
 
 const RANGE_LABELS: Record<DashboardTimeRange, string> = {

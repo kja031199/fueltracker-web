@@ -24,6 +24,8 @@ import { MonthlyBarChart } from './charts/MonthlyBarChart';
 import { WeekdayPriceChart } from './charts/WeekdayPriceChart';
 import { useFuelLog } from './fuelLog';
 import { useDisplay, useUnits } from './session';
+import { useServiceDue } from './useServiceDue';
+import { serviceKindLabel } from './words';
 
 /**
  * The dashboard.
@@ -48,6 +50,8 @@ export function DashboardScreen(): ReactElement {
   // What to chart comes from the fuel log, like every other screen (#56).
   const { vehicles, selectedVehicleId, selectVehicle: onSelect, fillUps, services } = useFuelLog();
   const [range, setRange] = useState<DashboardTimeRange>('All');
+  // One line when a service is overdue (#6); the detail is the Service tab's.
+  const overdue = useServiceDue().filter((due) => due.status === 'overdue');
 
   const cutoff = useMemo(() => cutoffFrom(range), [range]);
   const inRange = useMemo(() => {
@@ -149,6 +153,12 @@ export function DashboardScreen(): ReactElement {
           ))}
         </select>
       </div>
+
+      {overdue.length > 0 && (
+        <p className="warning">
+          Service overdue: {overdue.map((due) => serviceKindLabel(due.kind)).join(', ')}. See the Service tab.
+        </p>
+      )}
 
       {fillUps.length === 0 ? (
         <p className="empty">No fill-ups yet. Log one and your economy, spending and price trends show up here.</p>
