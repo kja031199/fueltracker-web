@@ -7,6 +7,13 @@
 # Version updates are NOT the same feature as security alerts. This file turns
 # on the first; the second is a repository setting under Code security, and has
 # to be enabled by hand. Issue #19 covers both.
+#
+# Every ecosystem waits 7 days after a release before proposing it, and 30 for
+# a major (#184). Most npm supply-chain compromises ship as a patch or minor
+# release that is pulled within hours, and the maintenance agent merges the
+# grouped minor/patch update on green checks, so a release must age before it
+# can reach the deploy. A cooldown does not delay Dependabot's *security*
+# updates, so a fix for a known advisory still arrives at once.
 
 version: 2
 
@@ -26,6 +33,9 @@ updates:
       npm-minor-patch:
         patterns: ["*"]
         update-types: [minor, patch]
+    cooldown:
+      default-days: 7
+      semver-major-days: 30
     open-pull-requests-limit: 3
     commit-message:
       prefix: "deps"
@@ -38,6 +48,9 @@ updates:
     directory: "/.github/firebase-cli"
     schedule:
       interval: monthly
+    cooldown:
+      default-days: 7
+      semver-major-days: 30
     open-pull-requests-limit: 2
     commit-message:
       prefix: "ci"
@@ -50,6 +63,9 @@ updates:
       actions-minor-patch:
         patterns: ["*"]
         update-types: [minor, patch]
+    cooldown:
+      default-days: 7
+      semver-major-days: 30
     open-pull-requests-limit: 3
     commit-message:
       prefix: "ci"

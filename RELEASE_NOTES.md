@@ -11,6 +11,21 @@ request. Every pull request that closes an issue adds its note here — the
 
 ## 2026-12-12
 
+- **Nothing you see changes.** Updates to the app's building blocks now wait a
+  week before they can be installed, and the project's automatic helper can no
+  longer merge changes to its own rules, the deploy setup or the database's
+  security rules.
+  *Technical:* supply-chain and agent hardening from the December review.
+  - `.github/dependabot.yml` gives every ecosystem a 7-day cooldown (30 days
+    for a major). `docs/agent.md` refuses any version younger than 7 days.
+    Security updates are not delayed.
+  - A new `.github/CODEOWNERS` owns everything on the agent's never-list. With
+    the `main` ruleset requiring Code Owner review and no admin bypass, GitHub
+    refuses those merges, since no author can review their own pull request.
+  - `agent.test.ts` holds the never-list and CODEOWNERS together, and checks
+    the cooldown and the agent's rule. Five new recorded mutations are killed.
+  [#184](https://github.com/kja031199/fueltracker-web/issues/184) · [#183](https://github.com/kja031199/fueltracker-web/issues/183) · [PR #198](https://github.com/kja031199/fueltracker-web/pull/198)
+
 - **Log your car's services and repairs, and see when the next one is due.** A
   new **Service** tab keeps each car's oil changes, tires, brakes, battery,
   inspections, registrations and repairs, with the cost, shop, notes and a

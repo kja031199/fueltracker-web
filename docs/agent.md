@@ -100,8 +100,10 @@ For each open Dependabot pull request:
    two versions of every package it bumps.
 2. **Merge it** (squash) only if all of these hold: it is the grouped app
    update (`npm-minor-patch`, the root `package.json`), every bump is minor or
-   patch, all required checks are green, and no changelog entry announces a
-   breaking change, a removed API this code uses, or a security note.
+   patch, every version it brings was published at least 7 days ago (`npm view
+   <package> time --json`; Dependabot's cooldown should already ensure it), all
+   required checks are green, and no changelog entry announces a breaking
+   change, a removed API this code uses, or a security note.
 3. Otherwise — a major version, the Firebase CLI (`.github/firebase-cli`, it
    holds the deploy credential), a GitHub Actions bump, a red check, or a
    breaking note — **do not merge**. Comment your verdict on the pull request:
@@ -196,6 +198,11 @@ issue per run.
 ## 6. Never
 
 Each of these is the owner's to decide. Ask (§7); do not act.
+
+GitHub enforces the first: `.github/CODEOWNERS` owns those paths, and the
+`main` ruleset requires a Code Owner's review, which the author of a pull
+request can never give. If a merge is refused for that review, do not retry it
+and do not look for another way to merge; ask.
 
 - Merge a change to `firestore.rules`, `firestore.indexes.json`,
   `firebase.json`, `.github/workflows/deploy.yml`, `.github/actions/`,
