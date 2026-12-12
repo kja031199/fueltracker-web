@@ -1,0 +1,87 @@
+{
+  "title": "#183 The merge guard refuses protected merges, and fails closed",
+  "tests": [
+    "src/test/mergeGuard.test.ts",
+    "src/test/agent.test.ts"
+  ],
+  "mutations": [
+    {
+      "name": "an unreadable CODEOWNERS reads as nothing protected",
+      "file": ".claude/hooks/merge-guard.ts",
+      "from": "if (codeowners === null) return refuse('.github/CODEOWNERS could not be read, so nothing is known to be safe.');",
+      "to": "if (codeowners === null) return { allow: true, reason: 'no list' };"
+    },
+    {
+      "name": "an unreachable GitHub lets the merge through",
+      "file": ".claude/hooks/merge-guard.ts",
+      "from": "if (files === null) return refuse(`the files of pull request #${pull} could not be read from GitHub.`);",
+      "to": "if (files === null) continue;"
+    },
+    {
+      "name": "a merge it cannot name is let through",
+      "file": ".claude/hooks/merge-guard.ts",
+      "from": "if (pulls.length === 0) return refuse('this looks like a merge, but it names no pull request the guard can check.');",
+      "to": "if (pulls.length === 0) return { allow: true, reason: 'unknown' };"
+    },
+    {
+      "name": "an empty CODEOWNERS protects nothing, silently",
+      "file": ".claude/hooks/merge-guard.ts",
+      "from": "if (patterns.length === 0) return refuse('.github/CODEOWNERS lists no protected paths, which is never right.');",
+      "to": ""
+    },
+    {
+      "name": "a directory owns only itself",
+      "file": ".claude/hooks/merge-guard.ts",
+      "from": "return pattern.endsWith('/') ? target.startsWith(pattern) : target === pattern;",
+      "to": "return target === pattern;"
+    },
+    {
+      "name": "the REST merge route is not recognised",
+      "file": ".claude/hooks/merge-guard.ts",
+      "from": "    /pulls\\/[^\\s'\"]*\\/merge\\b/.test(text) ||\n",
+      "to": ""
+    },
+    {
+      "name": "gh pr merge is not recognised",
+      "file": ".claude/hooks/merge-guard.ts",
+      "from": "    /\\bgh\\s+pr\\s+merge\\b/.test(text) ||\n",
+      "to": ""
+    },
+    {
+      "name": "the GraphQL mutation is not recognised",
+      "file": ".claude/hooks/merge-guard.ts",
+      "from": "    /mergepullrequest/.test(text) ||\n",
+      "to": ""
+    },
+    {
+      "name": "a rename out of a protected path is not seen",
+      "file": ".claude/hooks/merge-guard.ts",
+      "from": "export const FILES_JQ = '.[] | .filename, (.previous_filename // empty)';",
+      "to": "export const FILES_JQ = '.[] | .filename';"
+    },
+    {
+      "name": "unreadable hook input lets the command run",
+      "file": ".claude/hooks/merge-guard.ts",
+      "from": "    process.stderr.write('Merge guard: the hook input was not JSON; refusing to be safe.\\n');\n    return 2;",
+      "to": "    return 0;"
+    },
+    {
+      "name": "a refusal exits 0, so the command runs anyway",
+      "file": ".claude/hooks/merge-guard.ts",
+      "from": "  process.stderr.write(`${verdict.reason}\\n`);\n  return 2;",
+      "to": "  process.stderr.write(`${verdict.reason}\\n`);\n  return 0;"
+    },
+    {
+      "name": "the hook is wired to the wrong tool",
+      "file": ".claude/settings.json",
+      "from": "\"matcher\": \"Bash\"",
+      "to": "\"matcher\": \"Read\""
+    },
+    {
+      "name": "the agent's own folder is no longer protected",
+      "file": ".github/CODEOWNERS",
+      "from": "/.claude/                @kja031199\n",
+      "to": ""
+    }
+  ]
+}

@@ -1,17 +1,14 @@
-# What the scheduled maintenance agent may never merge (#183, docs/agent.md §6),
-# enforced by GitHub rather than by its instructions.
+# What the scheduled maintenance agent may never merge (#183, docs/agent.md §6).
 #
-# The `main` ruleset requires a Code Owner's review, and GitHub never counts a
-# pull request's own author as its reviewer. The agent opens and merges pull
-# requests with the owner's credential, so a pull request touching any path
-# below cannot be merged by it, or by anything else holding that credential,
-# however it was talked into trying. "Repository admin" is not on the
-# ruleset's bypass list for the same reason.
+# The merge guard (.claude/hooks/merge-guard.ts), a Claude Code hook that runs
+# before every shell command in a Claude session here, refuses to merge a pull
+# request that touches any path below. GitHub alone could not do it: the agent
+# merges with the owner's own credential, and requiring Code Owner review did
+# not stop the owner's own pull request when it was tested (#199).
 #
-# To change one of these yourself: add "Repository admin" to the `main`
-# ruleset's bypass list, merge, then remove it again (docs/deploying.md).
-# `src/test/agent.test.ts` fails if the never-list names a path this file
-# does not own.
+# To change one of these: merge the pull request yourself on GitHub. The guard
+# only acts inside Claude sessions. `src/test/agent.test.ts` fails if the
+# never-list names a path this file does not own.
 
 /.github/                @kja031199
 /firestore.rules         @kja031199

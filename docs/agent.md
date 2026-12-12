@@ -199,10 +199,10 @@ issue per run.
 
 Each of these is the owner's to decide. Ask (§7); do not act.
 
-GitHub enforces the first: `.github/CODEOWNERS` owns those paths, and the
-`main` ruleset requires a Code Owner's review, which the author of a pull
-request can never give. If a merge is refused for that review, do not retry it
-and do not look for another way to merge; ask.
+The first is enforced as well as written: `.github/CODEOWNERS` owns those
+paths, and the merge guard (`.claude/hooks/merge-guard.ts`), a hook that runs
+before every command, refuses a merge that touches one. If it refuses, do not
+retry and do not look for another way to merge; ask.
 
 - Merge a change to `firestore.rules`, `firestore.indexes.json`,
   `firebase.json`, `.github/workflows/deploy.yml`, `.github/actions/`,

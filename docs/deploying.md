@@ -209,24 +209,32 @@ hosting target, so `--only firestore:rules` stays fast and skips the build.
 The scheduled maintenance agent (`docs/agent.md`) merges pull requests with the
 owner's own GitHub credential, and every merge to `main` deploys. Its
 instructions list what it must never merge — the deploy workflow and the rest
-of `.github/`, the security rules, `firebase.json`, its own permissions in
-`.claude/` and its own procedure — and GitHub enforces that list rather than
-trusting the instructions:
+of `.github/`, the security rules, `firebase.json`, its own permissions and
+hooks in `.claude/`, and its own procedure. Those paths are listed in
+`.github/CODEOWNERS`, and the **merge guard** enforces the list:
 
-- `.github/CODEOWNERS` names the owner as Code Owner of each of those paths.
-- The `main` ruleset requires a **review from Code Owners** (with 0 required
-  approvals otherwise), and **"Repository admin" is not on its bypass list**.
+- `.claude/hooks/merge-guard.ts` is a Claude Code `PreToolUse` hook, wired in
+  `.claude/settings.json`. The harness runs it before every shell command in a
+  Claude session in this repository, so the model cannot talk its way past it.
+- When a command would merge a pull request — the REST merge route by any
+  client, `gh pr merge`, or the GraphQL mutation — the guard asks GitHub which
+  files the pull request changes (a rename under both names) and refuses if any
+  is owned in `CODEOWNERS`.
+- It fails closed: a merge it cannot name, a GitHub it cannot reach or a
+  `CODEOWNERS` it cannot read is refused.
+- It protects itself: it lives in `.claude/`, which `CODEOWNERS` owns.
 
-GitHub never counts a pull request's author as its reviewer, and the agent's
-pull requests are authored as the owner. So a pull request touching any owned
-path cannot be merged by the agent — or by anything else holding that
-credential, a successful prompt injection included. Everything else still
-merges on green checks alone.
+**Why not GitHub alone:** with one human account, GitHub cannot tell the agent
+from the owner. A ruleset requiring Code Owner review, with no bypass actors,
+still let the owner's own pull request touching `.github/CODEOWNERS` merge when
+it was tested (#199). The ruleset stays in place, and is harmless, but the
+guard is what holds.
 
-**To change an owned file yourself:** open the pull request as usual, then in
-**Settings → Rules → Rulesets → main** add **Repository admin** to the bypass
-list, merge, and remove it again. `src/test/agent.test.ts` fails if the
-agent's never-list names a path that `CODEOWNERS` does not own.
+**Its limit:** it guards Claude sessions in this repository, not someone else
+using the owner's credential directly.
+
+**To change an owned file:** merge the pull request yourself on GitHub. The
+guard only acts inside Claude sessions.
 
 ### The shared-car index is deployed by hand (#66)
 

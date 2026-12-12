@@ -11,6 +11,23 @@ request. Every pull request that closes an issue adds its note here — the
 
 ## 2026-12-12
 
+- **Nothing you see changes.** The project's automatic helper is now stopped,
+  not just told, before it merges a change to the deploy setup, the database's
+  security rules or its own instructions.
+  *Technical:* the merge guard (`.claude/hooks/merge-guard.ts`, #183).
+  - It is a Claude Code `PreToolUse` hook that refuses any command merging a
+    pull request that touches a path `.github/CODEOWNERS` owns.
+  - It recognises the REST route by any client, `gh pr merge` and the GraphQL
+    mutation, and counts a renamed file under both its old and new paths.
+  - It fails closed, and protects itself.
+  - GitHub alone could not do this: a ruleset requiring Code Owner review let
+    the owner's own credential through (#199).
+  - The docs no longer claim GitHub enforces it.
+  - `mergeGuard.test.ts` covers spellings, edge cases and the fail-closed paths,
+    with 13 recorded mutations, all killed. It was also checked against real
+    pull requests (#198 and #199 refused; #175 and #177 allowed).
+  [#183](https://github.com/kja031199/fueltracker-web/issues/183) · [PR #201](https://github.com/kja031199/fueltracker-web/pull/201)
+
 - **Nothing you see changes.** Updates to the app's building blocks now wait a
   week before they can be installed, and the project's automatic helper can no
   longer merge changes to its own rules, the deploy setup or the database's
