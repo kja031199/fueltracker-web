@@ -52,6 +52,8 @@ import type { Submission } from '../data/fillUpLink';
 import { useAppData } from './useAppData';
 import { saveCsvExport, saveJsonBackup } from './exportBackup';
 import { parseBackupFile } from '../data/backupFormat';
+import { MAX_FOREIGN_CSV_BYTES, classifyCsv } from '../data/foreignCsv';
+import { tableProblemText } from './importWording';
 import { useBackupNudge } from './backupNudge';
 import type { SyncStatus } from './useSync';
 import { useSync } from './useSync';
@@ -188,6 +190,9 @@ export function FuelLogProvider({
         ),
       ),
       importBackup,
+      importFillUps: refreshOnStale(
+        written((drafts: readonly FuelEntryDraft[], vehicleId: string) => store.importFillUps(drafts, vehicleId)),
+      ),
       receiveSubmission: async (submission: Submission): Promise<ReceiveResult> =>
         (await heldByMembership(submission.vehicleId)) ? 'not-yours' : receive(submission),
       approveSubmission: written((id: string) => store.approvePendingFillUp(id)),
@@ -209,7 +214,17 @@ export function FuelLogProvider({
       },
       exportCsv: () => saveCsvExport(store),
       importFile: async (file: File): Promise<FileImport> => {
-        const parsed = parseBackupFile(file.name, await file.text());
+        const isCsv = file.name.toLowerCase().endsWith('.csv');
+        // Refused on its size, before a byte is read (#180).
+        if (isCsv && file.size > MAX_FOREIGN_CSV_BYTES)
+          return { summary: null, problems: [tableProblemText('too-large')] };
+        const text = await file.text();
+        if (isCsv) {
+          const sorted = classifyCsv(text);
+          if ('problem' in sorted) return { summary: null, problems: [tableProblemText(sorted.problem)] };
+          if ('table' in sorted) return { summary: null, problems: [], foreign: sorted.table };
+        }
+        const parsed = parseBackupFile(file.name, text);
         if (parsed.value === null) return { summary: null, problems: [parsed.error ?? 'That file could not be read.'] };
         const summary = await importBackup(parsed.value);
         return { summary, problems: [...parsed.skipped, ...summary.rejected] };

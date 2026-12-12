@@ -4,6 +4,8 @@ import { countOf } from '../../domain/format';
 import { describeSince } from '../wording';
 import { useBackupStatus, useFuelLog } from '../fuelLog';
 import { useDisplay } from '../session';
+import type { ForeignTable } from '../../data/foreignCsv';
+import { ForeignImport } from './ForeignImport';
 
 /**
  * Settings → Backup and restore. Backup, restore and sync all go through the
@@ -21,6 +23,8 @@ export function BackupSection(): ReactElement {
   const fileInput = useRef<HTMLInputElement>(null);
   const [status, setStatus] = useState<string | null>(null);
   const [problems, setProblems] = useState<readonly string[]>([]);
+  // Another app's CSV, waiting in its preview (#180); a new file starts a new one.
+  const [foreign, setForeign] = useState<{ readonly table: ForeignTable; readonly key: number } | null>(null);
 
   async function exportJson(): Promise<void> {
     const saved = await saveBackup();
@@ -35,7 +39,8 @@ export function BackupSection(): ReactElement {
   }
 
   async function chooseFile(file: File): Promise<void> {
-    const { summary, problems: found } = await importFile(file);
+    const { summary, problems: found, foreign: table } = await importFile(file);
+    setForeign(table === undefined ? null : { table, key: Date.now() });
     setStatus(
       summary === null
         ? null
@@ -88,6 +93,18 @@ export function BackupSection(): ReactElement {
         <p className="flush-bottom" role="status">
           {status}
         </p>
+      )}
+
+      {foreign !== null && (
+        <ForeignImport
+          key={foreign.key}
+          table={foreign.table}
+          onDone={(message) => {
+            setForeign(null);
+            setStatus(message);
+          }}
+          onCancel={() => setForeign(null)}
+        />
       )}
 
       {problems.length > 0 && (

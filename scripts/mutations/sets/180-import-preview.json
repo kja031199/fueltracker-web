@@ -1,0 +1,58 @@
+{
+  "title": "#180 part 2: the import preview — own-CSV routing, the size check before reading, the car, duplicates, dates asked",
+  "tests": [
+    "src/data/foreignCsv.test.ts",
+    "src/data/importFillUps.test.ts",
+    "src/ui/ForeignImport.test.tsx"
+  ],
+  "mutations": [
+    {
+      "name": "a header with only some of our columns read as our own",
+      "file": "src/data/foreignCsv.ts",
+      "from": "if (CSV_REQUIRED_COLUMNS.every((name) => names.has(name))) return { own: true };",
+      "to": "if (CSV_REQUIRED_COLUMNS.some((name) => names.has(name))) return { own: true };"
+    },
+    {
+      "name": "file size not checked before reading",
+      "file": "src/ui/fuelLog.tsx",
+      "from": "if (isCsv && file.size > MAX_FOREIGN_CSV_BYTES)",
+      "to": "if (isCsv && file.size > Number.POSITIVE_INFINITY)"
+    },
+    {
+      "name": "a car that has gone is imported into",
+      "file": "src/data/store.ts",
+      "from": "      if ((await r.vehicles.get(vehicleId)) === undefined) throw new StaleEdit('import-car-gone');\n",
+      "to": ""
+    },
+    {
+      "name": "duplicates written anyway",
+      "file": "src/data/store.ts",
+      "from": "for (const { draft } of fresh) await this.writeFillUp(r, draft, vehicleId);",
+      "to": "for (const draft of drafts) await this.writeFillUp(r, draft, vehicleId);"
+    },
+    {
+      "name": "the car's fill-ups ignored when judging duplicates",
+      "file": "src/data/store.ts",
+      "from": "        drafts.map((draft, line) => ({ line, draft })),\n        existing,\n",
+      "to": "        drafts.map((draft, line) => ({ line, draft })),\n        [],\n"
+    },
+    {
+      "name": "a shared car offered as the destination",
+      "file": "src/ui/settings/ForeignImport.tsx",
+      "from": "vehicles.filter((car) => sharing.membershipFor(car.id) === undefined)",
+      "to": "vehicles.filter(() => true)"
+    },
+    {
+      "name": "ambiguous dates guessed month-first in the preview",
+      "file": "src/ui/settings/ForeignImport.tsx",
+      "from": "const dateOrder = foundOrder === 'ask' ? chosenOrder : foundOrder;",
+      "to": "const dateOrder = foundOrder === 'ask' ? 'mdy' : foundOrder;"
+    },
+    {
+      "name": "a new car with no name",
+      "file": "src/ui/settings/ForeignImport.tsx",
+      "from": "destinationName !== undefined && destinationName !== '' && !busy",
+      "to": "destinationName !== undefined && !busy"
+    }
+  ]
+}

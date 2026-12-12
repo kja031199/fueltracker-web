@@ -1,7 +1,9 @@
 import { describe, expect, test } from 'vitest';
 import {
+  MAX_FOREIGN_CSV_BYTES,
   MAX_FOREIGN_CSV_CHARS,
   MAX_FOREIGN_CSV_ROWS,
+  classifyCsv,
   convertRows,
   dateOrderFor,
   mappingProblems,
@@ -328,5 +330,39 @@ describe('duplicates', () => {
     const text = `${FUELLY}\n2026-01-05,10000,10.5,3.299,0,0,first`;
     const { drafts } = convertRows(table(text), fuellyOptions(text));
     expect(withoutDuplicates(drafts, [])).toMatchObject({ duplicates: 1 });
+  });
+});
+
+describe('telling a foreign CSV from our own (#180, part 2)', () => {
+  test("FuelTracker's own CSV is left to parseCsv", () => {
+    const own =
+      'id,vehicle_id,date_iso,odometer_miles,gallons,price_per_gallon\nf1,v1,2025-01-15T00:00:00Z,10000,10,3.5\n';
+    expect(classifyCsv(own)).toEqual({ own: true });
+    // Matched by name, any case and order, after blank lines.
+    expect(classifyCsv('\n\nPRICE_PER_GALLON,Gallons,odometer_miles,date_iso,vehicle_id,id\n')).toEqual({ own: true });
+  });
+
+  test('anything else is read as a foreign table', () => {
+    const read = classifyCsv(FUELLY);
+    expect('table' in read && read.table.rows).toHaveLength(3);
+  });
+
+  test('an own-looking header missing one required column is foreign, not own', () => {
+    const read = classifyCsv('id,vehicle_id,date_iso,odometer_miles,gallons\nf1,v1,2025-01-15,1,1\n');
+    expect('table' in read).toBe(true);
+  });
+
+  test("a foreign file meets the table's caps and refusals", () => {
+    expect(classifyCsv('')).toEqual({ problem: 'empty' });
+    expect(classifyCsv('date,odo\n')).toEqual({ problem: 'no-rows' });
+    expect(classifyCsv(`date,odo\n${'2026-01-01,1\n'.repeat(MAX_FOREIGN_CSV_ROWS + 1)}`)).toEqual({
+      problem: 'too-many-rows',
+    });
+  });
+
+  test('the byte cap is never below what the character cap allows', () => {
+    // A character is at most three bytes of UTF-8 (a pair of UTF-16 units,
+    // four), so a file over this many bytes is over the character cap too.
+    expect(MAX_FOREIGN_CSV_BYTES).toBe(3 * MAX_FOREIGN_CSV_CHARS);
   });
 });

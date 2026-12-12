@@ -63,6 +63,7 @@ import { draftFromRecord, fillUpFromDraft, pendingFromDraft, serviceFromDraft } 
 import { atomically } from './atomically';
 import { TEXT_LIMITS, boundText } from '../domain/textLimits';
 import { StaleEdit } from './staleEdit';
+import { withoutDuplicates } from './foreignCsv';
 import { makeServiceIntervals } from '../domain/serviceDue';
 
 export interface NewVehicle {
@@ -202,6 +203,34 @@ export class FuelTrackerStore {
     });
     await repos.fillUps.put(record);
     return record;
+  }
+
+  /**
+   * Writes fill-ups read from another app's CSV (#180) onto `vehicleId`, and
+   * skips the ones the car already has — same day, odometer within a mile,
+   * volume within 0.5% (`withoutDuplicates`) — so importing a file twice adds
+   * nothing. Drafts again, so nothing ungated is written. Checked and written
+   * in one transaction: a car deleted meanwhile is refused with `StaleEdit`,
+   * and nothing is written.
+   */
+  async importFillUps(
+    drafts: readonly FuelEntryDraft[],
+    vehicleId: string,
+  ): Promise<{ written: number; duplicates: number }> {
+    return atomically(this.repos, async (r) => {
+      if ((await r.vehicles.get(vehicleId)) === undefined) throw new StaleEdit('import-car-gone');
+      const existing = (await r.fillUps.listForVehicle(vehicleId)).map((row) => ({
+        date: row.date,
+        odometer: row.odometer,
+        gallons: row.gallons,
+      }));
+      const { fresh, duplicates } = withoutDuplicates(
+        drafts.map((draft, line) => ({ line, draft })),
+        existing,
+      );
+      for (const { draft } of fresh) await this.writeFillUp(r, draft, vehicleId);
+      return { written: fresh.length, duplicates };
+    });
   }
 
   /**

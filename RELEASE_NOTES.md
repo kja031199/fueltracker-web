@@ -11,6 +11,22 @@ request. Every pull request that closes an issue adds its note here — the
 
 ## 2026-12-12
 
+- **Bring your history over from another app.** In Settings → Backup, *Import
+  a file* now takes a CSV exported by Fuelly or any other app. A Fuelly file is
+  recognised; for any other you say which column is the date, odometer, volume
+  and price. You see the first rows, pick your units and the car — or name a
+  new one — and nothing is saved until you press *Import*. Dates that could be
+  read either way are asked about, rows that can't be read are listed with the
+  reason, and importing the same file twice adds nothing.
+  *Technical:* `src/data/foreignCsv.ts` (part 1, PR #203) reads and converts
+  every row through `makeFuelEntryDraft`; `classifyCsv` sends FuelTracker's own
+  CSV to `parseCsv` as before; a CSV over `MAX_FOREIGN_CSV_BYTES` is refused
+  before it is read; `FuelTrackerStore.importFillUps` skips duplicates and
+  writes in one transaction; the preview is `ForeignImport.tsx` and
+  `ColumnMappingStep.tsx`, offering only your own cars. Mutations in
+  `180-foreign-csv.json` and `180-import-preview.json`.
+  [#180](https://github.com/kja031199/fueltracker-web/issues/180) · [PR #204](https://github.com/kja031199/fueltracker-web/pull/204)
+
 - **Nothing you see changes.** The app's Google sign-in and database key now
   work only from the app's own website, and only for what the app uses.
   *Technical:* the Firebase console settings are recorded in

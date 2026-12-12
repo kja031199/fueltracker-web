@@ -21,6 +21,8 @@ const MESSAGES = {
   'service-car-gone': 'The car this service belongs to is no longer in your log, so the changes were not saved.',
   // A car's service intervals (#6), set on a car deleted meanwhile.
   'intervals-car-gone': 'This car is no longer in your log, so its service intervals were not saved.',
+  // Fill-ups imported from another app's CSV (#180), into a car deleted meanwhile.
+  'import-car-gone': 'That car is no longer in your log, so nothing was imported.',
 } as const;
 
 export type StaleEditReason = keyof typeof MESSAGES;

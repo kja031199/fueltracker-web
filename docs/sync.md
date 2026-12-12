@@ -595,14 +595,22 @@ reported rather than written, and one bad row does not cost you the other nine
 hundred. Imported service records go through theirs, `makeServiceDraft`, the
 same way.
 
-Another app's CSV (#180) is read by `src/data/foreignCsv.ts`, which is not on
-a screen yet: a Fuelly export is recognised by its documented columns, any
-other file by a column mapping the user picks. Units are converted to canonical
-with the form's own functions, a slash date that reads both month- and
-day-first is asked about rather than guessed, a row with any unreadable field
-is refused whole with its line and reason, and a row matching one the car
-already has (same day, odometer within a mile, volume within 0.5%) is skipped
-and counted, so importing a file twice adds nothing.
+Another app's CSV (#180) is read by `src/data/foreignCsv.ts` and imported from
+Settings → Backup → *Import a file*. A CSV with every column of FuelTracker's
+own imports as it always did; any other opens a preview. A CSV over 15 MB is
+refused on its size before it is read, and a longer text or more than 10,000
+rows before it is split. A Fuelly export is recognised by its documented
+columns, any other file by a column mapping the user picks, while its first
+rows are shown. Units are converted to canonical with the form's own
+functions, a slash date that reads both month- and day-first is asked about
+rather than guessed, and a row with any unreadable field is refused whole and
+listed with its line and reason. Nothing is written until the user presses
+*Import*, into one of their own cars or a new one — never a car shared with
+them. The store's `importFillUps` then skips a row matching one the car already
+has (same day, odometer within a mile, volume within 0.5%) and counts it, in
+the same transaction, so importing a file twice adds nothing. Fuelio and
+Drivvo are not recognised yet: their column names are not published, so their
+files go through the mapping step.
 
 Sync is deferred, not designed away. Every stored row carries four fields from
 its very first write, even though three of them are not read yet, because they
