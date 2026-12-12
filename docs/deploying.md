@@ -291,7 +291,7 @@ dismissed as tolerable risk, for these reasons:
 
 | Alerts | Package | Why it stays |
 |---|---|---|
-| #28–#35, #37, #42–#51, #55 | `tar` 7 | Crafted-archive extraction: path escapes, hangs, crashes, memory exhaustion. The fix is `tar` 8, and `firebase-tools` accepts `^7.5`. The deploy extracts no archive anybody else made: it uploads our own `dist/` and rules, and installs with `--ignore-scripts` |
+| #28–#35, #37, #42–#51, #55, #71, #72 | `tar` 7 | Crafted-archive extraction: path escapes, hangs, crashes, memory exhaustion. The fix is `tar` 8, and `firebase-tools` accepts `^7.5`. The deploy extracts no archive anybody else made: it uploads our own `dist/` and rules, and installs with `--ignore-scripts`. `firebase-tools` itself only calls `tar.create` (App Hosting, which this app does not use), never `tar.x` |
 | #2 | `@opentelemetry/core` 1 | Unbounded W3C Baggage parsing, through `@google-cloud/pubsub`, which a hosting-and-rules deploy never calls |
 | #1 | `uuid` 9 | A missing bounds check when a caller passes its own buffer to v3/v5/v6, through `gaxios`; the fix is `uuid` 11 |
 | #24, #40 | `minimatch` | A denial of service from crafted glob patterns, and `escape()` matching more or less than its input. The CLI matches only our own `firebase.json` globs. The fix is `minimatch` 11, a major for every copy in this tree |
