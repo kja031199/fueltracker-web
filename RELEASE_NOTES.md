@@ -11,6 +11,20 @@ request. Every pull request that closes an issue adds its note here — the
 
 ## 2026-12-12
 
+- **Nothing you see changes.** The app's Google sign-in and database key now
+  work only from the app's own website, and only for what the app uses.
+  *Technical:* the Firebase console settings are recorded in
+  `docs/deploying.md`, checked on Dec 12:
+  - Google is the only sign-in provider;
+  - `localhost` is removed from the authorized domains;
+  - the browser API key is limited to the two hosting origins and to the
+    Identity Toolkit, Token Service and Cloud Firestore APIs (it had about
+    25);
+  - sign-in was verified in a private window afterwards.
+
+  App Check stays deferred.
+  [#186](https://github.com/kja031199/fueltracker-web/issues/186) · [PR #202](https://github.com/kja031199/fueltracker-web/pull/202)
+
 - **Nothing you see changes.** The project's automatic helper is now stopped,
   not just told, before it merges a change to the deploy setup, the database's
   security rules or its own instructions.
