@@ -57,7 +57,7 @@ owner's machine could open a genuine Google popup for it.
    pinned CLI:
 
    ```bash
-   npm ci --prefix .github/firebase-cli
+   npm ci --prefix .github/firebase-cli --ignore-scripts
    .github/firebase-cli/node_modules/.bin/firebase login
    .github/firebase-cli/node_modules/.bin/firebase deploy \
      --only firestore:rules --project <your-dev-project-id>
@@ -214,7 +214,7 @@ arrived with #6):
 
 ```bash
 git checkout main && git pull                          # firestore.indexes.json arrived in #72
-npm ci --prefix .github/firebase-cli                   # the pinned CLI — not installed by `npm ci`
+npm ci --prefix .github/firebase-cli --ignore-scripts  # the pinned CLI — not installed by `npm ci`
 .github/firebase-cli/node_modules/.bin/firebase login  # once per machine; opens a browser
 .github/firebase-cli/node_modules/.bin/firebase deploy --only firestore:indexes --project <project-id>
 ```
@@ -222,7 +222,10 @@ npm ci --prefix .github/firebase-cli                   # the pinned CLI — not 
 The second line is the one that is easy to miss: the CLI has its own manifest in
 `.github/firebase-cli/`, kept out of the app's dependencies, so the path in the
 last line does not exist until it has been installed — the shell says `no such
-file or directory`. The index then builds for a few minutes (Firebase console →
+file or directory`. `--ignore-scripts` is how CI installs it too: nothing in
+that tree needs an install script, and skipping them keeps a dependency's
+script from running on your machine (it is also why the `tar` alerts below do
+not reach the deploy). The index then builds for a few minutes (Firebase console →
 Firestore → Indexes) and is in use once it shows **Enabled**. If the deploy asks
 whether to delete indexes that are not in the file, answer **No**: there should
 be none, and one made by hand in the console would go.

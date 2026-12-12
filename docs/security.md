@@ -126,9 +126,10 @@ Most are build tooling and test infrastructure — vite, vitest, workbox-build a
 its rollup plugins — which run on a developer's machine and on CI runners, never
 in anyone's browser.
 
-**Four are in the production tree and all are one root cause**:
-`@grpc/grpc-js`, reached through `@firebase/firestore`. They are **accepted**,
-for three reasons together:
+**Four were in the production tree, all one root cause, and are now fixed**:
+`@grpc/grpc-js` 1.9.16, reached through `@firebase/firestore`, which pinned it
+at `~1.9`. They were **accepted** until a fix could be applied in range, for
+three reasons together:
 
 1. `grpc-js` is Firestore's **Node** transport. `@firebase/firestore`'s
    `exports` map sends the `browser` condition to a different entry that uses
@@ -137,10 +138,10 @@ for three reasons together:
    leaking handler errors to clients. This project runs no server. The only
    place grpc-js executes here is the rules test suite, in Node, against a local
    emulator.
-3. **There is no fix to apply.** `npm audit` reports one as available, but
-   `firebase` is already at the latest published version, so the "fix" resolves
-   to a major change that would most plausibly *downgrade* it — making the app
-   less current while reporting success. This is the concrete reason
+3. **There was no fix to apply.** `npm audit` reported one, but `firebase` was
+   already at the latest published version, so the "fix" resolved to a major
+   change that would most plausibly *downgrade* it — making the app less
+   current while reporting success. This is the concrete reason
    `npm audit fix --force` is not run here.
 
 **@trap #19 — Do not run `npm audit fix`**, here or in `.github/firebase-cli/`:
@@ -148,21 +149,18 @@ it reports success while downgrading the package it claims to fix. None of the
 findings reaches a browser, which was checked by grepping the built chunks, not
 inferred from names.
 
-Revisit when `firebase` publishes a release that moves off the affected
-`@grpc/grpc-js`.
-
-The four, for the record, so they are not re-triaged each time `npm audit
---omit=dev` shows them (#82): `@grpc/grpc-js` 1.9.16 against
-[GHSA-m9gg-hp2v-232j](https://github.com/advisories/GHSA-m9gg-hp2v-232j) and
-[GHSA-f596-whhp-79r4](https://github.com/advisories/GHSA-f596-whhp-79r4)
-(affected `<= 1.13.5`), counted again through `@firebase/firestore`,
-`@firebase/firestore-compat` and `firebase`. The built chunks were grepped
-again: the only `grpc` in them is a Firestore setting's name,
-`grpcFlowControlWindow`, not the library. **An `overrides` entry forcing
-`@grpc/grpc-js >= 1.13.6` was considered and not added**: it would run
-Firestore's Node transport — used here only by the rules tests — on a version
-`@firebase/firestore` was never released against, to silence advisories about
-a server this project does not run.
+**Fixed by `firebase` 13.5.0** (published 2026-12-09, inside the declared
+`^13.1.0`): it brings `@firebase/firestore` 4.21.0, which depends on
+`@grpc/grpc-js` `~1.14.7`, past both advisories
+([GHSA-m9gg-hp2v-232j](https://github.com/advisories/GHSA-m9gg-hp2v-232j),
+[GHSA-f596-whhp-79r4](https://github.com/advisories/GHSA-f596-whhp-79r4),
+affected `< 1.13.6`). The built chunks were grepped again after the update: no
+`grpc-js` in any of them; the only `grpc` is a Firestore setting's name,
+`grpcFlowControlWindow`. **An `overrides` entry forcing a newer `@grpc/grpc-js`
+was considered before that release and not added**: it would have run
+Firestore's Node transport on a version `@firebase/firestore` was never
+released against, to silence advisories about a server this project does not
+run. Waiting for the SDK to move was the right trade, and it did.
 
 **Tried and rejected:** `vite-plugin-pwa` 1 → 2, on the theory that it would
 pull a newer workbox and clear eight findings at once. It does not — 2.0.0
@@ -185,7 +183,7 @@ that batch too, the service worker included.
 | #15, #17–#20 | `undici` (jsdom, tests only) | Fixed: 8.14.1 |
 | #8–#11 | `fast-uri` (ajv in workbox-build) | Fixed: 3.1.9 |
 | #7, #12 | `serialize-javascript` (the build's terser plugin) | Fixed: 7.1.5 |
-| #5, #6 | `@grpc/grpc-js` | Dismissed, tolerable risk: the Node transport above. `@firebase/firestore` still pins `~1.9`, so no fix can be applied |
+| #5, #6 | `@grpc/grpc-js` | Fixed: 1.14.7, through `firebase` 13.5.0. Dismissed as tolerable risk on 2026-12-12 before that release was noticed, and reopened so the fix closes them |
 | #25, #58 | `minimatch` 10 (workbox-build's `glob`) | Dismissed, tolerable risk: a denial of service from crafted glob patterns, and `escape()` matching more or less than its input. This build tool only ever sees this repository's own patterns, and never escapes one. The fix is `minimatch` 11, a major that `glob` 11, and so `workbox-build`, does not accept |
 | #68 | `glob` 11 (workbox-build) | Dismissed, tolerable risk: an absolute `ignore` pattern is skipped when the root path contains braces. The precache globs and root are ours, and contain none. The fix is `glob` 14, a major `workbox-build` does not accept |
 | #57, #66, #67 | `cross-spawn` (dev tooling) | Fixed: 7.1.2 |

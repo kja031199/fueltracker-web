@@ -30,7 +30,7 @@ is in (#97):
 | `unit` | every other `*.test.ts`, on Node | `npm test` | nothing but Node |
 | `dom` | every `*.test.tsx`, and `*.dom.test.ts`, on jsdom | `npm test` | nothing but Node |
 | `build` | `*.build.test.ts` — they read `dist/` | `npm run test:build` | a build, which the script makes first |
-| `rules` | `*.emulator.test.ts` | `npm run test:rules` | the Firestore emulator, which the script starts; install its CLI once with `npm ci --prefix .github/firebase-cli` |
+| `rules` | `*.emulator.test.ts` | `npm run test:rules` | the Firestore emulator, which the script starts; install its CLI once with `npm ci --prefix .github/firebase-cli --ignore-scripts` |
 
 The `build` and `rules` projects **fail** without what they need, with a
 message naming the script, rather than skipping: they used to skip in every
