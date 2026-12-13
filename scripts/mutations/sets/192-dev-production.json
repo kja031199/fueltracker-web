@@ -1,0 +1,62 @@
+{
+  "title": "#192 A development build refuses the production project, and a partial config is no config",
+  "tests": [
+    "src/data/firebase/settings.test.ts"
+  ],
+  "mutations": [
+    {
+      "name": "the import.meta.env.DEV signal dropped",
+      "file": "src/data/firebase/settings.ts",
+      "from": "return where.dev || isLocalHostname(where.hostname);",
+      "to": "return isLocalHostname(where.hostname);"
+    },
+    {
+      "name": "the hostname signal dropped",
+      "file": "src/data/firebase/settings.ts",
+      "from": "return where.dev || isLocalHostname(where.hostname);",
+      "to": "return where.dev;"
+    },
+    {
+      "name": "the project id compared as written",
+      "file": "src/data/firebase/settings.ts",
+      "from": "settings.projectId.trim().toLowerCase() !== PRODUCTION_PROJECT_ID",
+      "to": "settings.projectId !== PRODUCTION_PROJECT_ID"
+    },
+    {
+      "name": "any name containing localhost is local",
+      "file": "src/data/firebase/settings.ts",
+      "from": "host.endsWith('.localhost')",
+      "to": "host.includes('localhost')"
+    },
+    {
+      "name": "the loopback pattern unanchored at the end",
+      "file": "src/data/firebase/settings.ts",
+      "from": "/^127(\\.\\d{1,3}){3}$/",
+      "to": "/^127(\\.\\d{1,3}){3}/"
+    },
+    {
+      "name": "bracketed IPv6 loopback not local",
+      "file": "src/data/firebase/settings.ts",
+      "from": "    host === '[::1]' ||\n",
+      "to": ""
+    },
+    {
+      "name": "the hostname compared as written",
+      "file": "src/data/firebase/settings.ts",
+      "from": "const host = hostname.trim().toLowerCase();",
+      "to": "const host = hostname;"
+    },
+    {
+      "name": "a partial config counts as configured",
+      "file": "src/data/firebase/settings.ts",
+      "from": "REQUIRED.some((key) => settings[key].trim() === '')",
+      "to": "REQUIRED.every((key) => settings[key].trim() === '')"
+    },
+    {
+      "name": "a blank value counts as configured",
+      "file": "src/data/firebase/settings.ts",
+      "from": "settings[key].trim() === ''",
+      "to": "settings[key] === ''"
+    }
+  ]
+}
