@@ -8,16 +8,21 @@ import { TEXT_LIMITS } from '../domain/textLimits';
 import { makeStore, draft } from '../test/fixtures';
 import { FuelTrackerDatabase } from './db';
 import { dexieRepositories } from './dexieRepository';
-import { exportSnapshot, importBackup } from './backup';
+import { exportSnapshot, importBackup as mergeAt } from './backup';
 import { parseBackupFile, parseJsonBackup, toJsonBackup } from './backupFormat';
 import type { FillUpRecord, PendingFillUpRecord, ServiceRecord, VehicleRecord } from './records';
 import { InMemoryRepository } from './repository';
 import type { Repositories } from './repository';
+import type { Snapshot } from './records';
 import { SCHEMA_VERSION } from './records';
 import { validateService } from './recordValidation';
 import { FuelTrackerStore } from './store';
 import { StaleEdit } from './staleEdit';
 import { isScrubbed, tombstoneService } from './tombstone';
+
+/** A merge judged against a fixed day, unless a test gives its own `now` (#193). */
+const importBackup = (repos: Repositories, snapshot: Snapshot, now = new Date(2026, 11, 13)) =>
+  mergeAt(repos, snapshot, now);
 
 /**
  * Service records in storage (#6, part 2): the Dexie table, the store's

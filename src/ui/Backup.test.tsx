@@ -144,6 +144,34 @@ describe('importing', () => {
     // ...and the good row still landed.
     await waitFor(async () => expect(await store.fillUps('v1')).toHaveLength(1));
   });
+  test('keeps a row dated out of range, and says so (#193)', async () => {
+    // A restore is not an entry: the row is kept as it was, but a 2062 typed
+    // for 2026 would otherwise sit unnoticed at the top of every list.
+    const user = userEvent.setup();
+    const store = makeStore();
+    await renderSettings(store);
+
+    const csv =
+      'id,vehicle_id,date_iso,odometer_miles,gallons,price_per_gallon\n' +
+      'f1,v1,2025-01-15T00:00:00Z,10000,10,3.5\n' +
+      'f2,v1,2062-01-20T00:00:00Z,10400,10,3.5\n';
+    await importFile(user, new File([csv], 'export.csv', { type: 'text/csv' }));
+
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      /1 row is dated before 1990 or in the future and was kept as it is — check its date/i,
+    );
+    await waitFor(async () => expect(await store.fillUps('v1')).toHaveLength(2));
+  });
+
+  test('says nothing about dates when every row is in range', async () => {
+    const user = userEvent.setup();
+    await renderSettings(makeStore());
+    const csv =
+      'id,vehicle_id,date_iso,odometer_miles,gallons,price_per_gallon\nf1,v1,2025-01-15T00:00:00Z,10000,10,3.5\n';
+    await importFile(user, new File([csv], 'export.csv', { type: 'text/csv' }));
+    expect(await screen.findByRole('status')).toHaveTextContent(/imported 1 fill-up/i);
+    expect(screen.getByRole('status')).not.toHaveTextContent(/dated/i);
+  });
 });
 
 describe('the storage warning', () => {

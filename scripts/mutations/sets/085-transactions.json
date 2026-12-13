@@ -40,8 +40,8 @@
     {
       "name": "import not atomic",
       "file": "src/data/backup.ts",
-      "from": "  return atomically(repos, (inside) => merge(inside, snapshot, tieBreak));",
-      "to": "  return merge(repos, snapshot, tieBreak);"
+      "from": "  return atomically(repos, (inside) => merge(inside, snapshot, now, tieBreak));",
+      "to": "  return merge(repos, snapshot, now, tieBreak);"
     },
     {
       "name": "merge ignores earlier duplicate",

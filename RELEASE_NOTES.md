@@ -11,6 +11,24 @@ request. Every pull request that closes an issue adds its note here — the
 
 ## 2026-12-13
 
+- **Dates must be real: from 1990 up to today.** A fill-up or service you
+  enter or edit can no longer be dated before 1990 or more than a day ahead;
+  the date field says so and the save stays off. A service typed as 2062 for
+  2026 used to be kept and push that service's due date decades out, silencing
+  its Overdue and Due soon reminders. Rows you already have are never refused
+  for their date: a restored backup or a sync keeps them and now says how many
+  are dated out of range, so you can fix them.
+  *Technical:* one rule in `src/domain/entryDate.ts`, shared by both write
+  gates (a required `now: Date | null`; `null` only for stored rows), links,
+  another app's CSV and photo EXIF; `serviceDue` skips a service dated more
+  than a day ahead. `importBackup` counts live rows written out of range
+  (`ImportSummary.datedOutOfRange`, against the wall clock), shown in
+  `BackupSection.tsx` and the sync notes (`useSync.ts`). Mutations in
+  `193-entry-dates.json` and `193-date-report.json`.
+  [#193](https://github.com/kja031199/fueltracker-web/issues/193) ·
+  [PR #210](https://github.com/kja031199/fueltracker-web/pull/210) ·
+  [PR #211](https://github.com/kja031199/fueltracker-web/pull/211)
+
 - **A scanned receipt takes the photo's date when none is printed.** When you
   fill the form in from a receipt photo and the receipt shows no date, the
   date now comes from when the photo was taken. A date printed on the receipt

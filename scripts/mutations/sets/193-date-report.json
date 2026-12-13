@@ -1,0 +1,71 @@
+{
+  "title": "#193 A stored, restored or pulled row dated out of range is kept and reported",
+  "tests": [
+    "src/data/backup.test.ts",
+    "src/data/replica.test.ts",
+    "src/ui/Backup.test.tsx",
+    "src/ui/Auth.test.tsx"
+  ],
+  "mutations": [
+    {
+      "name": "out-of-range rows not counted",
+      "file": "src/data/backup.ts",
+      "from": "    if (row.deletedAt === null && !isPlausibleEntryDate(new Date(row.date), now)) datedOutOfRange += 1;",
+      "to": "    if (row.deletedAt === null && isPlausibleEntryDate(new Date(row.date), now) && false) datedOutOfRange += 1;"
+    },
+    {
+      "name": "tombstones counted",
+      "file": "src/data/backup.ts",
+      "from": "    if (row.deletedAt === null && !isPlausibleEntryDate(new Date(row.date), now)) datedOutOfRange += 1;",
+      "to": "    if (!isPlausibleEntryDate(new Date(row.date), now)) datedOutOfRange += 1;"
+    },
+    {
+      "name": "every row counted, in range or not",
+      "file": "src/data/backup.ts",
+      "from": "    if (row.deletedAt === null && !isPlausibleEntryDate(new Date(row.date), now)) datedOutOfRange += 1;",
+      "to": "    if (row.deletedAt === null) datedOutOfRange += 1;"
+    },
+    {
+      "name": "counted before the gate, so a rejected or stale row is reported",
+      "file": "src/data/backup.ts",
+      "from": "      if (checks.storable !== undefined && !checks.storable(row)) continue;\n",
+      "to": "      if (checks.storable !== undefined && !checks.storable(row)) continue;\n      checks.written?.(row);\n"
+    },
+    {
+      "name": "fill-ups not reported",
+      "file": "src/data/backup.ts",
+      "from": "      return true;\n    },\n    written: noteDate,\n  });\n\n  // Submissions",
+      "to": "      return true;\n    },\n  });\n\n  // Submissions"
+    },
+    {
+      "name": "services not reported",
+      "file": "src/data/backup.ts",
+      "from": "      return true;\n    },\n    written: noteDate,\n  });\n\n  return {",
+      "to": "      return true;\n    },\n  });\n\n  return {"
+    },
+    {
+      "name": "the file import judged by a fixed day, not the store's clock",
+      "file": "src/data/store.ts",
+      "from": "return importBackup(this.repos, snapshot, new Date(this.clock.wall()));",
+      "to": "return importBackup(this.repos, snapshot, new Date());"
+    },
+    {
+      "name": "the sync note dropped",
+      "file": "src/ui/useSync.ts",
+      "from": "      if (datedOutOfRange > 0) notes.push(datedOutOfRangeText(datedOutOfRange, true, locale.current));\n",
+      "to": ""
+    },
+    {
+      "name": "the backup screen says nothing",
+      "file": "src/ui/settings/BackupSection.tsx",
+      "from": "(summary.datedOutOfRange > 0 ? ` ${datedOutOfRangeText(summary.datedOutOfRange, false, locale)}.` : '')",
+      "to": "''"
+    },
+    {
+      "name": "the backup screen speaks when every date is in range",
+      "file": "src/ui/settings/BackupSection.tsx",
+      "from": "(summary.datedOutOfRange > 0 ?",
+      "to": "(summary.datedOutOfRange >= 0 ?"
+    }
+  ]
+}

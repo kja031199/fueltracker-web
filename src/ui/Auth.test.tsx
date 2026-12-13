@@ -275,6 +275,53 @@ describe('the account section', () => {
     await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent(/could not be uploaded/i));
   });
 
+  test('a pulled row dated out of range is kept and reported (#193)', async () => {
+    // Another device, or a shared car's member, can hold a 2062 service. It is
+    // not refused, so nothing is lost, but it is said, because it silences
+    // that kind's reminder until its date is fixed.
+    const remote = new InMemoryRemoteStore({
+      vehicles: [],
+      fillUps: [],
+      pendingFillUps: [],
+      services: [
+        {
+          id: 's-2062',
+          updatedAt: 900,
+          deletedAt: null,
+          schemaVersion: 1,
+          vehicleId: 'v1',
+          date: new Date(2062, 0, 1).getTime(),
+          kind: 'oil',
+          odometer: 9_000,
+          title: '',
+          cost: 40,
+          shop: '',
+          notes: '',
+          receiptImageData: null,
+          enteredBy: null,
+        },
+      ],
+    });
+    const store = makeStore();
+    await store.addVehicle({ name: 'Civic' });
+
+    render(
+      <App
+        store={store}
+        auth={new StubAuthProvider({ status: 'signedIn', user: USER }, USER)}
+        remote={remote}
+        initialTab="settings"
+      />,
+    );
+
+    await waitFor(() =>
+      expect(screen.getByRole('status')).toHaveTextContent(
+        /1 row from your account is dated before 1990 or in the future and was kept as it is — check its date/i,
+      ),
+    );
+    expect(await store.replica.rowsById('services', ['s-2062'])).toHaveLength(1);
+  });
+
   test('a refusal closes the app rather than showing a status line', async () => {
     // Supersedes the assertion added in #40, which checked that the refusal
     // *message* reached the Settings status line. Since #41 a refusal replaces
