@@ -11,6 +11,22 @@ request. Every pull request that closes an issue adds its note here — the
 
 ## 2026-12-13
 
+- **A scanned receipt takes the photo's date when none is printed.** When you
+  fill the form in from a receipt photo and the receipt shows no date, the
+  date now comes from when the photo was taken. A date printed on the receipt
+  still wins, and a photo date in the future or before 1990 is ignored. Until
+  now the photo's date was never read, so such a scan suggested no date.
+  *Technical:* exifr's `mini` build has no tag dictionary, so asking it for
+  `DateTimeOriginal` by name threw and every photo came back dateless.
+  `src/ui/photoMetadata.ts` now asks for tags 36867 and 36868 by number (GPS
+  still off), and the pure `src/domain/scanning/exifDate.ts` parses the EXIF
+  string as local time and applies the guard; `src/test/exifJpeg.ts` builds a
+  real EXIF JPEG for the tests. Mutations in `192-photo-metadata.json`.
+  [#207](https://github.com/kja031199/fueltracker-web/issues/207) ·
+  [#192](https://github.com/kja031199/fueltracker-web/issues/192) ·
+  [#196](https://github.com/kja031199/fueltracker-web/issues/196) ·
+  [PR #209](https://github.com/kja031199/fueltracker-web/pull/209)
+
 - **Delete your data.** Settings → *Delete my data* erases every car, fill-up,
   service, receipt photo and location in your account and on this device, then
   signs you out. It offers a backup first and asks you to type `DELETE`. Your

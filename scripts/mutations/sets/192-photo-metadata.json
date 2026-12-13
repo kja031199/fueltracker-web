@@ -1,0 +1,94 @@
+{
+  "title": "#192 #207 A photo's capture date is read from its EXIF tags and refused when it cannot be a past purchase",
+  "tests": [
+    "src/domain/scanning/exifDate.test.ts",
+    "src/ui/photoMetadata.dom.test.ts",
+    "src/ui/importReceipt.dom.test.ts"
+  ],
+  "mutations": [
+    {
+      "name": "a future date let through",
+      "file": "src/domain/scanning/exifDate.ts",
+      "from": "  if (date.getTime() > now.getTime() + SKEW_MS) return false;\n",
+      "to": ""
+    },
+    {
+      "name": "two days of clock skew",
+      "file": "src/domain/scanning/exifDate.ts",
+      "from": "const SKEW_MS = 86_400_000;",
+      "to": "const SKEW_MS = 2 * 86_400_000;"
+    },
+    {
+      "name": "a date before 1990 let through",
+      "file": "src/domain/scanning/exifDate.ts",
+      "from": "const EARLIEST_YEAR = 1990;",
+      "to": "const EARLIEST_YEAR = 0;"
+    },
+    {
+      "name": "the plausibility guard skipped",
+      "file": "src/domain/scanning/exifDate.ts",
+      "from": "    if (date !== null && plausible(date, now)) return date;",
+      "to": "    if (date !== null) return date;"
+    },
+    {
+      "name": "an overflowing date rolled over rather than refused",
+      "file": "src/domain/scanning/exifDate.ts",
+      "from": "  return exact ? date : null;",
+      "to": "  return date;"
+    },
+    {
+      "name": "text around the date accepted",
+      "file": "src/domain/scanning/exifDate.ts",
+      "from": "const EXIF_DATE = /^(\\d{4}):(\\d{2}):(\\d{2}) (\\d{2}):(\\d{2}):(\\d{2})\\s*$/;",
+      "to": "const EXIF_DATE = /(\\d{4}):(\\d{2}):(\\d{2}) (\\d{2}):(\\d{2}):(\\d{2})/;"
+    },
+    {
+      "name": "CreateDate preferred to DateTimeOriginal",
+      "file": "src/domain/scanning/exifDate.ts",
+      "from": "  for (const tag of [DATE_TIME_ORIGINAL, CREATE_DATE]) {",
+      "to": "  for (const tag of [CREATE_DATE, DATE_TIME_ORIGINAL]) {"
+    },
+    {
+      "name": "the fallback dropped",
+      "file": "src/domain/scanning/exifDate.ts",
+      "from": "  for (const tag of [DATE_TIME_ORIGINAL, CREATE_DATE]) {",
+      "to": "  for (const tag of [DATE_TIME_ORIGINAL]) {"
+    },
+    {
+      "name": "an inherited tag read",
+      "file": "src/domain/scanning/exifDate.ts",
+      "from": "    if (!Object.hasOwn(tags, tag)) continue;\n",
+      "to": ""
+    },
+    {
+      "name": "an array read as tags",
+      "file": "src/domain/scanning/exifDate.ts",
+      "from": "  if (typeof tags !== 'object' || tags === null || Array.isArray(tags)) return null;",
+      "to": "  if (typeof tags !== 'object' || tags === null) return null;\n  if (Array.isArray(tags)) return exifCaptureDate({ [DATE_TIME_ORIGINAL]: tags[0] }, now);"
+    },
+    {
+      "name": "the tags asked for by name, as before #207",
+      "file": "src/ui/photoMetadata.ts",
+      "from": "  exif: [DATE_TIME_ORIGINAL, CREATE_DATE],",
+      "to": "  exif: ['DateTimeOriginal', 'CreateDate'],"
+    },
+    {
+      "name": "the photo's date beats the printed one",
+      "file": "src/ui/importReceipt.ts",
+      "from": "      date: receipt.purchaseDate ?? capturedAt,",
+      "to": "      date: capturedAt ?? receipt.purchaseDate,"
+    },
+    {
+      "name": "the photo's date never used when the receipt prints none",
+      "file": "src/ui/importReceipt.ts",
+      "from": "      date: receipt.purchaseDate ?? capturedAt,",
+      "to": "      date: receipt.purchaseDate,"
+    },
+    {
+      "name": "the photo's date dropped when nothing could be read",
+      "file": "src/ui/importReceipt.ts",
+      "from": "        date: capturedAt,",
+      "to": "        date: null,"
+    }
+  ]
+}
