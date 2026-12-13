@@ -130,7 +130,8 @@ export interface FuelLog extends Omit<AppData, 'reload'> {
    * A file that cannot be read imports nothing and says why. Another app's
    * CSV (#180) is not imported: it comes back as `foreign`, for the preview to
    * import through `importFillUps` once the reader confirms. A CSV over
-   * `MAX_FOREIGN_CSV_BYTES` is refused before it is read.
+   * `MAX_FOREIGN_CSV_BYTES`, or a backup over `MAX_BACKUP_FILE_BYTES` (#189),
+   * is refused before it is read.
    */
   importFile(file: File): Promise<FileImport>;
 }

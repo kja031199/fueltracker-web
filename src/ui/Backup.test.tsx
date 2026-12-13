@@ -88,6 +88,10 @@ describe('exporting', () => {
 });
 
 describe('importing', () => {
+  // The message says 100 MB, so the cap is pinned here as a number, not read
+  // from the constant it checks (#189).
+  const BACKUP_CAP = 100 * 1024 * 1024;
+
   async function importFile(user: ReturnType<typeof userEvent.setup>, file: File): Promise<void> {
     const input = document.querySelector<HTMLInputElement>('input[type="file"]');
     if (input === null) throw new Error('no file input');
@@ -126,6 +130,33 @@ describe('importing', () => {
     await importFile(user, new File(['{ truncated'], 'notes.json', { type: 'application/json' }));
     expect(await screen.findByText(/not valid JSON/i)).toBeInTheDocument();
     expect(await store.vehicles()).toHaveLength(0);
+  });
+
+  test('a backup over the size cap is refused before it is read (#189)', async () => {
+    const user = userEvent.setup();
+    const store = makeStore();
+    await renderSettings(store);
+    const file = new File(['{}'], 'fueltracker-huge.json', { type: 'application/json' });
+    Object.defineProperty(file, 'size', { value: BACKUP_CAP + 1 });
+    const read = vi.spyOn(file, 'text');
+
+    await importFile(user, file);
+
+    expect(await screen.findByText(/over 100 MB/i)).toBeInTheDocument();
+    expect(read).not.toHaveBeenCalled();
+    expect(await store.vehicles()).toHaveLength(0);
+  });
+
+  test('a backup at the size cap is still read (#189)', async () => {
+    const user = userEvent.setup();
+    await renderSettings(makeStore());
+    const file = new File(['{ truncated'], 'fueltracker-big.json', { type: 'application/json' });
+    Object.defineProperty(file, 'size', { value: BACKUP_CAP });
+
+    await importFile(user, file);
+
+    expect(await screen.findByText(/not valid JSON/i)).toBeInTheDocument();
+    expect(screen.queryByText(/over 100 MB/i)).not.toBeInTheDocument();
   });
 
   test('reports the rows it could not import instead of failing silently', async () => {

@@ -52,9 +52,9 @@ import type { makeServiceIntervals } from '../domain/serviceDue';
 import type { Submission } from '../data/fillUpLink';
 import { useAppData } from './useAppData';
 import { saveCsvExport, saveJsonBackup } from './exportBackup';
-import { parseBackupFile } from '../data/backupFormat';
+import { MAX_BACKUP_FILE_BYTES, parseBackupFile } from '../data/backupFormat';
 import { MAX_FOREIGN_CSV_BYTES, classifyCsv } from '../data/foreignCsv';
-import { tableProblemText } from './importWording';
+import { BACKUP_TOO_LARGE, tableProblemText } from './importWording';
 import { useBackupNudge } from './backupNudge';
 import type { SyncStatus } from './useSync';
 import { useSync } from './useSync';
@@ -220,9 +220,10 @@ export function FuelLogProvider({
       exportCsv: () => saveCsvExport(store),
       importFile: async (file: File): Promise<FileImport> => {
         const isCsv = file.name.toLowerCase().endsWith('.csv');
-        // Refused on its size, before a byte is read (#180).
+        // Refused on its size, before a byte is read (#180, #189).
         if (isCsv && file.size > MAX_FOREIGN_CSV_BYTES)
           return { summary: null, problems: [tableProblemText('too-large')] };
+        if (!isCsv && file.size > MAX_BACKUP_FILE_BYTES) return { summary: null, problems: [BACKUP_TOO_LARGE] };
         const text = await file.text();
         if (isCsv) {
           const sorted = classifyCsv(text);

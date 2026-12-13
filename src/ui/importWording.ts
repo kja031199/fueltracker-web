@@ -1,5 +1,6 @@
 /**
- * The words for importing another app's CSV (#180). `foreignCsv.ts` speaks in
+ * The words for importing another app's CSV (#180), and for a backup too
+ * large to read (#189). `foreignCsv.ts` speaks in
  * codes; this is where each one becomes a sentence, so a code added there
  * without words here fails the typecheck.
  */
@@ -12,6 +13,9 @@ const TABLE: Record<TableProblem, string> = {
   empty: 'That file is empty.',
   'no-rows': 'That file has a header but no rows.',
 };
+
+/** A JSON backup over `MAX_BACKUP_FILE_BYTES`, refused before it is read (#189). */
+export const BACKUP_TOO_LARGE = 'That backup is over 100 MB, too large to import.';
 
 export const tableProblemText = (problem: TableProblem): string => TABLE[problem];
 
