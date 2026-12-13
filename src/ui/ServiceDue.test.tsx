@@ -17,7 +17,7 @@ import { App } from './App';
 const DAY = 24 * 60 * 60 * 1000;
 
 function service(overrides: Partial<ServiceDraftInput> = {}) {
-  const made = makeServiceDraft({ date: new Date(), kind: 'oil', odometer: 10_000, cost: 80, ...overrides });
+  const made = makeServiceDraft({ now: null, date: new Date(), kind: 'oil', odometer: 10_000, cost: 80, ...overrides });
   if (made === null) throw new Error('the fixture should pass the gate');
   return made;
 }

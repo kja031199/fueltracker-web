@@ -317,6 +317,7 @@ describe('the account section', () => {
     const added = await store.addVehicle({ name: 'Civic' });
     const { makeFuelEntryDraft } = await import('../domain/fuelEntryDraft');
     const draft = makeFuelEntryDraft({
+      now: null,
       date: new Date(1_700_000_000_000),
       odometer: 10_000,
       gallons: 10,

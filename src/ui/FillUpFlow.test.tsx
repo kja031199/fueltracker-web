@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, test } from 'vitest';
 import { draftWith, makeStore, saveHasOnboarded } from '../test/fixtures';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { InMemoryRepository } from '../data/repository';
 import type { FillUpRecord, PendingFillUpRecord, ServiceRecord, VehicleRecord } from '../data/records';
@@ -331,5 +331,37 @@ describe('the list holds summaries, and editing loads the whole row (#53)', () =
 
     expect(fillUps.vehicleReads - before).toBe(1);
     expect(fillUps.wholeTableReads).toBe(0);
+  });
+});
+
+describe('the date is bounded (#193)', () => {
+  test('a fill-up dated decades ahead or before 1990 cannot be saved, and the form says why', async () => {
+    const user = userEvent.setup();
+    const store = await setUp();
+    await user.click(await screen.findByRole('button', { name: /log a fill-up/i }));
+    await user.type(screen.getByLabelText(/odometer/i), '10000');
+    await user.type(screen.getByLabelText('Gallons'), '10');
+    await user.type(screen.getByLabelText(/price per gallon/i), '3.5');
+    const save = screen.getByRole('button', { name: /save fill-up/i });
+    const date = screen.getByLabelText('Date');
+    expect(save).toBeEnabled();
+    expect(screen.queryByText(/from 1990 up to today/i)).not.toBeInTheDocument();
+
+    fireEvent.change(date, { target: { value: '2062-12-13T09:00' } });
+    expect(save).toBeDisabled();
+    expect(screen.getByText(/from 1990 up to today/i)).toBeInTheDocument();
+    expect(date).toHaveAttribute('aria-invalid', 'true');
+
+    fireEvent.change(date, { target: { value: '1989-12-31T09:00' } });
+    expect(save).toBeDisabled();
+
+    fireEvent.change(date, { target: { value: '2025-06-01T09:00' } });
+    expect(save).toBeEnabled();
+    expect(screen.queryByText(/from 1990 up to today/i)).not.toBeInTheDocument();
+    await user.click(save);
+    await waitFor(async () => {
+      const vehicles = await store.vehicles();
+      expect(await store.fillUps(vehicles[0]!.id)).toHaveLength(1);
+    });
   });
 });

@@ -122,7 +122,13 @@ describe('sharing through the real rules', () => {
   }
 
   const draft = (odometer: number) => {
-    const made = makeFuelEntryDraft({ date: new Date(2026, 0, 1), odometer, gallons: 10, pricePerGallon: 3.5 });
+    const made = makeFuelEntryDraft({
+      now: null,
+      date: new Date(2026, 0, 1),
+      odometer,
+      gallons: 10,
+      pricePerGallon: 3.5,
+    });
     if (made === null) throw new Error('fixture draft failed validation');
     return made;
   };
@@ -160,7 +166,7 @@ describe('sharing through the real rules', () => {
     // and the partner's reaches the owner, entered by the partner — and the
     // owner's private car's never leaves the owner.
     const service = (odometer: number) => {
-      const made = makeServiceDraft({ date: new Date(2026, 1, 1), kind: 'oil', odometer, cost: 80 });
+      const made = makeServiceDraft({ now: null, date: new Date(2026, 1, 1), kind: 'oil', odometer, cost: 80 });
       if (made === null) throw new Error('fixture service draft failed validation');
       return made;
     };

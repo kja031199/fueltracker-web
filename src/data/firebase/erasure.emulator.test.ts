@@ -121,7 +121,7 @@ describe('erasing an account through the real rules (#185)', () => {
   }
 
   async function service() {
-    const made = makeServiceDraft({ date: new Date(2026, 0, 2), kind: 'oil', odometer: 10_100, cost: 40 });
+    const made = makeServiceDraft({ now: null, date: new Date(2026, 0, 2), kind: 'oil', odometer: 10_100, cost: 40 });
     if (made === null) throw new Error('fixture service failed validation');
     return made;
   }

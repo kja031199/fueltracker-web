@@ -37,13 +37,14 @@
  *
  * @trap #3 — Keep the decoding order: length cap **before** decoding, base64url
  * alphabet only, fatal UTF-8, every field type-checked, ids through
- * `isStorableId`, numbers through `makeFuelEntryDraft`, a date no older than
- * 1990 and at most a day ahead. Text is cut to `LINK_TEXT_LIMITS` both ways,
- * and the form's `maxLength` matches.
+ * `isStorableId`, numbers and the date through `makeFuelEntryDraft` with `now`
+ * (a date no older than 1990 and at most a day ahead, #193). Text is cut to
+ * `LINK_TEXT_LIMITS` both ways, and the form's `maxLength` matches.
  */
 
 import { isStorableId } from './recordId';
 import type { FuelEntryDraft } from '../domain/fuelEntryDraft';
+import { ENTRY_DATE_SLACK_MS } from '../domain/entryDate';
 import { makeFuelEntryDraft } from '../domain/fuelEntryDraft';
 import { fuelGradeFromRaw } from '../domain/fuelGrade';
 import { TEXT_LIMITS, boundText } from '../domain/textLimits';
@@ -64,10 +65,8 @@ export const LINK_TEXT_LIMITS = {
   notes: 280,
 } as const;
 
-/** Dates before this are a misread or a crafted link, not a fill-up. */
-const EARLIEST_DATE = new Date(1990, 0, 1).getTime();
 /** A day of slack ahead of now: time zones and wrong clocks, not the future. */
-const FUTURE_SLACK_MS = 24 * 60 * 60 * 1000;
+const FUTURE_SLACK_MS = ENTRY_DATE_SLACK_MS;
 
 export interface FillUpRequest {
   readonly vehicleId: string;
@@ -183,7 +182,6 @@ export function decodeSubmission(payload: string, now: number = Date.now()): Dec
 
   const date = value['d'];
   if (typeof date !== 'number' || !Number.isFinite(date)) return invalid;
-  if (date < EARLIEST_DATE || date > now + FUTURE_SLACK_MS) return invalid;
 
   const full = value['f'];
   if (full !== undefined && typeof full !== 'boolean') return invalid;
@@ -191,6 +189,8 @@ export function decodeSubmission(payload: string, now: number = Date.now()): Dec
   const number = (field: unknown): number | null => (typeof field === 'number' ? field : null);
   const draft = makeFuelEntryDraft({
     date: new Date(date),
+    // From 1990 up to a day ahead: the gate's rule (#193).
+    now: new Date(now),
     odometer: number(value['o']),
     gallons: number(value['g']),
     pricePerGallon: number(value['p']),

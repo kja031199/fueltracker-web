@@ -1,3 +1,4 @@
+import { isAcceptableEntryDate } from './entryDate';
 import { MAX_RECEIPT_BYTES } from './fuelEntryDraft';
 import { TEXT_LIMITS, boundText } from './textLimits';
 
@@ -56,6 +57,8 @@ export interface ServiceDraft {
 
 export interface ServiceDraftInput {
   date: Date;
+  /** As at the fill-up gate (#193): now for a new or edited entry, `null` for a stored row. */
+  now: Date | null;
   kind: unknown;
   odometer?: number | null | undefined;
   cost: number | null | undefined;
@@ -66,15 +69,17 @@ export interface ServiceDraftInput {
 }
 
 /**
- * Build a validated draft, or `null` when the date is invalid, the kind is not
- * a stored one, the cost is missing, negative or non-finite, the odometer is
- * present but not positive and finite, or a `repair` or `other` has no title.
+ * Build a validated draft, or `null` when the date is invalid (or, for a new
+ * or edited entry, outside 1990 to a day ahead: `entryDate.ts`), the kind is
+ * not a stored one, the cost is missing, negative or non-finite, the odometer
+ * is present but not positive and finite, or a `repair` or `other` has no
+ * title.
  *
  * As at the fill-up gate, text is **shortened**, never refused (#50), and an
  * oversized receipt is dropped while the record still succeeds (#8).
  */
 export function makeServiceDraft(input: ServiceDraftInput): ServiceDraft | null {
-  if (!Number.isFinite(input.date.getTime())) return null;
+  if (!isAcceptableEntryDate(input.date, input.now)) return null;
 
   const kind = serviceKindFromRaw(input.kind);
   if (kind === null) return null;

@@ -13,6 +13,9 @@ import {
 } from './fillUpForm';
 import type { FillUpFormState } from './fillUpForm';
 
+/** Well after every date the form is filled with here. */
+const NOW = new Date(2026, 11, 13);
+
 const filled = (overrides: Partial<FillUpFormState> = {}): FillUpFormState => ({
   ...emptyFillUpForm(new Date(2025, 0, 15)),
   odometer: 10_000,
@@ -36,34 +39,34 @@ describe('the live total', () => {
 
 describe('what can be saved', () => {
   test('a complete form produces a draft', () => {
-    expect(canSaveForm(filled())).toBe(true);
-    expect(draftFromForm(filled())?.odometer).toBe(10_000);
+    expect(canSaveForm(filled(), NOW)).toBe(true);
+    expect(draftFromForm(filled(), NOW)?.odometer).toBe(10_000);
   });
 
   test('an empty form cannot be saved', () => {
-    expect(canSaveForm(emptyFillUpForm())).toBe(false);
-    expect(draftFromForm(emptyFillUpForm())).toBeNull();
+    expect(canSaveForm(emptyFillUpForm(), NOW)).toBe(false);
+    expect(draftFromForm(emptyFillUpForm(), NOW)).toBeNull();
   });
 
   test('each required field is genuinely required', () => {
-    expect(canSaveForm(filled({ odometer: null }))).toBe(false);
-    expect(canSaveForm(filled({ gallons: null }))).toBe(false);
-    expect(canSaveForm(filled({ pricePerGallon: null }))).toBe(false);
+    expect(canSaveForm(filled({ odometer: null }), NOW)).toBe(false);
+    expect(canSaveForm(filled({ gallons: null }), NOW)).toBe(false);
+    expect(canSaveForm(filled({ pricePerGallon: null }), NOW)).toBe(false);
   });
 
   test('zero and negative values do not count as filled in', () => {
-    expect(canSaveForm(filled({ gallons: 0 }))).toBe(false);
-    expect(canSaveForm(filled({ odometer: -1 }))).toBe(false);
+    expect(canSaveForm(filled({ gallons: 0 }), NOW)).toBe(false);
+    expect(canSaveForm(filled({ odometer: -1 }), NOW)).toBe(false);
   });
 
   test('a non-finite value cannot be saved either', () => {
     // A pasted "Infinity" passes a > 0 check and would poison every statistic.
-    expect(canSaveForm(filled({ pricePerGallon: Number.POSITIVE_INFINITY }))).toBe(false);
-    expect(canSaveForm(filled({ gallons: Number.NaN }))).toBe(false);
+    expect(canSaveForm(filled({ pricePerGallon: Number.POSITIVE_INFINITY }), NOW)).toBe(false);
+    expect(canSaveForm(filled({ gallons: Number.NaN }), NOW)).toBe(false);
   });
 
   test('optional fields stay optional', () => {
-    const draft = draftFromForm(filled({ station: '', notes: '' }));
+    const draft = draftFromForm(filled({ station: '', notes: '' }), NOW);
     expect(draft).not.toBeNull();
     expect(draft?.station).toBe('');
   });
@@ -71,6 +74,7 @@ describe('what can be saved', () => {
   test('carries the details through to the draft', () => {
     const draft = draftFromForm(
       filled({ station: 'Shell', notes: 'road trip', fuelGrade: 'Premium', isFullTank: false }),
+      NOW,
     );
     expect(draft?.station).toBe('Shell');
     expect(draft?.notes).toBe('road trip');
@@ -110,7 +114,7 @@ describe('the odometer sanity check', () => {
     // correction, so it says so and still lets the entry be saved.
     const form = filled({ odometer: 9_000 });
     expect(odometerLooksWrong(form.odometer, 10_800)).toBe(true);
-    expect(canSaveForm(form)).toBe(true);
+    expect(canSaveForm(form, NOW)).toBe(true);
   });
 });
 
@@ -222,5 +226,20 @@ describe('a date as a datetime-local value (#93: moved out of the form component
   test('reads back as the same local minute', () => {
     const date = new Date(2026, 2, 10, 14, 30);
     expect(new Date(datetimeLocalValue(date)).getTime()).toBe(date.getTime());
+  });
+});
+
+describe('the date is bounded, new or edited (#193)', () => {
+  test('a form dated more than a day after now cannot be saved', () => {
+    expect(canSaveForm(filled({ date: new Date(2062, 11, 13) }), NOW)).toBe(false);
+    expect(draftFromForm(filled({ date: new Date(NOW.getTime() + 24 * 60 * 60 * 1000 + 1000) }), NOW)).toBeNull();
+  });
+
+  test('a form dated before 1990 cannot be saved', () => {
+    expect(canSaveForm(filled({ date: new Date(1989, 11, 31) }), NOW)).toBe(false);
+  });
+
+  test('a form dated up to a day ahead can', () => {
+    expect(canSaveForm(filled({ date: new Date(NOW.getTime() + 24 * 60 * 60 * 1000) }), NOW)).toBe(true);
   });
 });

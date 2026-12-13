@@ -830,7 +830,7 @@ describe('a member cannot lock the owner’s fill-up with a far-future stamp (#7
 // --- #6: a shared car's services -----------------------------------------------------
 
 function serviceAt(odometer: number, cost = 80): ServiceDraft {
-  const made = makeServiceDraft({ date: new Date(2026, 1, 1), kind: 'oil', odometer, cost });
+  const made = makeServiceDraft({ now: null, date: new Date(2026, 1, 1), kind: 'oil', odometer, cost });
   if (made === null) throw new Error('fixture service draft failed validation');
   return made;
 }
@@ -1026,6 +1026,7 @@ describe('a shared car’s sync is reported, not thrown away (#84)', () => {
     await partner.sync();
     world.remoteFor(OWNER.uid).receiptByteLimit = 10;
     const made = makeFuelEntryDraft({
+      now: null,
       date: new Date(2026, 0, 3),
       odometer: 10_400,
       gallons: 10,

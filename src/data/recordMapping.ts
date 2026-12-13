@@ -94,6 +94,8 @@ export function pendingFromDraft(
 export function draftFromRecord(record: FillUpRecord | PendingFillUpRecord): FuelEntryDraft | null {
   return makeFuelEntryDraft({
     date: new Date(record.date),
+    // Stored: not refused for its date (#193).
+    now: null,
     odometer: record.odometer,
     gallons: record.gallons,
     pricePerGallon: record.pricePerGallon,
@@ -163,6 +165,8 @@ export function serviceFromDraft(
 export function serviceDraftFromRecord(record: ServiceRecord): ServiceDraft | null {
   return makeServiceDraft({
     date: new Date(record.date),
+    // Stored: not refused for its date (#193).
+    now: null,
     kind: record.kind,
     odometer: record.odometer,
     cost: record.cost,

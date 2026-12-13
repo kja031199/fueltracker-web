@@ -23,6 +23,7 @@ async function carEvery300(): Promise<FuelTrackerStore> {
   const car = await store.addVehicle({ name: 'Civic' });
   for (const [i, odometer] of [10_000, 10_300, 10_600, 10_900].entries()) {
     const draft = makeFuelEntryDraft({
+      now: null,
       date: new Date(2026, 0, 1 + i * 7),
       odometer,
       gallons: 10,

@@ -98,10 +98,13 @@ describe('fill-ups go through the draft, and only through the draft', () => {
   test('an unvalidated entry cannot be constructed at all', async () => {
     // The gate is the type system rather than a review: `addFillUp` takes a
     // draft, and these inputs never produce one, so there is no value to pass.
-    expect(makeFuelEntryDraft({ date: new Date(), odometer: 0, gallons: 10, pricePerGallon: 3 })).toBeNull();
-    expect(makeFuelEntryDraft({ date: new Date(), odometer: 100, gallons: -1, pricePerGallon: 3 })).toBeNull();
+    expect(makeFuelEntryDraft({ now: null, date: new Date(), odometer: 0, gallons: 10, pricePerGallon: 3 })).toBeNull();
+    expect(
+      makeFuelEntryDraft({ now: null, date: new Date(), odometer: 100, gallons: -1, pricePerGallon: 3 }),
+    ).toBeNull();
     expect(
       makeFuelEntryDraft({
+        now: null,
         date: new Date(),
         odometer: 100,
         gallons: 10,

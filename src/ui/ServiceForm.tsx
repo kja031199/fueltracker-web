@@ -1,7 +1,7 @@
 import type { ReactElement } from 'react';
 import { useEffect, useId, useRef } from 'react';
 import type { ServiceRecord } from '../data/records';
-import { datetimeLocalValue } from '../domain/fillUpForm';
+import { EntryDateField } from './EntryDateField';
 import { SERVICE_KINDS } from '../domain/serviceDraft';
 import type { ServiceKind } from '../domain/serviceDraft';
 import { TEXT_LIMITS } from '../domain/textLimits';
@@ -90,20 +90,7 @@ export function ServiceForm({
         />
       </div>
 
-      <div className="field">
-        <label className="field__label" htmlFor={`${idBase}-service-date`}>
-          Date
-        </label>
-        <input
-          id={`${idBase}-service-date`}
-          type="datetime-local"
-          value={datetimeLocalValue(form.date)}
-          onChange={(event) => {
-            const parsed = new Date(event.target.value);
-            if (!Number.isNaN(parsed.getTime())) update('date', parsed);
-          }}
-        />
-      </div>
+      <EntryDateField id={`${idBase}-service-date`} date={form.date} onChange={(date) => update('date', date)} />
 
       <DecimalField
         id={`${idBase}-service-odometer`}

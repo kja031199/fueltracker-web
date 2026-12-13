@@ -61,7 +61,7 @@ function formFromService(record: ServiceRecord, units: UnitPreferences): Service
 }
 
 /** The draft what is on screen describes, or `null` when the gate refuses it. */
-export function draftFromServiceForm(form: ServiceFormState, units: UnitPreferences): ServiceDraft | null {
+export function draftFromServiceForm(form: ServiceFormState, units: UnitPreferences, now: Date): ServiceDraft | null {
   let odometer: number | null = null;
   if (form.odometerText.trim() !== '') {
     const typed = parseTypedNumber(form.odometerText);
@@ -70,6 +70,7 @@ export function draftFromServiceForm(form: ServiceFormState, units: UnitPreferen
   }
   return makeServiceDraft({
     date: form.date,
+    now,
     kind: form.kind,
     odometer,
     cost: parseTypedNumber(form.costText),
@@ -121,7 +122,7 @@ export function useServiceForm({
     }
   }
 
-  const draft = draftFromServiceForm(form, units);
+  const draft = draftFromServiceForm(form, units, new Date());
   const canSave = draft !== null && !saving && !photoBusy;
 
   async function save(): Promise<void> {

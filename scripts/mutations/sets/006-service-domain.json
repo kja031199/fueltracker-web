@@ -39,7 +39,7 @@
     {
       "name": "gate: invalid date accepted",
       "file": "src/domain/serviceDraft.ts",
-      "from": "  if (!Number.isFinite(input.date.getTime())) return null;\n",
+      "from": "  if (!isAcceptableEntryDate(input.date, input.now)) return null;\n",
       "to": ""
     },
     {

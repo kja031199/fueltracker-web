@@ -39,6 +39,7 @@ async function setUp(tab: 'fillups' | 'service' | 'vehicles' | 'dashboard' = 'fi
   await store.addVehicle({ name: 'Golf' });
   for (const [i, odometer] of [10_000, 10_300].entries()) {
     const draft = makeFuelEntryDraft({
+      now: null,
       date: new Date(2026, 0, 5 + i * 7, 9, 0),
       odometer,
       gallons: 10,
@@ -50,7 +51,13 @@ async function setUp(tab: 'fillups' | 'service' | 'vehicles' | 'dashboard' = 'fi
   }
   // Two services of one kind, one with no odometer reading (#6).
   for (const [i, odometer] of [12_000, null].entries()) {
-    const service = makeServiceDraft({ date: new Date(2026, 1, 2 + i, 9, 0), kind: 'oil', odometer, cost: 60 });
+    const service = makeServiceDraft({
+      now: null,
+      date: new Date(2026, 1, 2 + i, 9, 0),
+      kind: 'oil',
+      odometer,
+      cost: 60,
+    });
     if (service === null) throw new Error('fixture service failed validation');
     await store.addService(service, civic.id);
   }

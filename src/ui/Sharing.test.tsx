@@ -49,7 +49,13 @@ function open(
 
 async function kylesCivic(world: InMemorySharingWorld, kyle: Person): Promise<VehicleRecord> {
   const car = await kyle.store.addVehicle({ name: 'Civic' });
-  const draft = makeFuelEntryDraft({ date: new Date(2026, 0, 1), odometer: 10_000, gallons: 10, pricePerGallon: 3.5 });
+  const draft = makeFuelEntryDraft({
+    now: null,
+    date: new Date(2026, 0, 1),
+    odometer: 10_000,
+    gallons: 10,
+    pricePerGallon: 3.5,
+  });
   if (draft === null) throw new Error('fixture draft failed validation');
   await kyle.store.addFillUp(draft, car.id);
   // Push it to Kyle's account, so Sam has something to receive.
@@ -437,6 +443,7 @@ describe('an invitation to a car whose id is one of yours (#78)', () => {
   async function clashing(world: InMemorySharingWorld, sam: Person): Promise<VehicleRecord> {
     const mine = await sam.store.addVehicle({ name: 'My Civic' });
     const draft = makeFuelEntryDraft({
+      now: null,
       date: new Date(2026, 0, 1),
       odometer: 20_000,
       gallons: 10,
@@ -550,6 +557,7 @@ describe('what a shared car’s sync says (#84)', () => {
     const { sam, car } = await samWithKylesCivic(world);
     world.remoteFor(KYLE.uid).receiptByteLimit = 10;
     const made = makeFuelEntryDraft({
+      now: null,
       date: new Date(2026, 0, 3),
       odometer: 10_400,
       gallons: 10,

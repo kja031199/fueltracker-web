@@ -77,6 +77,8 @@ export type DraftInput = Partial<Parameters<typeof makeFuelEntryDraft>[0]>;
 /** What a fixture fill-up is unless a test says otherwise: an ordinary full tank. */
 export const DRAFT_DEFAULTS = {
   date: new Date(2026, 0, 1),
+  // A fixture is not a typed entry: its date is not judged (#193).
+  now: null,
   odometer: 10_000,
   gallons: 10,
   pricePerGallon: 3.5,

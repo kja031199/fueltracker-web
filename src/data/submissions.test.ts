@@ -37,6 +37,7 @@ describe('receiving a submission', () => {
     const store = makeStore({ author: 'owner' });
     const car = await store.addVehicle({ name: 'Civic' });
     const placed = makeFuelEntryDraft({
+      now: null,
       date: new Date(2026, 0, 1),
       odometer: 10_000,
       gallons: 10,

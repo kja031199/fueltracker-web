@@ -7,27 +7,9 @@
   ],
   "mutations": [
     {
-      "name": "a future date let through",
-      "file": "src/domain/scanning/exifDate.ts",
-      "from": "  if (date.getTime() > now.getTime() + SKEW_MS) return false;\n",
-      "to": ""
-    },
-    {
-      "name": "two days of clock skew",
-      "file": "src/domain/scanning/exifDate.ts",
-      "from": "const SKEW_MS = 86_400_000;",
-      "to": "const SKEW_MS = 2 * 86_400_000;"
-    },
-    {
-      "name": "a date before 1990 let through",
-      "file": "src/domain/scanning/exifDate.ts",
-      "from": "const EARLIEST_YEAR = 1990;",
-      "to": "const EARLIEST_YEAR = 0;"
-    },
-    {
       "name": "the plausibility guard skipped",
       "file": "src/domain/scanning/exifDate.ts",
-      "from": "    if (date !== null && plausible(date, now)) return date;",
+      "from": "    if (date !== null && isPlausibleEntryDate(date, now)) return date;",
       "to": "    if (date !== null) return date;"
     },
     {

@@ -85,6 +85,7 @@ export async function seedDemoData(store: FuelTrackerStore, options: DemoDataOpt
 
     const draft = makeFuelEntryDraft({
       date,
+      now: new Date(),
       odometer: Math.round(odometer),
       gallons: Math.round(gallons * 1000) / 1000,
       pricePerGallon: price,

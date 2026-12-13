@@ -6,6 +6,7 @@ import { TEXT_LIMITS } from './textLimits';
 
 const valid = () => ({
   date: new Date('2026-07-19T12:00:00Z'),
+  now: new Date('2026-07-19T12:00:00Z') as Date | null,
   odometer: 42150,
   gallons: 8.712,
   pricePerGallon: 3.499,
@@ -103,7 +104,7 @@ describe('fuel grade', () => {
 });
 
 describe('text is bounded at the gate (#50)', () => {
-  const base = { date: new Date(2026, 0, 1), odometer: 10_000, gallons: 10, pricePerGallon: 3 };
+  const base = { date: new Date(2026, 0, 1), now: null, odometer: 10_000, gallons: 10, pricePerGallon: 3 };
 
   test('a station one past the limit is shortened, and the fill-up still saves', () => {
     // Shortened rather than rejected: losing an odometer reading over a long
@@ -122,5 +123,34 @@ describe('text is bounded at the gate (#50)', () => {
     const draft = makeFuelEntryDraft({ ...base, station: 'Shell', notes: 'n'.repeat(TEXT_LIMITS.notes) });
     expect(draft?.station).toBe('Shell');
     expect(draft?.notes).toHaveLength(TEXT_LIMITS.notes);
+  });
+});
+
+describe('the date is bounded at the gate (#193)', () => {
+  const NOW = new Date(2026, 11, 13, 12, 0, 0);
+  const DAY = 24 * 60 * 60 * 1000;
+  const at = (date: Date) => makeFuelEntryDraft({ ...valid(), date, now: NOW });
+
+  test('exactly one day ahead is accepted', () => {
+    expect(at(new Date(NOW.getTime() + DAY))).not.toBeNull();
+  });
+
+  test('one day and one second ahead is refused', () => {
+    expect(at(new Date(NOW.getTime() + DAY + 1000))).toBeNull();
+  });
+
+  test('31 December 1989 is refused, 1 January 1990 accepted', () => {
+    expect(at(new Date(1989, 11, 31))).toBeNull();
+    expect(at(new Date(1990, 0, 1))).not.toBeNull();
+  });
+
+  test('an invalid date is refused', () => {
+    expect(at(new Date(Number.NaN))).toBeNull();
+  });
+
+  test('a stored record is not refused for its date, but an invalid date still is', () => {
+    expect(makeFuelEntryDraft({ ...valid(), date: new Date(2062, 0, 1), now: null })).not.toBeNull();
+    expect(makeFuelEntryDraft({ ...valid(), date: new Date(1985, 0, 1), now: null })).not.toBeNull();
+    expect(makeFuelEntryDraft({ ...valid(), date: new Date(Number.NaN), now: null })).toBeNull();
   });
 });

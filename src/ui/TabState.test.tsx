@@ -23,6 +23,7 @@ async function setUp(tab: 'fillups' | 'dashboard' = 'fillups'): Promise<FuelTrac
   const vehicle = await store.addVehicle({ name: 'Daily Driver' });
   for (const [i, odometer] of [10_000, 10_300].entries()) {
     const draft = makeFuelEntryDraft({
+      now: null,
       date: new Date(2026, 0, 1 + i * 7),
       odometer,
       gallons: 10,

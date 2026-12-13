@@ -17,15 +17,12 @@
  * on a stub or a blank photo.
  */
 
+import { isPlausibleEntryDate } from '../entryDate';
+
 /** EXIF 0x9003: when the picture was taken. */
 export const DATE_TIME_ORIGINAL = 36867;
 /** EXIF 0x9004: when it was stored; the fallback. */
 export const CREATE_DATE = 36868;
-
-/** A day of clock skew, matching the receipt parser's own allowance. */
-const SKEW_MS = 86_400_000;
-
-const EARLIEST_YEAR = 1990;
 
 const EXIF_DATE = /^(\d{4}):(\d{2}):(\d{2}) (\d{2}):(\d{2}):(\d{2})\s*$/;
 
@@ -55,19 +52,14 @@ function parseExifDate(value: unknown): Date | null {
   return exact ? date : null;
 }
 
-/** Rejects a date that cannot be a photo of a past fuel purchase. */
-function plausible(date: Date, now: Date): boolean {
-  if (date.getTime() > now.getTime() + SKEW_MS) return false;
-  return date.getFullYear() >= EARLIEST_YEAR;
-}
-
 /** The photo's capture date from its tags, or `null`. */
 export function exifCaptureDate(tags: unknown, now: Date): Date | null {
   if (typeof tags !== 'object' || tags === null || Array.isArray(tags)) return null;
   for (const tag of [DATE_TIME_ORIGINAL, CREATE_DATE]) {
     if (!Object.hasOwn(tags, tag)) continue;
     const date = parseExifDate((tags as Record<number, unknown>)[tag]);
-    if (date !== null && plausible(date, now)) return date;
+    // The gates' own rule (#193): from 1990 up to a day ahead.
+    if (date !== null && isPlausibleEntryDate(date, now)) return date;
   }
   return null;
 }

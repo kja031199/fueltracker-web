@@ -1,6 +1,6 @@
 import type { ReactElement } from 'react';
 import { useEffect, useId, useRef } from 'react';
-import { datetimeLocalValue } from '../domain/fillUpForm';
+import { EntryDateField } from './EntryDateField';
 import { FUEL_GRADES } from '../domain/fuelGrade';
 import type { FuelGrade } from '../domain/fuelGrade';
 import { currency, distance as formatDistance } from '../domain/format';
@@ -123,20 +123,7 @@ export function FillUpForm({
         <ReceiptScanField scanning={scanning} note={scanNote} onFile={(file) => void importPhoto(file)} />
       )}
 
-      <div className="field">
-        <label className="field__label" htmlFor={`${idBase}-fillup-date`}>
-          Date
-        </label>
-        <input
-          id={`${idBase}-fillup-date`}
-          type="datetime-local"
-          value={datetimeLocalValue(form.date)}
-          onChange={(event) => {
-            const parsed = new Date(event.target.value);
-            if (!Number.isNaN(parsed.getTime())) pickDate(parsed);
-          }}
-        />
-      </div>
+      <EntryDateField id={`${idBase}-fillup-date`} date={form.date} onChange={pickDate} />
 
       <DecimalField
         id={`${idBase}-fillup-odometer`}

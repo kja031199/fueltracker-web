@@ -232,6 +232,56 @@ describe('the write gate applies to imported rows', () => {
     expect(summary.rejected).toEqual([]);
     expect(await repos.fillUps.listDeleted()).toHaveLength(1);
   });
+
+  test('a stored row is not refused for its date: nobody loses data to a clock (#193)', async () => {
+    // This is the door a restored file and a sync pull both come through. The
+    // gates bound the date of what is being entered, not of what is kept.
+    const repos = makeRepos();
+    const fillUp = {
+      id: 'far-future',
+      updatedAt: 10,
+      deletedAt: null,
+      schemaVersion: 1,
+      vehicleId: 'v1',
+      date: new Date(2062, 0, 1).getTime(),
+      odometer: 10_000,
+      gallons: 10,
+      pricePerGallon: 3.5,
+      isFullTank: true,
+      missedPreviousFillUp: false,
+      fuelGrade: 'Regular' as const,
+      station: '',
+      notes: '',
+      latitude: null,
+      longitude: null,
+      receiptImageData: null,
+    };
+    const service = {
+      id: 'ancient',
+      updatedAt: 10,
+      deletedAt: null,
+      schemaVersion: 1,
+      vehicleId: 'v1',
+      date: new Date(1985, 0, 1).getTime(),
+      kind: 'oil' as const,
+      odometer: 9_000,
+      title: '',
+      cost: 40,
+      shop: '',
+      notes: '',
+      receiptImageData: null,
+      enteredBy: null,
+    };
+    const summary = await importBackup(repos, {
+      vehicles: [],
+      pendingFillUps: [],
+      services: [service],
+      fillUps: [fillUp, { ...fillUp, id: 'old', date: new Date(1985, 0, 1).getTime() }],
+    });
+    expect(summary.rejected).toEqual([]);
+    expect(summary.fillUpsWritten).toBe(2);
+    expect(summary.servicesWritten).toBe(1);
+  });
 });
 
 describe('backupFilename', () => {

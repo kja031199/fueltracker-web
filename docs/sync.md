@@ -389,7 +389,11 @@ The split it applies:
 
 Rejections are counted and shown, never silently dropped. The two gates are
 distinct and tested separately: shape validation refuses anything **non-finite**,
-and the draft gate refuses anything **non-positive**.
+and the draft gate refuses anything **non-positive**. The gates also bound a
+date to 1990 up to a day ahead, but only for an entry being made or edited
+(#193): a pulled or restored row keeps its date, so nobody loses data to a
+clock, and a service dated more than a day ahead is never the "last" one a
+reminder is measured from.
 
 **One decoder for every door (#54).** A restored JSON backup and a CSV row go
 through exactly these functions too. Only the envelope differs: `backupFormat.ts`

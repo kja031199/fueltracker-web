@@ -59,16 +59,10 @@
       "to": "if (typeof id !== 'string' || typeof car !== 'string') return invalid;"
     },
     {
-      "name": "no earliest date",
+      "name": "the link's date not bounded",
       "file": "src/data/fillUpLink.ts",
-      "from": "if (date < EARLIEST_DATE || date > now + FUTURE_SLACK_MS) return invalid;",
-      "to": "if (date > now + FUTURE_SLACK_MS) return invalid;"
-    },
-    {
-      "name": "no latest date",
-      "file": "src/data/fillUpLink.ts",
-      "from": "if (date < EARLIEST_DATE || date > now + FUTURE_SLACK_MS) return invalid;",
-      "to": "if (date < EARLIEST_DATE) return invalid;"
+      "from": "    now: new Date(now),\n",
+      "to": "    now: null,\n"
     },
     {
       "name": "a non-boolean full tank accepted",
