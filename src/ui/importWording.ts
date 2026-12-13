@@ -1,8 +1,8 @@
 /**
  * The words for importing another app's CSV (#180), and for a backup too
- * large to read (#189). `foreignCsv.ts` speaks in
- * codes; this is where each one becomes a sentence, so a code added there
- * without words here fails the typecheck.
+ * large to read (#189). `foreignCsv.ts` speaks in codes; this is where each
+ * one becomes a sentence, so a code added there without words here fails the
+ * typecheck.
  */
 
 import type { ImportField, MappingProblem, RowProblem, TableProblem } from '../data/foreignCsv';
