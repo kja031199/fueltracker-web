@@ -1,3 +1,4 @@
+import { isAcceptableEntryDate } from './entryDate';
 import type { FuelGrade } from './fuelGrade';
 import { TEXT_LIMITS, boundText } from './textLimits';
 
@@ -44,6 +45,13 @@ export const MAX_RECEIPT_BYTES = 4 * 1024 * 1024;
 
 export interface FuelEntryDraftInput {
   date: Date;
+  /**
+   * What the date is judged against (#193): now, for an entry being made or
+   * edited, which must be from 1990 up to a day ahead; `null` only for a row
+   * already stored, pulled or restored, which is not refused for its date.
+   * Required, so every caller says which it is.
+   */
+  now: Date | null;
   odometer: number | null | undefined;
   gallons: number | null | undefined;
   pricePerGallon: number | null | undefined;
@@ -67,13 +75,15 @@ function isValidMeasurement(value: number | null | undefined): value is number {
 }
 
 /**
- * Build a validated draft, or `null` when any required measurement is missing,
- * non-positive or non-finite.
+ * Build a validated draft, or `null` when the date is invalid or, for a new or
+ * edited entry, implausible (`entryDate.ts`), or when any required measurement
+ * is missing, non-positive or non-finite.
  *
  * An oversized receipt is **dropped while the draft still succeeds** — losing
  * the photo is recoverable, losing the fill-up is not.
  */
 export function makeFuelEntryDraft(input: FuelEntryDraftInput): FuelEntryDraft | null {
+  if (!isAcceptableEntryDate(input.date, input.now)) return null;
   const { odometer, gallons, pricePerGallon } = input;
   if (!isValidMeasurement(odometer)) return null;
   if (!isValidMeasurement(gallons)) return null;

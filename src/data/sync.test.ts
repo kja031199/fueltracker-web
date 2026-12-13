@@ -693,6 +693,7 @@ describe('syncOnce', () => {
       const added = await store.addVehicle({ name: 'Civic' });
       const { makeFuelEntryDraft } = await import('../domain/fuelEntryDraft');
       const draft = makeFuelEntryDraft({
+        now: null,
         date: new Date(1_700_000_000_000),
         odometer: 10_000,
         gallons: 10,
@@ -718,6 +719,7 @@ describe('syncOnce', () => {
       const added = await store.addVehicle({ name: 'Civic' });
       const { makeFuelEntryDraft } = await import('../domain/fuelEntryDraft');
       const draft = makeFuelEntryDraft({
+        now: null,
         date: new Date(1_700_000_000_000),
         odometer: 10_000,
         gallons: 10,
@@ -961,7 +963,7 @@ describe('incremental pull (#52)', () => {
     const car = await store.addVehicle({ name: 'Car' });
     await syncOnce(store, remote, state); // vehicle stamped first
     await store.addFillUp(
-      makeFuelEntryDraft({ date: new Date(2026, 0, 1), odometer: 1000, gallons: 10, pricePerGallon: 3 })!,
+      makeFuelEntryDraft({ now: null, date: new Date(2026, 0, 1), odometer: 1000, gallons: 10, pricePerGallon: 3 })!,
       car.id,
     );
     await syncOnce(store, remote, state); // fill-up stamped later

@@ -23,6 +23,7 @@ const REQUEST: FillUpRequest = { vehicleId: 'car-123', vehicleName: 'Civic', own
 
 function submission(overrides: Partial<Submission> = {}): Submission {
   const draft = makeFuelEntryDraft({
+    now: null,
     date: new Date(2026, 9, 30, 8, 15),
     odometer: 10_300.5,
     gallons: 9.876,

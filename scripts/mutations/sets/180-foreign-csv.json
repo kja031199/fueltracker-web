@@ -59,22 +59,10 @@
       "to": "date.getFullYear() !== year"
     },
     {
-      "name": "dates before 1990 accepted",
+      "name": "the date range not checked before the gate",
       "file": "src/data/foreignCsv.ts",
-      "from": "date.getTime() < EARLIEST_DATE || ",
+      "from": "  if (!isPlausibleEntryDate(date, new Date(options.now))) throw new Refusal('date-out-of-range', 'date');\n",
       "to": ""
-    },
-    {
-      "name": "future dates accepted",
-      "file": "src/data/foreignCsv.ts",
-      "from": " || date.getTime() > options.now + FUTURE_SLACK_MS",
-      "to": ""
-    },
-    {
-      "name": "no slack for time zones",
-      "file": "src/data/foreignCsv.ts",
-      "from": "options.now + FUTURE_SLACK_MS",
-      "to": "options.now"
     },
     {
       "name": "formula guard kept on cells",

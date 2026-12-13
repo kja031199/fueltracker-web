@@ -62,7 +62,13 @@ describe('a draft becomes a fill-up', () => {
   });
 
   test('a draft with nothing optional set round-trips too', () => {
-    const plain = makeFuelEntryDraft({ date: new Date(1_700_000_000_000), odometer: 1, gallons: 1, pricePerGallon: 1 });
+    const plain = makeFuelEntryDraft({
+      now: null,
+      date: new Date(1_700_000_000_000),
+      odometer: 1,
+      gallons: 1,
+      pricePerGallon: 1,
+    });
     if (plain === null) throw new Error('fixture draft failed validation');
     expect(draftFromRecord(fillUpFromDraft(plain, FILL_UP_META))).toEqual(plain);
   });
@@ -141,7 +147,7 @@ describe('a stored fill-up, as the form edits it (#93: moved from the form compo
 
   test('opening a fill-up and saving it untouched saves what it was', () => {
     const record = fillUpFromDraft(draft(), FILL_UP_META);
-    expect(draftFromForm(formFromRecord(record))).toEqual(draftFromRecord(record));
+    expect(draftFromForm(formFromRecord(record), new Date(2026, 11, 13))).toEqual(draftFromRecord(record));
   });
 
   test('the date comes back as a date, and the photo as the same bytes', () => {

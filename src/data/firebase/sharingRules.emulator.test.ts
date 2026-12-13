@@ -44,6 +44,7 @@ async function records(): Promise<{ vehicle: VehicleRecord; fillUp: FillUpRecord
   const store = makeStore();
   const vehicle = await store.addVehicle({ name: 'Civic' });
   const draft = makeFuelEntryDraft({
+    now: null,
     date: new Date(1_700_000_000_000),
     odometer: 10_000,
     gallons: 10,

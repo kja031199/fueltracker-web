@@ -131,6 +131,7 @@ describe('a signed-in account that is not on the allowlist', () => {
     const store = makeStore();
     const vehicle = await store.addVehicle({ name: 'Civic' });
     const draft = makeFuelEntryDraft({
+      now: null,
       date: new Date(2026, 0, 1),
       odometer: 10_000,
       gallons: 10,
@@ -156,6 +157,7 @@ describe('a signed-in account that is not on the allowlist', () => {
     const vehicle = await store.addVehicle({ name: 'Civic' });
     for (let i = 0; i < 2; i += 1) {
       const draft = makeFuelEntryDraft({
+        now: null,
         date: new Date(2026, 0, 1 + i),
         odometer: 10_000 + i * 300,
         gallons: 10,

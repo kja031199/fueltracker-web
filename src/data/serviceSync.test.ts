@@ -21,6 +21,7 @@ import { MonotonicClock } from './syncClock';
 
 function service(overrides: Partial<ServiceDraftInput> = {}): ServiceDraft {
   const made = makeServiceDraft({
+    now: null,
     date: new Date(2026, 2, 1),
     kind: 'oil',
     odometer: 12_000,

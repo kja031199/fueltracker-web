@@ -65,11 +65,13 @@ export function formTotalCost(state: Pick<FillUpFormState, 'gallons' | 'pricePer
  * The draft this form would save, or `null` if it cannot be saved yet.
  *
  * The single point where loose form state becomes something writable. All the
- * validation lives in `makeFuelEntryDraft` rather than being restated here.
+ * validation lives in `makeFuelEntryDraft` rather than being restated here;
+ * `now` bounds the date, new or edited (#193).
  */
-export function draftFromForm(state: FillUpFormState): FuelEntryDraft | null {
+export function draftFromForm(state: FillUpFormState, now: Date): FuelEntryDraft | null {
   return makeFuelEntryDraft({
     date: state.date,
+    now,
     odometer: state.odometer,
     gallons: state.gallons,
     pricePerGallon: state.pricePerGallon,
@@ -84,8 +86,8 @@ export function draftFromForm(state: FillUpFormState): FuelEntryDraft | null {
   });
 }
 
-export function canSaveForm(state: FillUpFormState): boolean {
-  return draftFromForm(state) !== null;
+export function canSaveForm(state: FillUpFormState, now: Date): boolean {
+  return draftFromForm(state, now) !== null;
 }
 
 /**

@@ -1,4 +1,5 @@
 import { addMonths } from './dashboardTimeRange';
+import { ENTRY_DATE_SLACK_MS } from './entryDate';
 import { SERVICE_KINDS, type ServiceKind } from './serviceDraft';
 
 /**
@@ -15,6 +16,12 @@ import { SERVICE_KINDS, type ServiceKind } from './serviceDraft';
  * - **Due soon** within 10% of the distance, or within 10% of the months or
  *   two weeks, whichever window is longer.
  * - The worse of the two measures wins.
+ *
+ * @trap #193 — A service dated **more than a day after now** is never "last".
+ * The gates refuse such a date on entry, but a row already stored or pulled
+ * keeps its date (`entryDate.ts`), and one typed as 2062 for 2026 — or written
+ * by a shared car's member on purpose — would push the due date decades out
+ * and silence that kind's reminders.
  */
 export interface ServiceInterval {
   readonly miles: number | null;
@@ -121,6 +128,7 @@ export function serviceDue(
   let last: ServiceHistoryEntry | null = null;
   for (const s of services) {
     if (s.kind !== kind || !Number.isFinite(s.date.getTime())) continue;
+    if (s.date.getTime() > now.getTime() + ENTRY_DATE_SLACK_MS) continue;
     if (last === null || s.date.getTime() > last.date.getTime()) last = s;
   }
   if (last === null) return { kind, status: 'noHistory', dueOdometer: null, dueDate: null, milesLeft: null };

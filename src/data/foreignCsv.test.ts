@@ -205,6 +205,7 @@ describe('converting rows', () => {
     });
     // What the form builds from the same typed values.
     const typed = makeFuelEntryDraft({
+      now: null,
       date: new Date(2026, 2, 4),
       odometer: distance.kilometers.toMiles(16093.44),
       gallons: volume.liters.toGallons(40),
@@ -313,7 +314,13 @@ describe('duplicates', () => {
         [
           {
             line: 2,
-            draft: makeFuelEntryDraft({ date: new Date(2026, 0, day), odometer, gallons, pricePerGallon: 3 })!,
+            draft: makeFuelEntryDraft({
+              now: null,
+              date: new Date(2026, 0, day),
+              odometer,
+              gallons,
+              pricePerGallon: 3,
+            })!,
           },
         ],
         existing,

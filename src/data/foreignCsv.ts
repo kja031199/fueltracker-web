@@ -27,6 +27,7 @@
  * go through the mapping step.
  */
 
+import { isPlausibleEntryDate } from '../domain/entryDate';
 import { makeFuelEntryDraft, type FuelEntryDraft } from '../domain/fuelEntryDraft';
 import { distance as distances, pricePerGallonFrom, volume as volumes } from '../domain/units';
 import type { DistanceUnit, VolumeUnit } from '../domain/units';
@@ -256,11 +257,6 @@ function parseDate(text: string, order: DateOrder | null): Date | null {
   return localDate(fullYear(slash[3]!), Number(month), Number(day), ...time(slash));
 }
 
-/** Dates before this are a misread, not a fill-up (as `fillUpLink.ts`). */
-const EARLIEST_DATE = new Date(1990, 0, 1).getTime();
-/** A day of slack ahead of now: time zones and wrong clocks, not the future. */
-const FUTURE_SLACK_MS = 24 * 60 * 60 * 1000;
-
 // MARK: - Rows
 
 export interface ImportOptions {
@@ -336,9 +332,8 @@ function convertRow(row: ForeignRow, options: ImportOptions): FuelEntryDraft {
   const { mapping } = options;
   const date = parseDate(cellAt(row, mapping.date), options.dateOrder);
   if (date === null) throw new Refusal('unreadable-date', 'date');
-  if (date.getTime() < EARLIEST_DATE || date.getTime() > options.now + FUTURE_SLACK_MS) {
-    throw new Refusal('date-out-of-range', 'date');
-  }
+  // The gate's own rule (#193), checked first so the row says why.
+  if (!isPlausibleEntryDate(date, new Date(options.now))) throw new Refusal('date-out-of-range', 'date');
   const odometer = numberIn(row, mapping.odometer, 'odometer');
   const amount = numberIn(row, mapping.volume, 'volume');
   const pricePerUnit =
@@ -351,6 +346,7 @@ function convertRow(row: ForeignRow, options: ImportOptions): FuelEntryDraft {
   // The same conversions the form makes from typed values (#93), then the gate.
   const draft = makeFuelEntryDraft({
     date,
+    now: new Date(options.now),
     odometer: distances[options.distance].toMiles(odometer),
     gallons: volumes[options.volume].toGallons(amount),
     pricePerGallon: pricePerGallonFrom(pricePerUnit, options.volume),

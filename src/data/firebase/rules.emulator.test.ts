@@ -285,6 +285,7 @@ describe('firestore.rules', () => {
       const vehicle = await store.addVehicle({ name: 'Civic', make: 'Honda', model: 'Civic', year: 2019 });
 
       const draft = makeFuelEntryDraft({
+        now: null,
         date: new Date(1_700_000_000_000),
         odometer: 10_000,
         gallons: 10,
@@ -449,9 +450,15 @@ describe('firestore.rules', () => {
       const store = makeStore();
       const vehicle = await store.addVehicle({ name: 'Car' });
       const base = { odometer: 1000, gallons: 10, pricePerGallon: 3 };
-      await store.addFillUp(makeFuelEntryDraft({ ...base, date: new Date(2026, 0, 1) })!, vehicle.id);
+      await store.addFillUp(makeFuelEntryDraft({ now: null, ...base, date: new Date(2026, 0, 1) })!, vehicle.id);
       await store.addFillUp(
-        makeFuelEntryDraft({ ...base, odometer: 1300, date: new Date(2026, 0, 8), station: 'x'.repeat(201) })!,
+        makeFuelEntryDraft({
+          now: null,
+          ...base,
+          odometer: 1300,
+          date: new Date(2026, 0, 8),
+          station: 'x'.repeat(201),
+        })!,
         vehicle.id,
       );
 
@@ -471,7 +478,13 @@ describe('firestore.rules', () => {
       const vehicle = await store.addVehicle({ name: 'Car' });
       for (let i = 0; i < 520; i += 1) {
         await store.addFillUp(
-          makeFuelEntryDraft({ odometer: 1000 + i, gallons: 10, pricePerGallon: 3, date: new Date(2026, 0, 1) })!,
+          makeFuelEntryDraft({
+            now: null,
+            odometer: 1000 + i,
+            gallons: 10,
+            pricePerGallon: 3,
+            date: new Date(2026, 0, 1),
+          })!,
           vehicle.id,
         );
       }
@@ -538,7 +551,7 @@ describe('firestore.rules', () => {
       const store = makeStore();
       const vehicle = await store.addVehicle({ name: 'Car' });
       return store.addFillUp(
-        makeFuelEntryDraft({ date: new Date(2026, 0, 1), odometer: 1000, gallons: 10, pricePerGallon: 3 })!,
+        makeFuelEntryDraft({ now: null, date: new Date(2026, 0, 1), odometer: 1000, gallons: 10, pricePerGallon: 3 })!,
         vehicle.id,
       );
     }
@@ -628,7 +641,7 @@ describe('firestore.rules', () => {
       const store = makeStore();
       const vehicle = await store.addVehicle({ name: 'Car' });
       return store.addFillUp(
-        makeFuelEntryDraft({ date: new Date(2026, 0, 1), odometer: 1000, gallons: 10, pricePerGallon: 3 })!,
+        makeFuelEntryDraft({ now: null, date: new Date(2026, 0, 1), odometer: 1000, gallons: 10, pricePerGallon: 3 })!,
         vehicle.id,
       );
     }

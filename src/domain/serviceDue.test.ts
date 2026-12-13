@@ -115,7 +115,9 @@ describe('when a service is due', () => {
 
   test('a month interval clamps the day, as the time ranges do', () => {
     const endOfAugust = { ...lastOil, date: new Date(2026, 7, 31) };
-    expect(serviceDue('oil', OIL, [endOfAugust], null, now).dueDate).toEqual(new Date(2027, 1, 28));
+    // Measured in September: a service dated after now is not "last" (#193).
+    const september = new Date(2026, 8, 1);
+    expect(serviceDue('oil', OIL, [endOfAugust], null, september).dueDate).toEqual(new Date(2027, 1, 28));
   });
 
   test('a last service with no odometer measures time only', () => {
@@ -142,6 +144,37 @@ describe('when a service is due', () => {
   test('a record with an invalid date is not a service to measure from', () => {
     const broken = { ...lastOil, date: new Date(Number.NaN) };
     expect(serviceDue('oil', OIL, [broken], 41_000, now).status).toBe('noHistory');
+  });
+
+  test('a service dated more than a day ahead is not "last": it would silence the reminder (#193)', () => {
+    // A 2062 typed for 2026, or a member writing it on purpose, would push the
+    // due date decades out. The real latest service still counts.
+    const typo = { ...lastOil, date: new Date(2062, 3, 1), odometer: 40_500 };
+    const due = serviceDue('oil', OIL, [lastOil, typo], 41_000, new Date(2026, 9, 2));
+    expect(due.dueDate).toEqual(new Date(2026, 9, 1));
+    expect(due.dueOdometer).toBe(45_000);
+    expect(due.status).toBe('overdue');
+  });
+
+  test('only future-dated services of a kind leave nothing to measure from (#193)', () => {
+    const typo = { ...lastOil, date: new Date(2062, 3, 1) };
+    expect(serviceDue('oil', OIL, [typo], 41_000, now).status).toBe('noHistory');
+  });
+
+  test('a service up to a day ahead still counts: time zones and slow clocks (#193)', () => {
+    const aDayAhead = { ...lastOil, date: new Date(now.getTime() + DAY) };
+    const justPast = { ...lastOil, date: new Date(now.getTime() + DAY + 1000) };
+    expect(serviceDue('oil', OIL, [lastOil, aDayAhead], 41_000, now).dueDate).toEqual(addMonths(aDayAhead.date, 6));
+    expect(serviceDue('oil', OIL, [lastOil, justPast], 41_000, now).dueDate).toEqual(new Date(2026, 9, 1));
+  });
+
+  test("a current odometer below the last service's reads as the whole interval and more, never overdue (#193)", () => {
+    // A mistyped service reading above every fill-up: due is measured from it,
+    // and the distance left is more than the interval rather than negative.
+    const due = serviceDue('oil', OIL, [lastOil], 39_000, now);
+    expect(due.dueOdometer).toBe(45_000);
+    expect(due.milesLeft).toBe(6_000);
+    expect(due.status).toBe('ok');
   });
 });
 

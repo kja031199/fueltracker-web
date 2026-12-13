@@ -127,7 +127,7 @@ export function useFillUpForm({
   // box is ticked: once it is, the hint has done its job.
   const jump = odometerWarning || form.missedPreviousFillUp ? null : jumpFrom(history, form.odometer);
   const total = formTotalCost(form);
-  const canSave = canSaveForm(form) && !saving;
+  const canSave = canSaveForm(form, new Date()) && !saving;
 
   /** Reads a receipt photo into the form's blanks (`applyScan`), and its text into the empty fields. */
   async function importPhoto(file: File): Promise<void> {
@@ -195,7 +195,7 @@ export function useFillUpForm({
   }
 
   async function save(): Promise<void> {
-    const draft = draftFromForm(form);
+    const draft = draftFromForm(form, new Date());
     if (draft === null) return;
     setSaving(true);
     setSaveProblem(null);

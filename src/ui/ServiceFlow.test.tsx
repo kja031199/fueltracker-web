@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, test } from 'vitest';
 import { makeStore, saveHasOnboarded } from '../test/fixtures';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { FuelTrackerStore } from '../data/store';
 import { makeServiceDraft } from '../domain/serviceDraft';
@@ -14,7 +14,14 @@ import { App } from './App';
  */
 
 function service(overrides: Partial<ServiceDraftInput> = {}) {
-  const made = makeServiceDraft({ date: new Date(2025, 2, 1), kind: 'oil', odometer: 12000, cost: 80, ...overrides });
+  const made = makeServiceDraft({
+    now: null,
+    date: new Date(2025, 2, 1),
+    kind: 'oil',
+    odometer: 12000,
+    cost: 80,
+    ...overrides,
+  });
   if (made === null) throw new Error('the fixture should pass the gate');
   return made;
 }
@@ -220,4 +227,42 @@ test('with no car yet, the tab says a service belongs to one', async () => {
   render(<App store={makeStore()} initialTab="service" />);
   expect(await screen.findByText(/add a vehicle first/i)).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: /log a service/i })).toBeNull();
+});
+
+describe('the date is bounded (#193)', () => {
+  test('a service dated decades ahead cannot be saved, and the form says why', async () => {
+    const user = userEvent.setup();
+    const { store, vehicleId } = await setUp();
+    await user.click(await screen.findByRole('button', { name: /log a service/i }));
+    await user.type(screen.getByLabelText('Cost'), '80');
+    const save = screen.getByRole('button', { name: /save service/i });
+    const date = screen.getByLabelText('Date');
+    expect(save).toBeEnabled();
+
+    fireEvent.change(date, { target: { value: '2062-12-13T09:00' } });
+    expect(save).toBeDisabled();
+    expect(screen.getByText(/from 1990 up to today/i)).toBeInTheDocument();
+
+    fireEvent.change(date, { target: { value: '1989-12-31T09:00' } });
+    expect(save).toBeDisabled();
+
+    fireEvent.change(date, { target: { value: '2025-06-01T09:00' } });
+    expect(save).toBeEnabled();
+    await user.click(save);
+    await waitFor(async () => expect(await store.services(vehicleId)).toHaveLength(1));
+  });
+
+  test('a stored service dated decades ahead still loads, and editing it asks for a real date', async () => {
+    const user = userEvent.setup();
+    const { store, vehicleId } = await setUp(async (s, id) => {
+      // Already stored (from another device or a file): not refused for its date.
+      await s.addService(service({ date: new Date(2062, 2, 1), shop: 'Typo Garage' }), id);
+    });
+    expect(await screen.findByText(/Typo Garage/)).toBeInTheDocument();
+    expect(await store.services(vehicleId)).toHaveLength(1);
+
+    await user.click(await screen.findByRole('button', { name: /^edit the oil change of /i }));
+    expect(screen.getByRole('button', { name: /save changes/i })).toBeDisabled();
+    expect(screen.getByText(/from 1990 up to today/i)).toBeInTheDocument();
+  });
 });

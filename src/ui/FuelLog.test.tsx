@@ -25,7 +25,7 @@ import { makeServiceDraft, type ServiceDraft } from '../domain/serviceDraft';
 
 /** A valid service draft (#6); `odometer` and `cost` vary per test. */
 function service(cost = 80, odometer: number | null = 12000): ServiceDraft {
-  const made = makeServiceDraft({ date: new Date(2025, 2, 1), kind: 'oil', odometer, cost });
+  const made = makeServiceDraft({ now: null, date: new Date(2025, 2, 1), kind: 'oil', odometer, cost });
   if (made === null) throw new Error('the service fixture should pass the gate');
   return made;
 }
@@ -244,7 +244,13 @@ describe('every write reaches the account without anyone remembering to ask', ()
     const store = makeStore();
     const vehicle = await store.addVehicle({ name: 'Civic' });
     const photo = new Uint8Array([1, 2, 3]);
-    const made = makeServiceDraft({ date: new Date(2025, 2, 1), kind: 'oil', cost: 80, receiptImageData: photo });
+    const made = makeServiceDraft({
+      now: null,
+      date: new Date(2025, 2, 1),
+      kind: 'oil',
+      cost: 80,
+      receiptImageData: photo,
+    });
     const entry = await store.addService(made!, vehicle.id);
     const { log } = await mount(store);
     expect(log().services[0]).not.toHaveProperty('receiptImageData');

@@ -76,7 +76,7 @@ const EMPTY = { vehicles: 0, fillUps: 0, pendingFillUps: 0, services: 0 };
 
 async function service(odometer: number) {
   const { makeServiceDraft } = await import('../domain/serviceDraft');
-  const made = makeServiceDraft({ date: new Date(2026, 0, 2), kind: 'oil', odometer, cost: 40 });
+  const made = makeServiceDraft({ now: null, date: new Date(2026, 0, 2), kind: 'oil', odometer, cost: 40 });
   if (made === null) throw new Error('fixture service failed validation');
   return made;
 }

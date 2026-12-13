@@ -45,6 +45,7 @@ async function records(): Promise<{ vehicle: VehicleRecord; service: ServiceReco
   const store = makeStore({ author: OWNER });
   const vehicle = await store.addVehicle({ name: 'Civic' });
   const draft = makeServiceDraft({
+    now: null,
     date: new Date(1_772_000_000_000),
     kind: 'repair',
     odometer: 12_000,
@@ -271,6 +272,7 @@ describe('services (#6)', () => {
     const phone = makeStore({ author: OWNER });
     const car = await phone.addVehicle({ name: 'Civic' });
     const draft = makeServiceDraft({
+      now: null,
       date: new Date(1_772_000_000_000),
       kind: 'oil',
       cost: 0,

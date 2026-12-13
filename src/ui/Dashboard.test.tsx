@@ -29,7 +29,13 @@ test('a range admitting one fill-up still shows the economy of the drive that en
     [102, 10_600],
     [10, 10_900],
   ] as const) {
-    const draft = makeFuelEntryDraft({ date: new Date(now - daysAgo * DAY), odometer, gallons: 10, pricePerGallon: 3 });
+    const draft = makeFuelEntryDraft({
+      now: null,
+      date: new Date(now - daysAgo * DAY),
+      odometer,
+      gallons: 10,
+      pricePerGallon: 3,
+    });
     if (draft === null) throw new Error('fixture draft failed validation');
     await store.addFillUp(draft, vehicle.id);
   }
@@ -52,6 +58,7 @@ describe('the range still narrows what it should', () => {
       [10, 10_300],
     ] as const) {
       const draft = makeFuelEntryDraft({
+        now: null,
         date: new Date(now - daysAgo * DAY),
         odometer,
         gallons: 10,
@@ -82,6 +89,7 @@ describe('service and the cost of running (#6)', () => {
       [10, 10_600],
     ] as const) {
       const draft = makeFuelEntryDraft({
+        now: null,
         date: new Date(now - daysAgo * DAY),
         odometer,
         gallons: 10,
@@ -94,7 +102,7 @@ describe('service and the cost of running (#6)', () => {
       [150, 500],
       [15, 60],
     ] as const) {
-      const draft = makeServiceDraft({ date: new Date(now - daysAgo * DAY), kind: 'oil', cost });
+      const draft = makeServiceDraft({ now: null, date: new Date(now - daysAgo * DAY), kind: 'oil', cost });
       if (draft === null) throw new Error('fixture service draft failed validation');
       await store.addService(draft, vehicle.id);
     }
@@ -127,7 +135,7 @@ describe('service and the cost of running (#6)', () => {
   test('a car with no service shows no service cards', async () => {
     const store = makeStore();
     const vehicle = await store.addVehicle({ name: 'Daily Driver' });
-    const draft = makeFuelEntryDraft({ date: new Date(), odometer: 10_000, gallons: 10, pricePerGallon: 3 });
+    const draft = makeFuelEntryDraft({ now: null, date: new Date(), odometer: 10_000, gallons: 10, pricePerGallon: 3 });
     if (draft === null) throw new Error('fixture draft failed validation');
     await store.addFillUp(draft, vehicle.id);
     saveHasOnboarded('local');

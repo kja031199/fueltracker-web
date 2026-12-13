@@ -61,7 +61,8 @@ with `npm run format` before committing.
 
 1. **Every fill-up is built from a `FuelEntryDraft`.** `addFillUp` takes a
    draft, so nothing can write an unvalidated entry; the gate rejects
-   non-positive **and** non-finite numbers (`+Infinity` passes `> 0`). The
+   non-positive **and** non-finite numbers (`+Infinity` passes `> 0`), and a
+   new or edited date outside 1990 to a day ahead (`entryDate.ts`). The
    copy between draft and record is written once, in `recordMapping.ts`.
 2. **Nothing from the account is trusted.** Every pulled row goes through
    `recordValidation.ts`; `RemoteStore.pull()` returns `RawSnapshot` on

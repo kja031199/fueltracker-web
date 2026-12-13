@@ -5,6 +5,7 @@ import { TEXT_LIMITS } from './textLimits';
 
 const valid = () => ({
   date: new Date('2026-07-19T12:00:00Z'),
+  now: new Date('2026-07-19T12:00:00Z') as Date | null,
   kind: 'oil',
   odometer: 42150,
   cost: 89.5,
@@ -21,7 +22,7 @@ describe('the service write gate (#6)', () => {
   });
 
   test('defaults: no odometer, no text, no receipt', () => {
-    const d = makeServiceDraft({ date: new Date(2026, 0, 1), kind: 'registration', cost: 120 })!;
+    const d = makeServiceDraft({ date: new Date(2026, 0, 1), now: null, kind: 'registration', cost: 120 })!;
     expect(d.odometer).toBeNull();
     expect(d.title).toBe('');
     expect(d.shop).toBe('');
@@ -138,5 +139,33 @@ describe('the receipt ceiling drops the photo, never the record (#8)', () => {
     expect(d).not.toBeNull();
     expect(d!.receiptImageData).toBeNull();
     expect(d!.cost).toBe(89.5);
+  });
+});
+
+describe('the date is bounded at the gate (#193)', () => {
+  const NOW = new Date(2026, 11, 13, 12, 0, 0);
+  const DAY = 24 * 60 * 60 * 1000;
+  const at = (date: Date) => makeServiceDraft({ ...valid(), date, now: NOW });
+
+  test('exactly one day ahead is accepted', () => {
+    expect(at(new Date(NOW.getTime() + DAY))).not.toBeNull();
+  });
+
+  test('one day and one second ahead is refused', () => {
+    expect(at(new Date(NOW.getTime() + DAY + 1000))).toBeNull();
+  });
+
+  test('a service typed as 2062 for 2026 is refused', () => {
+    expect(at(new Date(2062, 11, 13))).toBeNull();
+  });
+
+  test('31 December 1989 is refused, 1 January 1990 accepted', () => {
+    expect(at(new Date(1989, 11, 31))).toBeNull();
+    expect(at(new Date(1990, 0, 1))).not.toBeNull();
+  });
+
+  test('a stored record is not refused for its date, but an invalid date still is', () => {
+    expect(makeServiceDraft({ ...valid(), date: new Date(2062, 0, 1), now: null })).not.toBeNull();
+    expect(makeServiceDraft({ ...valid(), date: new Date(Number.NaN), now: null })).toBeNull();
   });
 });

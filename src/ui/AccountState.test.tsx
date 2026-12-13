@@ -33,6 +33,7 @@ async function storeWith(fillUps: number): Promise<FuelTrackerStore> {
   const vehicle = await store.addVehicle({ name: 'Civic' });
   for (let i = 0; i < fillUps; i += 1) {
     const draft = makeFuelEntryDraft({
+      now: null,
       date: new Date(2026, 0, 1 + i),
       odometer: 10_000 + i * 300,
       gallons: 10,

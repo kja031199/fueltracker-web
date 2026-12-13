@@ -1,0 +1,132 @@
+{
+  "title": "#193 One date rule at both write gates: from 1990 up to a day ahead, for what is entered or edited",
+  "tests": [
+    "src/domain/entryDate.test.ts",
+    "src/domain/fuelEntryDraft.test.ts",
+    "src/domain/serviceDraft.test.ts",
+    "src/domain/serviceDue.test.ts",
+    "src/domain/fillUpForm.test.ts",
+    "src/domain/scanning/exifDate.test.ts",
+    "src/data/fillUpLink.test.ts",
+    "src/data/foreignCsv.test.ts",
+    "src/data/backup.test.ts",
+    "src/ui/ServiceFlow.test.tsx",
+    "src/ui/FillUpFlow.test.tsx"
+  ],
+  "mutations": [
+    {
+      "name": "dates before 1990 accepted",
+      "file": "src/domain/entryDate.ts",
+      "from": "  return time >= EARLIEST_ENTRY_DATE.getTime() && time <= now.getTime() + ENTRY_DATE_SLACK_MS;",
+      "to": "  return time <= now.getTime() + ENTRY_DATE_SLACK_MS;"
+    },
+    {
+      "name": "future dates accepted",
+      "file": "src/domain/entryDate.ts",
+      "from": "  return time >= EARLIEST_ENTRY_DATE.getTime() && time <= now.getTime() + ENTRY_DATE_SLACK_MS;",
+      "to": "  return time >= EARLIEST_ENTRY_DATE.getTime();"
+    },
+    {
+      "name": "1 January 1990 itself refused",
+      "file": "src/domain/entryDate.ts",
+      "from": "time >= EARLIEST_ENTRY_DATE.getTime()",
+      "to": "time > EARLIEST_ENTRY_DATE.getTime()"
+    },
+    {
+      "name": "exactly a day ahead refused",
+      "file": "src/domain/entryDate.ts",
+      "from": "time <= now.getTime() + ENTRY_DATE_SLACK_MS",
+      "to": "time < now.getTime() + ENTRY_DATE_SLACK_MS"
+    },
+    {
+      "name": "two days of slack",
+      "file": "src/domain/entryDate.ts",
+      "from": "export const ENTRY_DATE_SLACK_MS = 24 * 60 * 60 * 1000;",
+      "to": "export const ENTRY_DATE_SLACK_MS = 2 * 24 * 60 * 60 * 1000;"
+    },
+    {
+      "name": "no slack",
+      "file": "src/domain/entryDate.ts",
+      "from": "export const ENTRY_DATE_SLACK_MS = 24 * 60 * 60 * 1000;",
+      "to": "export const ENTRY_DATE_SLACK_MS = 0;"
+    },
+    {
+      "name": "earliest in 1989",
+      "file": "src/domain/entryDate.ts",
+      "from": "export const EARLIEST_ENTRY_DATE = new Date(1990, 0, 1);",
+      "to": "export const EARLIEST_ENTRY_DATE = new Date(1989, 0, 1);"
+    },
+    {
+      "name": "an invalid date plausible",
+      "file": "src/domain/entryDate.ts",
+      "from": "  if (!Number.isFinite(time)) return false;\n",
+      "to": "  if (!Number.isFinite(time)) return true;\n"
+    },
+    {
+      "name": "a stored row with an invalid date accepted",
+      "file": "src/domain/entryDate.ts",
+      "from": "  if (now === null) return Number.isFinite(date.getTime());",
+      "to": "  if (now === null) return true;"
+    },
+    {
+      "name": "a stored row judged by today's clock",
+      "file": "src/domain/entryDate.ts",
+      "from": "  if (now === null) return Number.isFinite(date.getTime());",
+      "to": "  if (now === null) return isPlausibleEntryDate(date, new Date());"
+    },
+    {
+      "name": "the fill-up gate skips the date",
+      "file": "src/domain/fuelEntryDraft.ts",
+      "from": "  if (!isAcceptableEntryDate(input.date, input.now)) return null;\n",
+      "to": ""
+    },
+    {
+      "name": "the service gate judges no date by now",
+      "file": "src/domain/serviceDraft.ts",
+      "from": "  if (!isAcceptableEntryDate(input.date, input.now)) return null;\n",
+      "to": "  if (!isAcceptableEntryDate(input.date, null)) return null;\n"
+    },
+    {
+      "name": "the fill-up form passes no now",
+      "file": "src/domain/fillUpForm.ts",
+      "from": "    date: state.date,\n    now,\n",
+      "to": "    date: state.date,\n    now: null,\n"
+    },
+    {
+      "name": "the service form passes no now",
+      "file": "src/ui/useServiceForm.ts",
+      "from": "    date: form.date,\n    now,\n",
+      "to": "    date: form.date,\n    now: null,\n"
+    },
+    {
+      "name": "a stored fill-up judged by today",
+      "file": "src/data/recordMapping.ts",
+      "from": "export function draftFromRecord(record: FillUpRecord | PendingFillUpRecord): FuelEntryDraft | null {\n  return makeFuelEntryDraft({\n    date: new Date(record.date),\n    // Stored: not refused for its date (#193).\n    now: null,",
+      "to": "export function draftFromRecord(record: FillUpRecord | PendingFillUpRecord): FuelEntryDraft | null {\n  return makeFuelEntryDraft({\n    date: new Date(record.date),\n    now: new Date(),"
+    },
+    {
+      "name": "a stored service judged by today",
+      "file": "src/data/recordMapping.ts",
+      "from": "export function serviceDraftFromRecord(record: ServiceRecord): ServiceDraft | null {\n  return makeServiceDraft({\n    date: new Date(record.date),\n    // Stored: not refused for its date (#193).\n    now: null,",
+      "to": "export function serviceDraftFromRecord(record: ServiceRecord): ServiceDraft | null {\n  return makeServiceDraft({\n    date: new Date(record.date),\n    now: new Date(),"
+    },
+    {
+      "name": "a future-dated service chosen as last",
+      "file": "src/domain/serviceDue.ts",
+      "from": "    if (s.date.getTime() > now.getTime() + ENTRY_DATE_SLACK_MS) continue;\n",
+      "to": ""
+    },
+    {
+      "name": "no slack when choosing last",
+      "file": "src/domain/serviceDue.ts",
+      "from": "    if (s.date.getTime() > now.getTime() + ENTRY_DATE_SLACK_MS) continue;",
+      "to": "    if (s.date.getTime() > now.getTime()) continue;"
+    },
+    {
+      "name": "the form's date hint never shown",
+      "file": "src/ui/EntryDateField.tsx",
+      "from": "  const implausible = !isPlausibleEntryDate(date, new Date());",
+      "to": "  const implausible = false;"
+    }
+  ]
+}
