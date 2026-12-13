@@ -26,7 +26,7 @@ request. Every pull request that closes an issue adds its note here — the
   member may write. Mutations in `188-member-stamp.json` and
   `188-member-stamp-client.json`.
   [#188](https://github.com/kja031199/fueltracker-web/issues/188) ·
-  PR link to follow
+  [PR #213](https://github.com/kja031199/fueltracker-web/pull/213)
 
 - **The service form says why a cost is refused.** Typing a negative cost, or
   something that is not a number, on a service used to leave the save button
