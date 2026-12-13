@@ -27,6 +27,12 @@
       "to": "return now - last >= logNudgeThreshold(sorted) ? last : null;"
     },
     {
+      "name": "a fill-up dated far ahead of the clock counted as late",
+      "file": "src/domain/logNudge.ts",
+      "from": "return now - last > logNudgeThreshold(sorted) ? last : null;",
+      "to": "return Math.abs(now - last) > logNudgeThreshold(sorted) ? last : null;"
+    },
+    {
       "name": "the last fill-up taken as the first",
       "file": "src/domain/logNudge.ts",
       "from": "const last = sorted.at(-1);",

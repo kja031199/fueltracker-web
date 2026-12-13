@@ -71,6 +71,8 @@ describe('the log nudge (#181)', () => {
 
   test('a fill-up dated ahead of the clock counts as just logged, never as a negative age', () => {
     expect(logNudge([NOW - 90 * DAY, NOW + 2 * DAY], null, NOW)).toBeNull();
+    // However far ahead: a date a year out is not "a year late".
+    expect(logNudge([NOW + 365 * DAY], null, NOW)).toBeNull();
   });
 
   test('ignores dates no gate would have let in', () => {
