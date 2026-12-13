@@ -78,7 +78,8 @@ export interface Repository<T extends SyncFields> {
    * one case only: forgetting the rows of a car that was shared *with* this
    * account once that access ends (#66). Those rows were never this account's
    * to delete, and a tombstone would try to push a deletion of the owner's
-   * data. Only `FuelTrackerStore.forgetVehicle` calls it.
+   * data. `Replica.forgetVehicle` calls it, and `Replica.eraseAll`, which
+   * empties a device once its account has been erased (#185).
    */
   purge(id: string): Promise<void>;
 }

@@ -46,6 +46,7 @@ import type { SharingRemote } from './data/sharing';
 import type { SharingSync } from './data/shareSync';
 import { FuelTrackerStore } from './data/store';
 import type { SyncStateStore } from './data/syncState';
+import { eraseAccount, type AccountErasure, type ErasureRemote } from './data/erasure';
 
 /** What `App` is rendered with. */
 export interface AppProps {
@@ -55,13 +56,21 @@ export interface AppProps {
   readonly configured: boolean;
   readonly syncState?: SyncStateStore;
   readonly sharing?: SharingSync;
+  /** The account's erasure marker and this database's mark, which every sync reads first (#185). */
+  readonly erasure?: AccountErasure;
+  /**
+   * Deletes the account's data (#185): the account's copy, then this device's
+   * database, then signs out. Rejects — leaving this device as it was — if
+   * the account's copy could not be erased. Absent where nothing syncs.
+   */
+  readonly eraseAccount?: () => Promise<void>;
 }
 
 /** Makes one account's remotes, once the Firestore modules have loaded. */
 export type RemoteFactory = (
   uid: string,
   user: AuthUser,
-) => { readonly remote: RemoteStore; readonly sharingRemote: SharingRemote };
+) => { readonly remote: RemoteStore & ErasureRemote; readonly sharingRemote: SharingRemote };
 
 export interface BootDeps {
   /** Loads the auth module and makes the provider. */
@@ -80,6 +89,11 @@ export interface BootDeps {
    * session held beyond the database goes with it (the receipt reader).
    */
   readonly onAccountClosed?: () => void;
+  /**
+   * After an erasure (#185): deletes this account's database, by name, and
+   * whatever else this browser keeps for it. Its connection is closed first.
+   */
+  readonly forgetAccount: (uid: string, databaseName: string) => Promise<void>;
 }
 
 /**
@@ -120,7 +134,7 @@ export async function boot(deps: BootDeps): Promise<void> {
   let open: {
     readonly uid: string;
     readonly account: AccountStore;
-    readonly remote: RemoteStore | null;
+    readonly remote: (RemoteStore & ErasureRemote) | null;
     /** Cars shared with and by this account (#66); none without a remote. */
     readonly sharing: SharingSync | undefined;
   } | null = null;
@@ -128,7 +142,12 @@ export async function boot(deps: BootDeps): Promise<void> {
   // database is asynchronous, and the later event must win.
   let generation = 0;
 
-  function show(account: AccountStore, remote: RemoteStore | null, sharing: SharingSync | undefined): void {
+  function show(
+    uid: string,
+    account: AccountStore,
+    remote: (RemoteStore & ErasureRemote) | null,
+    sharing: SharingSync | undefined,
+  ): void {
     deps.view.app({
       auth,
       store: account.store,
@@ -136,7 +155,40 @@ export async function boot(deps: BootDeps): Promise<void> {
       configured: true,
       syncState: account.syncState,
       ...(sharing === undefined ? {} : { sharing }),
+      ...(remote === null
+        ? {}
+        : {
+            erasure: { remote, mark: account.erasureMark },
+            eraseAccount: () => erase(uid, account, remote, sharing),
+          }),
     });
+  }
+
+  /**
+   * Deleting the account's data (#185): the account's copy first — a failure
+   * there rejects and changes nothing here — then this device's database, then
+   * the session. Any auth event in flight is overtaken: the account it would
+   * open is the one being deleted.
+   */
+  async function erase(
+    uid: string,
+    account: AccountStore,
+    remote: RemoteStore & ErasureRemote,
+    sharing: SharingSync | undefined,
+  ): Promise<void> {
+    await eraseAccount(remote, sharing?.remote ?? null);
+    generation += 1;
+    deps.view.opening();
+    if (open?.account === account) close();
+    else account.close();
+    await deps.forgetAccount(uid, account.databaseName);
+    try {
+      await auth.signOut();
+    } catch {
+      // Still signed in: open the account afresh — an empty database, made
+      // after the erasure, so nothing of the old one comes back.
+      await apply(auth.state());
+    }
   }
 
   function close(): void {
@@ -160,7 +212,7 @@ export async function boot(deps: BootDeps): Promise<void> {
     // opened without sync, because the modules would not load, is reopened so
     // they are tried again.
     if (open?.uid === uid && open.remote !== null) {
-      show(open.account, open.remote, open.sharing);
+      show(uid, open.account, open.remote, open.sharing);
       return;
     }
 
@@ -178,7 +230,7 @@ export async function boot(deps: BootDeps): Promise<void> {
     const made = factory === null ? null : factory(uid, state.user);
     const sharing = made === null ? undefined : { ...account.sharingState, remote: made.sharingRemote };
     open = { uid, account, remote: made?.remote ?? null, sharing };
-    show(account, open.remote, sharing);
+    show(uid, account, open.remote, sharing);
   }
 
   auth.subscribe((state: AuthState) => {

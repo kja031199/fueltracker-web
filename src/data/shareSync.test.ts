@@ -69,7 +69,7 @@ function device(world: InMemorySharingWorld, account: Account): Device {
     store,
     sharing,
     ownState,
-    sync: () => syncAll(store, world.remoteFor(account.uid), sharing, ownState),
+    sync: () => syncAll(store, world.remoteFor(account.uid), sharing, ownState, null),
   };
 }
 
@@ -420,7 +420,7 @@ describe('when the account itself has trouble', () => {
     const world = new InMemorySharingWorld();
     const store = makeStore();
     const car = await store.addVehicle({ name: 'Solo' });
-    const result = await syncAll(store, world.remoteFor('solo'), null, new InMemorySyncState());
+    const result = await syncAll(store, world.remoteFor('solo'), null, new InMemorySyncState(), null);
     expect(result.own.ok).toBe(true);
     expect(result.shares).toEqual({
       synced: [],

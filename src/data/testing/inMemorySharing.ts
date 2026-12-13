@@ -20,6 +20,7 @@ import type { Account, Invite, Member, Membership } from '../sharingTypes';
 import type { SharingRemote } from '../sharing';
 import { Refused, inviteKey, membershipKey, normalizeEmail } from '../sharing';
 import { InMemoryRemoteStore } from './inMemoryRemote';
+import { emptySnapshot } from '../remote';
 
 /**
  * Several accounts' data, and the sharing documents between them. `remoteFor`
@@ -42,7 +43,11 @@ export class InMemorySharingWorld {
   remoteFor(uid: string): InMemoryRemoteStore {
     let tree = this.trees.get(uid);
     if (tree === undefined) {
-      tree = new InMemoryRemoteStore();
+      // Erasing the tree takes its cars' members with it (#185), as the
+      // `members` documents under them are deleted in Firestore.
+      tree = new InMemoryRemoteStore(emptySnapshot(), () => {
+        for (const room of [...this.members.keys()]) if (room.startsWith(`${uid}__`)) this.members.delete(room);
+      });
       this.trees.set(uid, tree);
     }
     return tree;

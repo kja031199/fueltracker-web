@@ -11,7 +11,8 @@ Track gas fill-ups and fuel economy in your browser. **Sign in with Google; your
 > it with no network at all**, **photograph a receipt** or the dashboard's odometer to fill the form in, and
 > **sign in with Google so your log survives a cleared browser and follows you
 > to your phone**, and **share a car with someone so you both log it**, or **ask whoever filled
-> it up to send you the fill-up by link**, which waits for your approval. There is a test file beside nearly every module, plus a suite
+> it up to send you the fill-up by link**, which waits for your approval — and
+> **delete all of it**, in the cloud and on every device, whenever you choose. There is a test file beside nearly every module, plus a suite
 > that runs the security rules against the Firestore emulator. What is *not*
 > here was left out on purpose, not left unfinished — see
 > [what was left out on purpose](docs/port.md#left-out-on-purpose).

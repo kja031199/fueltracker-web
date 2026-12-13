@@ -42,6 +42,7 @@ import type { Snapshot } from '../data/records';
 import type { RemoteStore } from '../data/remote';
 import type { FuelTrackerStore, NewVehicle } from '../data/store';
 import type { SyncStateStore } from '../data/syncState';
+import type { AccountErasure } from '../data/erasure';
 import type { SharingSync } from '../data/shareSync';
 import type { Membership } from '../data/sharing';
 import { StaleEdit } from '../data/staleEdit';
@@ -78,6 +79,8 @@ export interface FuelLogProviderProps {
   readonly sharing?: SharingSync | null;
   /** Test seam (#97): the sync scheduler's timers, so a test fires the save-sync itself. */
   readonly syncTimers?: SchedulerTimers;
+  /** The account's erasure marker and this database's mark (#185). Null where nothing syncs. */
+  readonly erasure?: AccountErasure | null;
   readonly children: ReactNode;
 }
 
@@ -88,6 +91,7 @@ export function FuelLogProvider({
   uid,
   sharing = null,
   syncTimers,
+  erasure = null,
   children,
 }: FuelLogProviderProps): ReactElement {
   const data = useAppData(store);
@@ -105,6 +109,7 @@ export function FuelLogProvider({
     remote === null ? null : sharing,
     onShares,
     syncTimers,
+    remote === null ? null : erasure,
   );
   const sharingView = useSharingView(
     remote === null ? null : sharing,

@@ -93,6 +93,20 @@ export class Replica {
     });
   }
 
+  /**
+   * Hard-deletes every row on this device, live and tombstoned, in one
+   * transaction (#185): what following an account erasure means here. No
+   * tombstones, because the account they would sync to has already been
+   * emptied — they are what would put a deleted row's id back in it.
+   */
+  async eraseAll(): Promise<void> {
+    await atomically(this.repos, async (r) => {
+      for (const repo of [r.fillUps, r.pendingFillUps, r.services, r.vehicles] as const) {
+        for (const row of await (repo as Repository<SyncFields>).listAll()) await repo.purge(row.id);
+      }
+    });
+  }
+
   // MARK: Repairing text stored before it was bounded
 
   /**

@@ -34,6 +34,7 @@ import type { Membership } from '../data/sharing';
 import { syncFailureMessage } from './syncMessages';
 import type { SyncOutcome } from '../data/sync';
 import { InMemorySyncState, type SyncStateStore } from '../data/syncState';
+import type { AccountErasure } from '../data/erasure';
 import { createSyncScheduler } from './syncScheduler';
 import type { SchedulerTimers } from './syncScheduler';
 import { accountPreference, numberCodec, useAccountPreference } from './preferences';
@@ -93,6 +94,12 @@ export function useSync(
    * than waiting 1.5 seconds for it.
    */
   timers?: SchedulerTimers,
+  /**
+   * The account's erasure marker and this database's mark (#185): read before
+   * every sync, so a device whose data predates an erasure empties itself
+   * rather than putting it back. Null where nothing syncs, and in tests.
+   */
+  erasure: AccountErasure | null = null,
 ): SyncStatus {
   const [fallbackState] = useState<SyncStateStore>(() => new InMemorySyncState());
   const state = syncState ?? fallbackState;
@@ -112,7 +119,7 @@ export function useSync(
     if (remote === null) return;
     setSyncing(true);
     try {
-      const all = await syncAll(store, remote, sharing, state);
+      const all = await syncAll(store, remote, sharing, state, erasure);
       if (all.shares.memberships !== null) sharesSeen.current(all.shares.memberships);
       const result = all.own;
       if (!result.ok) {
@@ -139,6 +146,10 @@ export function useSync(
       setLastSyncedAt(at);
 
       const notes: string[] = [];
+      // #185: said first, because everything on screen just went.
+      if (all.erased) {
+        notes.push('this account’s data was deleted on another device, so it was removed from this device too');
+      }
       // Two different kinds of bad row, counted together because the reader
       // does not care which: `invalid` failed shape validation, `rejected`
       // passed shape and then failed the draft gate on its numbers.
@@ -228,11 +239,11 @@ export function useSync(
             outcome.pulled.vehiclesWritten + outcome.pulled.fillUpsWritten + outcome.pulled.pendingWritten > 0 ||
             outcome.repaired > 0,
         );
-      if (changed || repaired > 0 || sharesMoved) await onChanged();
+      if (changed || repaired > 0 || sharesMoved || all.erased) await onChanged();
     } finally {
       setSyncing(false);
     }
-  }, [store, remote, onChanged, state, setLastSyncedAt, sharing]);
+  }, [store, remote, onChanged, state, setLastSyncedAt, sharing, erasure]);
 
   // One scheduler per mount, always calling the latest `run`. It owns the
   // timing and makes sure two syncs never overlap — a focus landing while the

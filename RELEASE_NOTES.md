@@ -11,6 +11,22 @@ request. Every pull request that closes an issue adds its note here — the
 
 ## 2026-12-13
 
+- **Delete your data.** Settings → *Delete my data* erases every car, fill-up,
+  service, receipt photo and location in your account and on this device, then
+  signs you out. It offers a backup first and asks you to type `DELETE`. Your
+  other devices empty themselves the next time they sync, rather than putting
+  anything back. Cars shared with you stay with their owners, and you leave
+  them; cars of yours stop being shared. If it stops part way, pressing again
+  finishes it.
+  *Technical:* `src/data/erasure.ts` writes `users/{uid}/erasure/marker` (the
+  server's time) first, leaves the shares, then hard-deletes the tree
+  (`FirestoreRemoteStore.deleteTree`); `syncAll` reads the marker before
+  anything else and a device whose data began earlier (`DexieErasureMark`, set
+  when its database is created) empties itself. `firestore.rules` gains the
+  marker's path and owner-only deletes; invariant 3 changes. Mutations in
+  `185-delete-my-data.json`.
+  [#185](https://github.com/kja031199/fueltracker-web/issues/185) · [PR #206](https://github.com/kja031199/fueltracker-web/pull/206)
+
 - **See what's due when you open the app.** The dashboard now starts with a
   *Due and overdue* card for the selected car: services that are overdue or due
   soon, with how far over or how much is left and the due date, each a tap away

@@ -34,6 +34,9 @@ import Dexie from 'dexie';
 import type { Table } from 'dexie';
 import type { FillUpRecord, PendingFillUpRecord, ServiceRecord, VehicleRecord } from './records';
 
+/** The `syncState` row that says when this database's data began (#185). See `DexieErasureMark`. */
+export const ERASURE_MARK_KEY = 'erasure';
+
 export class FuelTrackerDatabase extends Dexie {
   declare vehicles: Table<VehicleRecord, string>;
   declare fillUps: Table<FillUpRecord, string>;
@@ -100,6 +103,13 @@ export class FuelTrackerDatabase extends Dexie {
       services: 'id, vehicleId, date, deletedAt',
       syncState: 'key',
       knownVersions: 'key',
+    });
+    // When this database's data began (#185), recorded once, as it is
+    // created: an account erased after this moment leaves its rows alone.
+    // Not a schema change, so no new version: a database made before this
+    // has no mark, which reads as older than any erasure.
+    this.on('populate', (tx) => {
+      void tx.table('syncState').add({ key: ERASURE_MARK_KEY, since: Date.now() });
     });
   }
 }

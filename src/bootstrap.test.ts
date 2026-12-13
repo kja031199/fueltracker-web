@@ -5,6 +5,7 @@ import { StubAuthProvider, type AuthState, type AuthUser } from './data/auth';
 import type { AccountStore } from './data/accountStore';
 import { InMemoryRemoteStore } from './data/testing/inMemoryRemote';
 import { InMemorySharingWorld } from './data/testing/inMemorySharing';
+import { InMemoryErasureMark } from './data/testing/inMemoryErasure';
 import { makeStore } from './test/fixtures';
 
 /**
@@ -39,6 +40,7 @@ function account(uid: string): AccountStore & { closed: boolean } {
     syncState: { load: async () => null, save: async () => {} } as unknown as AccountStore['syncState'],
     sharingState: {} as AccountStore['sharingState'],
     databaseName: `fueltracker-${uid}`,
+    erasureMark: new InMemoryErasureMark(1),
     closed: false,
     close() {
       made.closed = true;
@@ -47,8 +49,11 @@ function account(uid: string): AccountStore & { closed: boolean } {
   return made;
 }
 
+/** The remote the factory made last, so a test can look in the account. */
+let lastRemote: InMemoryRemoteStore | null = null;
+
 const factory: RemoteFactory = (uid, user) => ({
-  remote: new InMemoryRemoteStore(),
+  remote: (lastRemote = new InMemoryRemoteStore()),
   sharingRemote: new InMemorySharingWorld().sharingFor({
     uid,
     name: user.displayName,
@@ -66,6 +71,7 @@ interface Harness {
   readonly loadRemotes: ReturnType<typeof vi.fn<() => Promise<RemoteFactory>>>;
   readonly opened: Map<string, AccountStore & { closed: boolean }>;
   readonly released: ReturnType<typeof vi.fn<() => void>>;
+  readonly forgotten: ReturnType<typeof vi.fn<(uid: string, databaseName: string) => Promise<void>>>;
 }
 
 function harness(initial: AuthState = { status: 'signedOut', error: null }, user: AuthUser = KYLE): Harness {
@@ -80,6 +86,9 @@ function harness(initial: AuthState = { status: 'signedOut', error: null }, user
   });
   const released = vi.fn(() => {
     log.push('account resources released');
+  });
+  const forgotten = vi.fn(async (uid: string, databaseName: string) => {
+    log.push(`forget ${uid} (${databaseName})`);
   });
   const deps: BootDeps = {
     loadAuth: () => {
@@ -101,8 +110,9 @@ function harness(initial: AuthState = { status: 'signedOut', error: null }, user
       },
     },
     onAccountClosed: released,
+    forgetAccount: forgotten,
   };
-  return { deps, log, renders, auth, loadAuth, loadRemotes, opened, released };
+  return { deps, log, renders, auth, loadAuth, loadRemotes, opened, released, forgotten };
 }
 
 /** Lets every pending promise callback run. */
@@ -257,6 +267,79 @@ describe('accounts change as before', () => {
     expect(kyle.closed).toBe(true);
     expect(h.renders.at(-1)?.remote).toBeNull();
     expect(h.renders.some((props) => props.store === kyle.store)).toBe(false);
+  });
+});
+
+describe('deleting your data (#185)', () => {
+  async function signedInWithSync(): Promise<Harness> {
+    const h = harness({ status: 'signedIn', user: KYLE });
+    void boot(h.deps);
+    h.loadAuth.resolve(h.auth);
+    await settle();
+    return h;
+  }
+
+  test('the app’s sync is handed the account’s marker and this database’s mark', async () => {
+    const h = await signedInWithSync();
+    const props = h.renders.at(-1);
+    expect(props?.erasure?.remote).toBe(props?.remote);
+    expect(props?.erasure?.mark).toBe(h.opened.get('kyle')?.erasureMark);
+  });
+
+  test('erases the account, then closes and deletes this device’s database, then signs out', async () => {
+    const h = await signedInWithSync();
+    const remote = lastRemote!;
+    const car = await h.opened.get('kyle')!.store.addVehicle({ name: 'Civic' });
+    await remote.push({ vehicles: [car], fillUps: [], pendingFillUps: [], services: [] });
+    h.log.length = 0;
+
+    await h.renders.at(-1)!.eraseAccount!();
+    await settle();
+
+    expect(remote.marker).not.toBeNull();
+    expect(remote.hasVehicle(car.id)).toBe(false);
+    expect(h.opened.get('kyle')?.closed).toBe(true);
+    expect(h.log).toEqual([
+      'opening shell',
+      'account resources released',
+      'forget kyle (fueltracker-kyle)',
+      'app signedOut, local only',
+    ]);
+    expect(h.auth.state().status).toBe('signedOut');
+  });
+
+  test('an erasure that fails in the account leaves this device as it was', async () => {
+    const h = await signedInWithSync();
+    lastRemote!.failDeleteTree = true;
+    h.log.length = 0;
+
+    await expect(h.renders.at(-1)!.eraseAccount!()).rejects.toThrow();
+    await settle();
+
+    expect(h.opened.get('kyle')?.closed).toBe(false);
+    expect(h.forgotten).not.toHaveBeenCalled();
+    expect(h.log).toEqual([]);
+    expect(h.auth.state().status).toBe('signedIn');
+  });
+
+  test('a sign-out that fails still leaves nothing of the account open', async () => {
+    const h = await signedInWithSync();
+    vi.spyOn(h.auth, 'signOut').mockRejectedValueOnce(new Error('network'));
+    await h.renders.at(-1)!.eraseAccount!();
+    await settle();
+    expect(h.forgotten).toHaveBeenCalledTimes(1);
+    // Reopened from nothing: a new, empty database for the same account.
+    expect(h.log.at(-1)).toBe('app with sync');
+  });
+
+  test('a log that cannot sync has no account to erase', async () => {
+    const h = harness({ status: 'signedIn', user: KYLE });
+    h.loadRemotes.mockRejectedValueOnce(new Error('offline, and not cached'));
+    void boot(h.deps);
+    h.loadAuth.resolve(h.auth);
+    await settle();
+    expect(h.renders.at(-1)?.eraseAccount).toBeUndefined();
+    expect(h.renders.at(-1)?.erasure).toBeUndefined();
   });
 });
 

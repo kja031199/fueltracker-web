@@ -5,6 +5,7 @@ import type { AuthProvider } from '../data/auth';
 import { StubAuthProvider } from '../data/auth';
 import type { RemoteStore } from '../data/remote';
 import type { SyncStateStore } from '../data/syncState';
+import type { AccountErasure } from '../data/erasure';
 import type { SharingSync } from '../data/shareSync';
 import type { SchedulerTimers } from './syncScheduler';
 import type { UnitPreferences } from '../domain/units';
@@ -82,6 +83,10 @@ export interface AppProps {
   readonly sharing?: SharingSync | null;
   /** Test seam (#97): the sync scheduler's timers, so a test fires the save-sync itself. */
   readonly syncTimers?: SchedulerTimers;
+  /** The account's erasure marker and this database's mark, read before every sync (#185). */
+  readonly erasure?: AccountErasure | null;
+  /** Deletes the account's data and signs out (#185). Omitted where nothing syncs. */
+  readonly eraseAccount?: () => Promise<void>;
 }
 
 export function App({
@@ -94,6 +99,8 @@ export function App({
   idleMinutes = ADMIN_IDLE_MINUTES,
   sharing = null,
   syncTimers,
+  erasure = null,
+  eraseAccount,
 }: AppProps): ReactElement {
   // Memoised, or a new stub on every render would resubscribe forever.
   const authProvider = useMemo(() => auth ?? defaultAuth(), [auth]);
@@ -182,6 +189,7 @@ export function App({
         remote={remote}
         uid={authState.user.uid}
         sharing={sharing}
+        erasure={erasure}
         {...(syncState === undefined ? {} : { syncState })}
         {...(syncTimers === undefined ? {} : { syncTimers })}
       >
@@ -189,6 +197,7 @@ export function App({
           <SessionProvider
             account={authState.user}
             onSignOut={signOut}
+            onEraseAccount={eraseAccount}
             syncEnabled={remote !== null}
             idleMinutes={idleMinutes}
           >

@@ -73,7 +73,8 @@ import type { RemoteStore } from './remote';
 import type { Membership, SharingRemote } from './sharing';
 import { membershipKey } from './sharing';
 import type { SyncOutcome, SyncResult, RowScope } from './sync';
-import { syncOnce } from './sync';
+import { failure, syncOnce } from './sync';
+import { followErasure, type AccountErasure } from './erasure';
 import { LocalView } from './localView';
 import type { SyncStateStore } from './syncState';
 import type { ShareLedger } from './shareLedger';
@@ -122,6 +123,11 @@ export interface ShareOutcome {
 export interface SyncAllResult {
   readonly own: SyncResult;
   readonly shares: ShareOutcome;
+  /**
+   * True when the account had been erased since this device's data began
+   * (#185), so this device emptied itself before syncing.
+   */
+  readonly erased: boolean;
 }
 
 const NO_SHARES: ShareOutcome = {
@@ -159,7 +165,42 @@ export async function syncAll(
   own: RemoteStore,
   sharing: SharingSync | null,
   ownState: SyncStateStore,
+  /**
+   * The account's erasure marker and this device's mark (#185), read before
+   * anything else. Required, `null` only where there is no account to erase:
+   * left out, a device would push its rows back into an erased account.
+   */
+  erasure: AccountErasure | null,
 ): Promise<SyncAllResult> {
+  let erased = false;
+  if (erasure !== null) {
+    const followed = await followErasure(store, erasure, async () => {
+      await ownState.clear();
+      if (sharing === null) return;
+      // Each shared car's cursor too: its rows went with the rest, so a car
+      // still shared is read again in full. The ledger keeps its entries,
+      // and a share that has ended is forgotten from it as usual (#77).
+      for (const membership of await sharing.ledger.load()) await sharing.forgetState(shareStateKey(membership));
+    });
+    if (!followed.ok) {
+      const own: SyncResult =
+        'cause' in followed
+          ? failure(followed.cause, 'pull-failed')
+          : { ok: false, kind: 'unreachable', problem: 'erasure-unsettled' };
+      return { own, shares: NO_SHARES, erased: false };
+    }
+    erased = followed.erased;
+  }
+  return { ...(await syncEverything(store, own, sharing, ownState)), erased };
+}
+
+/** `syncAll` once the erasure marker is settled: the account's own sync, then each shared car's. */
+async function syncEverything(
+  store: SyncTarget,
+  own: RemoteStore,
+  sharing: SharingSync | null,
+  ownState: SyncStateStore,
+): Promise<Omit<SyncAllResult, 'erased'>> {
   if (sharing === null) {
     return { own: await syncOnce(store, own, ownState), shares: NO_SHARES };
   }

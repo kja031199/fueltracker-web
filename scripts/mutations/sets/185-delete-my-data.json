@@ -1,0 +1,250 @@
+{
+  "title": "#185 Delete my data: the erasure marker, the account's erasure, every device following it, the rules, and the screen",
+  "mutations": [
+    {
+      "name": "a marker that is not an object read as never erased",
+      "file": "src/data/erasure.ts",
+      "from": "  if (typeof raw !== 'object' || Array.isArray(raw)) return 'invalid';",
+      "to": "  if (typeof raw !== 'object' || Array.isArray(raw)) return null;",
+      "tests": ["src/data/erasure.test.ts"]
+    },
+    {
+      "name": "a marker with a field more accepted",
+      "file": "src/data/erasure.ts",
+      "from": "  if (keys.length !== 1 || keys[0] !== 'erasedAt') return 'invalid';",
+      "to": "  if (!keys.includes('erasedAt')) return 'invalid';",
+      "tests": ["src/data/erasure.test.ts"]
+    },
+    {
+      "name": "a marker at time zero accepted",
+      "file": "src/data/erasure.ts",
+      "from": "  return isFiniteNumber(at) && at > 0 ? at : 'invalid';",
+      "to": "  return isFiniteNumber(at) ? at : 'invalid';",
+      "tests": ["src/data/erasure.test.ts"]
+    },
+    {
+      "name": "the tree deleted before the marker is written",
+      "file": "src/data/erasure.ts",
+      "from": "  await remote.markErased();\n  if (sharing !== null) {",
+      "to": "  await remote.deleteTree();\n  await remote.markErased();\n  if (sharing !== null) {",
+      "tests": ["src/data/erasure.test.ts"]
+    },
+    {
+      "name": "cars shared with the account not left",
+      "file": "src/data/erasure.ts",
+      "from": "    for (const membership of await sharing.memberships()) await sharing.leave(membership);\n",
+      "to": "",
+      "tests": ["src/data/erasure.test.ts"]
+    },
+    {
+      "name": "invitations the account sent not withdrawn",
+      "file": "src/data/erasure.ts",
+      "from": "    for (const invite of await sharing.invitesSent()) await sharing.withdrawInvite(invite.vehicleId, invite.email);\n",
+      "to": "",
+      "tests": ["src/data/erasure.test.ts"]
+    },
+    {
+      "name": "an invalid marker read as never erased while syncing",
+      "file": "src/data/erasure.ts",
+      "from": "  if (at === 'invalid') return { ok: false, unsettled: true };",
+      "to": "  if (at === 'invalid') return { ok: true, erased: false };",
+      "tests": ["src/data/erasure.test.ts"]
+    },
+    {
+      "name": "a marker that cannot be read read as never erased",
+      "file": "src/data/erasure.ts",
+      "from": "  } catch (cause) {\n    return { ok: false, cause };\n  }",
+      "to": "  } catch {\n    return { ok: true, erased: false };\n  }",
+      "tests": ["src/data/erasure.test.ts"]
+    },
+    {
+      "name": "the same marker followed again on every sync",
+      "file": "src/data/erasure.ts",
+      "from": "    if (at <= (await erasure.mark.load())) return { ok: true, erased: false };",
+      "to": "    if (at < (await erasure.mark.load())) return { ok: true, erased: false };",
+      "tests": ["src/data/erasure.test.ts"]
+    },
+    {
+      "name": "a database begun after the erasure emptied too",
+      "file": "src/data/erasure.ts",
+      "from": "    if (at <= (await erasure.mark.load())) return { ok: true, erased: false };",
+      "to": "    if (at <= (await erasure.mark.load()) && false) return { ok: true, erased: false };",
+      "tests": ["src/data/erasure.test.ts"]
+    },
+    {
+      "name": "the mark saved before the device is emptied",
+      "file": "src/data/erasure.ts",
+      "from": "    await store.replica.eraseAll();\n    await clearState();\n    await erasure.mark.save(at);",
+      "to": "    await erasure.mark.save(at);\n    await store.replica.eraseAll();\n    await clearState();",
+      "tests": ["src/data/erasure.test.ts"]
+    },
+    {
+      "name": "the account's own cursor kept after emptying",
+      "file": "src/data/shareSync.ts",
+      "from": "      await ownState.clear();\n",
+      "to": "",
+      "tests": ["src/data/erasure.test.ts"]
+    },
+    {
+      "name": "shared cars' cursors kept after emptying",
+      "file": "src/data/shareSync.ts",
+      "from": "      for (const membership of await sharing.ledger.load()) await sharing.forgetState(shareStateKey(membership));\n",
+      "to": "",
+      "tests": ["src/data/erasure.test.ts"]
+    },
+    {
+      "name": "the marker not read before a sync",
+      "file": "src/data/shareSync.ts",
+      "from": "  if (erasure !== null) {\n    const followed",
+      "to": "  if (erasure === undefined) {\n    const followed",
+      "tests": ["src/data/erasure.test.ts"]
+    },
+    {
+      "name": "services not emptied with the rest",
+      "file": "src/data/replica.ts",
+      "from": "      for (const repo of [r.fillUps, r.pendingFillUps, r.services, r.vehicles] as const) {",
+      "to": "      for (const repo of [r.fillUps, r.pendingFillUps, r.vehicles] as const) {",
+      "tests": ["src/data/erasure.test.ts"]
+    },
+    {
+      "name": "submissions not emptied with the rest",
+      "file": "src/data/replica.ts",
+      "from": "      for (const repo of [r.fillUps, r.pendingFillUps, r.services, r.vehicles] as const) {",
+      "to": "      for (const repo of [r.fillUps, r.services, r.vehicles] as const) {",
+      "tests": ["src/data/erasure.test.ts"]
+    },
+    {
+      "name": "a new database records no beginning",
+      "file": "src/data/db.ts",
+      "from": "      void tx.table('syncState').add({ key: ERASURE_MARK_KEY, since: Date.now() });",
+      "to": "      void tx;",
+      "tests": ["src/data/erasureStorage.test.ts"]
+    },
+    {
+      "name": "a database with no mark read as begun now",
+      "file": "src/data/dexieState.ts",
+      "from": "    return isFiniteNumber(since) ? since : 0;",
+      "to": "    return isFiniteNumber(since) ? since : Date.now();",
+      "tests": ["src/data/erasureStorage.test.ts"]
+    },
+    {
+      "name": "the database not deleted",
+      "file": "src/data/accountStore.ts",
+      "from": "  await Dexie.delete(databaseName);",
+      "to": "  void databaseName;",
+      "tests": ["src/data/erasureStorage.test.ts"]
+    },
+    {
+      "name": "this device forgotten before the account is erased",
+      "file": "src/bootstrap.ts",
+      "from": "    await eraseAccount(remote, sharing?.remote ?? null);\n",
+      "to": "",
+      "tests": ["src/bootstrap.test.ts"]
+    },
+    {
+      "name": "the database left behind after an erasure",
+      "file": "src/bootstrap.ts",
+      "from": "    await deps.forgetAccount(uid, account.databaseName);\n",
+      "to": "",
+      "tests": ["src/bootstrap.test.ts"]
+    },
+    {
+      "name": "the app's sync not handed the erasure",
+      "file": "src/ui/useSync.ts",
+      "from": "      const all = await syncAll(store, remote, sharing, state, erasure);",
+      "to": "      const all = await syncAll(store, remote, sharing, state, null);",
+      "tests": ["src/ui/DeleteData.test.tsx"]
+    },
+    {
+      "name": "deleting allowed without the typed confirmation",
+      "file": "src/ui/settings/DeleteDataSection.tsx",
+      "from": "        disabled={!confirmed || erasing}",
+      "to": "        disabled={erasing}",
+      "tests": ["src/ui/DeleteData.test.tsx"]
+    },
+    {
+      "name": "a failure to delete not said",
+      "file": "src/ui/settings/DeleteDataSection.tsx",
+      "from": "    } catch {\n      setFailed(true);\n    }",
+      "to": "    } catch {\n      setFailed(false);\n    }",
+      "tests": ["src/ui/DeleteData.test.tsx"]
+    },
+    {
+      "name": "another account's preferences forgotten too",
+      "file": "src/ui/preferences.ts",
+      "from": "      if (name.length > 0 && !name.includes('.u.')) doomed.push(key);",
+      "to": "      if (name.length > 0) doomed.push(key);",
+      "tests": ["src/ui/preferences.dom.test.ts"]
+    },
+    {
+      "name": "the marker written with a time the client chose",
+      "file": "firestore.rules",
+      "from": "          && shape(erasureKeys(), [])\n          && request.resource.data.erasedAt == request.time;",
+      "to": "          && shape(erasureKeys(), []);",
+      "tests": ["src/data/firebase/erasure.emulator.test.ts"]
+    },
+    {
+      "name": "a marker under any name",
+      "file": "firestore.rules",
+      "from": "          && name == 'marker'\n",
+      "to": "",
+      "tests": ["src/data/firebase/erasure.emulator.test.ts"]
+    },
+    {
+      "name": "the marker readable by any allowed account",
+      "file": "firestore.rules",
+      "from": "      match /erasure/{name} {\n        allow read: if owner();",
+      "to": "      match /erasure/{name} {\n        allow read: if allowed();",
+      "tests": ["src/data/firebase/erasure.emulator.test.ts"]
+    },
+    {
+      "name": "the marker deletable, undoing an erasure",
+      "file": "firestore.rules",
+      "from": "      match /erasure/{name} {\n        allow read: if owner();",
+      "to": "      match /erasure/{name} {\n        allow read: if owner();\n        allow delete: if owner();",
+      "tests": ["src/data/firebase/erasure.emulator.test.ts"]
+    },
+    {
+      "name": "a member deletes a shared car's fill-up outright",
+      "file": "firestore.rules",
+      "from": "        // Outright, by the owner alone, only to erase the account (#185).\n        allow delete: if owner();\n      }\n\n      function fillUpShape(id) {",
+      "to": "        // Outright, by the owner alone, only to erase the account (#185).\n        allow delete: if owner() || memberOf(uid, resource.data.vehicleId);\n      }\n\n      function fillUpShape(id) {",
+      "tests": ["src/data/firebase/erasure.emulator.test.ts"]
+    },
+    {
+      "name": "a member deletes a shared car's service outright",
+      "file": "firestore.rules",
+      "from": "        // Outright, by the owner alone, only to erase the account (#185).\n        allow delete: if owner();\n      }\n\n      // The write gate",
+      "to": "        // Outright, by the owner alone, only to erase the account (#185).\n        allow delete: if owner() || memberOf(uid, resource.data.vehicleId);\n      }\n\n      // The write gate",
+      "tests": ["src/data/firebase/erasure.emulator.test.ts"]
+    },
+    {
+      "name": "any allowed account deletes a car outright",
+      "file": "firestore.rules",
+      "from": "        // Outright, only to erase the account (#185).\n        allow delete: if owner();\n        allow write: if owner()\n          && syncFields(id)\n          && shape(vehicleKeys()",
+      "to": "        // Outright, only to erase the account (#185).\n        allow delete: if allowed();\n        allow write: if owner()\n          && syncFields(id)\n          && shape(vehicleKeys()",
+      "tests": ["src/data/firebase/erasure.emulator.test.ts"]
+    },
+    {
+      "name": "the owner cannot delete submissions outright",
+      "file": "firestore.rules",
+      "from": "        // Outright, only to erase the account (#185).\n        allow delete: if owner();\n        allow write: if owner()\n          && syncFields(id)\n          && shape(pendingKeys()",
+      "to": "        allow write: if owner()\n          && syncFields(id)\n          && shape(pendingKeys()",
+      "tests": ["src/data/firebase/erasure.emulator.test.ts"]
+    },
+    {
+      "name": "the tree's members left behind",
+      "file": "src/data/firebase/remoteStore.ts",
+      "from": "    await deleteAll(this.db, members);\n",
+      "to": "",
+      "tests": ["src/data/firebase/erasure.emulator.test.ts"]
+    },
+    {
+      "name": "membership documents left behind",
+      "file": "src/data/firebase/remoteStore.ts",
+      "from": "    for (const path of ['fillUps', 'pendingFillUps', 'services', 'memberships'] as const) {",
+      "to": "    for (const path of ['fillUps', 'pendingFillUps', 'services'] as const) {",
+      "tests": ["src/data/firebase/erasure.emulator.test.ts"]
+    }
+  ]
+}

@@ -204,6 +204,32 @@ export function removePreference<T>(preference: Preference<T, PreferenceScope>, 
   }
 }
 
+/**
+ * Removes every account preference of `uid` (#185): what this browser keeps
+ * about one fuel log, once its account has been erased. A key is that
+ * account's when it is `fueltracker.<name>.u.<uid>` and the name holds no
+ * `.u.` itself — so another account whose uid merely ends in this one, like
+ * `x.u.<uid>`, keeps its own. Never throws.
+ */
+export function forgetAccountPreferences(uid: string): void {
+  if (!isUsableUid(uid)) return;
+  const suffix = `.u.${uid}`;
+  try {
+    const store = storage();
+    if (store === null) return;
+    const doomed: string[] = [];
+    for (let i = 0; i < store.length; i += 1) {
+      const key = store.key(i);
+      if (key === null || !key.startsWith(PREFIX) || !key.endsWith(suffix)) continue;
+      const name = key.slice(PREFIX.length, key.length - suffix.length);
+      if (name.length > 0 && !name.includes('.u.')) doomed.push(key);
+    }
+    for (const key of doomed) store.removeItem(key);
+  } catch {
+    // Storage blocked: there is nothing stored to remove.
+  }
+}
+
 // --- React --------------------------------------------------------------------
 
 /**

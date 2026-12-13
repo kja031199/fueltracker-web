@@ -75,6 +75,8 @@ export interface SyncStateStore {
   loadKnown(): Promise<Record<string, number>>;
   /** Writes what one sync learned — that alone, not the whole map again. */
   saveKnown(update: KnownUpdate): Promise<void>;
+  /** Forgets the cursor and its known versions: after an erasure (#185), the next sync is a first one. */
+  clear(): Promise<void>;
 }
 
 /** For tests, and for a session with no persistent store. */
@@ -92,6 +94,11 @@ export class InMemorySyncState implements SyncStateStore {
 
   async loadKnown(): Promise<Record<string, number>> {
     return Object.fromEntries(this.known);
+  }
+
+  async clear(): Promise<void> {
+    this.value = null;
+    this.known.clear();
   }
 
   async saveKnown(update: KnownUpdate): Promise<void> {
