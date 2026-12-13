@@ -184,22 +184,3 @@ describe('reminders on the Service tab', () => {
     expect(await screen.findByText(/no longer in your log/i)).toBeInTheDocument();
   });
 });
-
-describe('the dashboard', () => {
-  test('shows one line when a service is overdue', async () => {
-    await open('dashboard', (store) => carWithHistory(store));
-    const line = await screen.findByText(/service overdue/i);
-    expect(line).toHaveTextContent(/Oil change/);
-    expect(line).not.toHaveTextContent(/Tires/); // due soon is the Service tab's
-  });
-
-  test('says nothing when nothing is overdue', async () => {
-    await open('dashboard', async (store) => {
-      const id = await carWithHistory(store);
-      await store.setServiceIntervals(id, { brakes: { miles: 30_000, months: null } });
-      return id;
-    });
-    await screen.findByLabelText(/time range/i);
-    expect(screen.queryByText(/service overdue/i)).toBeNull();
-  });
-});

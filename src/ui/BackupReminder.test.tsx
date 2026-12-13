@@ -72,7 +72,8 @@ describe('the backup reminder', () => {
     const user = userEvent.setup();
     render(<App store={await storeWith(MINIMUM_ENTRIES_TO_PROMPT)} />);
 
-    await user.click(await screen.findByRole('button', { name: /not now/i }));
+    // Exactly "Not now": the dashboard's fill-up nudge has one too, named for what it hides (#181).
+    await user.click(await screen.findByRole('button', { name: /^not now$/i }));
 
     await waitFor(() => expect(screen.queryByRole('button', { name: /save a backup/i })).not.toBeInTheDocument());
 

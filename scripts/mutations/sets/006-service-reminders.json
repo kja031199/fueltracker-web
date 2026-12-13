@@ -47,12 +47,6 @@
       "file": "src/domain/serviceDue.ts",
       "from": "  registration: { miles: null, months: 12 },\n};",
       "to": "  registration: { miles: null, months: 12 },\n  repair: { miles: null, months: 12 },\n};"
-    },
-    {
-      "name": "dashboard: the overdue line also names what is only due soon",
-      "file": "src/ui/DashboardScreen.tsx",
-      "from": "useServiceDue().filter((due) => due.status === 'overdue');",
-      "to": "useServiceDue().filter((due) => due.status !== 'ok');"
     }
   ]
 }

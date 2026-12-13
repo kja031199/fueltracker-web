@@ -9,6 +9,23 @@ request. Every pull request that closes an issue adds its note here — the
 "Release notes" check refuses one that does not
 ([how it works](docs/development.md#release-notes)).
 
+## 2026-12-13
+
+- **See what's due when you open the app.** The dashboard now starts with a
+  *Due and overdue* card for the selected car: services that are overdue or due
+  soon, with how far over or how much is left and the due date, each a tap away
+  from the Service tab. If you haven't logged a fill-up for a while — three
+  weeks, or one and a half times your usual gap if that's longer — it says so;
+  *Not now* hides that until your next fill-up. When nothing is due, there's no
+  card. Reminders are in the app only: nothing alerts you while it is closed,
+  since there are no push notifications or background sync.
+  *Technical:* the threshold is `src/domain/logNudge.ts` (median gap, the
+  three-week floor, clock skew); "Not now" is the account preference
+  `logNudgeDismissed` in `src/ui/logNudge.ts`, per car; the card is
+  `src/ui/DueCard.tsx`, replacing the one-line "Service overdue" warning. No
+  rules change. Mutations in `181-due-card.json`.
+  [#181](https://github.com/kja031199/fueltracker-web/issues/181)
+
 ## 2026-12-12
 
 - **Bring your history over from another app.** In Settings → Backup, *Import
