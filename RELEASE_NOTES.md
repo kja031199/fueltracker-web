@@ -25,7 +25,7 @@ request. Every pull request that closes an issue adds its note here — the
   when its database is created) empties itself. `firestore.rules` gains the
   marker's path and owner-only deletes; invariant 3 changes. Mutations in
   `185-delete-my-data.json`.
-  [#185](https://github.com/kja031199/fueltracker-web/issues/185)
+  [#185](https://github.com/kja031199/fueltracker-web/issues/185) · [PR #206](https://github.com/kja031199/fueltracker-web/pull/206)
 
 - **See what's due when you open the app.** The dashboard now starts with a
   *Due and overdue* card for the selected car: services that are overdue or due
