@@ -22,7 +22,8 @@ request. Every pull request that closes an issue adds its note here — the
   emptied after a choice and with no file chosen, a submit the gate refuses
   (nothing reaches the store), an invalid typed date in both forms, and markup
   in a service's text shown as text. Mutations in `194-service-form.json`.
-  [#194](https://github.com/kja031199/fueltracker-web/issues/194)
+  [#194](https://github.com/kja031199/fueltracker-web/issues/194) ·
+  [PR #212](https://github.com/kja031199/fueltracker-web/pull/212)
 
 - **Dates must be real: from 1990 up to today.** A fill-up or service you
   enter or edit can no longer be dated before 1990 or more than a day ahead;
