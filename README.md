@@ -5,7 +5,7 @@
 Track gas fill-ups and fuel economy in your browser. **Sign in with Google; your fuel log is stored on your device and synced to your own account.** No analytics, no third party, and nobody but you can read it — unless you [share a car](docs/accounts.md#sharing-a-car-66) with someone.
 
 > **Status: complete, now with an account.** Add vehicles, log and edit
-> fill-ups, **log the car's services and repairs, with reminders when one is due**, search and filter fill-ups, see your economy, spending and price trends
+> fill-ups, **log the car's services and repairs, with reminders on the dashboard when one is due or a fill-up is late**, search and filter fill-ups, see your economy, spending and price trends
 > as KPIs and charts, **export a backup you can restore**, **bring your history over
 > from Fuelly or another app's CSV**, **install it and use
 > it with no network at all**, **photograph a receipt** or the dashboard's odometer to fill the form in, and

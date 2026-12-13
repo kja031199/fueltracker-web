@@ -1,0 +1,96 @@
+{
+  "title": "#181 The dashboard's Due and overdue card: the log nudge's threshold and dismissal, and what the card shows",
+  "tests": ["src/domain/logNudge.test.ts", "src/ui/DueCard.test.tsx"],
+  "mutations": [
+    {
+      "name": "the three-week floor dropped",
+      "file": "src/domain/logNudge.ts",
+      "from": "Math.max(floor, usual * LOG_NUDGE_GAP_FACTOR)",
+      "to": "usual * LOG_NUDGE_GAP_FACTOR"
+    },
+    {
+      "name": "the usual gap ignored",
+      "file": "src/domain/logNudge.ts",
+      "from": "return usual === null ? floor : Math.max(floor, usual * LOG_NUDGE_GAP_FACTOR);",
+      "to": "return floor;"
+    },
+    {
+      "name": "the median taken as the shortest gap",
+      "file": "src/domain/logNudge.ts",
+      "from": "const middle = Math.floor(gaps.length / 2);",
+      "to": "const middle = 0;"
+    },
+    {
+      "name": "nudged at the threshold rather than past it",
+      "file": "src/domain/logNudge.ts",
+      "from": "return now - last > logNudgeThreshold(sorted) ? last : null;",
+      "to": "return now - last >= logNudgeThreshold(sorted) ? last : null;"
+    },
+    {
+      "name": "a fill-up dated far ahead of the clock counted as late",
+      "file": "src/domain/logNudge.ts",
+      "from": "return now - last > logNudgeThreshold(sorted) ? last : null;",
+      "to": "return Math.abs(now - last) > logNudgeThreshold(sorted) ? last : null;"
+    },
+    {
+      "name": "the last fill-up taken as the first",
+      "file": "src/domain/logNudge.ts",
+      "from": "const last = sorted.at(-1);",
+      "to": "const last = sorted.at(0);"
+    },
+    {
+      "name": "unreadable dates kept",
+      "file": "src/domain/logNudge.ts",
+      "from": "return dates.filter((date) => Number.isFinite(date)).sort((a, b) => a - b);",
+      "to": "return [...dates].sort((a, b) => a - b);"
+    },
+    {
+      "name": "\"Not now\" ignored",
+      "file": "src/domain/logNudge.ts",
+      "from": "  if (dismissedAt !== null && last <= dismissedAt) return null;\n",
+      "to": ""
+    },
+    {
+      "name": "\"Not now\" outlasting the next fill-up",
+      "file": "src/domain/logNudge.ts",
+      "from": "if (dismissedAt !== null && last <= dismissedAt) return null;",
+      "to": "if (dismissedAt !== null) return null;"
+    },
+    {
+      "name": "\"Not now\" not stored",
+      "file": "src/ui/logNudge.ts",
+      "from": "    setDismissals({ ...dismissals, [vehicleId]: since });\n",
+      "to": ""
+    },
+    {
+      "name": "one car's \"Not now\" applied to every car",
+      "file": "src/ui/logNudge.ts",
+      "from": "setDismissals({ ...dismissals, [vehicleId]: since });",
+      "to": "setDismissals(Object.fromEntries(Object.keys({ ...dismissals, [vehicleId]: 0 }).map((id) => [id, Number.MAX_SAFE_INTEGER])));"
+    },
+    {
+      "name": "services not yet due shown",
+      "file": "src/ui/DueCard.tsx",
+      "from": "row.status === 'overdue' || row.status === 'dueSoon'",
+      "to": "row.status !== 'noHistory'"
+    },
+    {
+      "name": "due-soon services left out",
+      "file": "src/ui/DueCard.tsx",
+      "from": "row.status === 'overdue' || row.status === 'dueSoon'",
+      "to": "row.status === 'overdue'"
+    },
+    {
+      "name": "an empty card rendered",
+      "file": "src/ui/DueCard.tsx",
+      "from": "  if (due.length === 0 && nudge.since === null) return null;\n",
+      "to": ""
+    },
+    {
+      "name": "distance over read as left",
+      "file": "src/ui/wording.ts",
+      "from": "due.milesLeft > 0 ? `${amount} left` : `${amount} over`",
+      "to": "`${amount} left`"
+    }
+  ]
+}

@@ -163,11 +163,25 @@ kind, against the car's latest known odometer: the highest reading among its
 fill-ups and services, so logging a service moves it on. **Due soon** is
 within 10% of the distance, or of the months (at least two weeks). A member of
 a shared car sees its reminders but cannot change them; the intervals are part
-of the car, which only its owner writes. When something is overdue, the
-dashboard shows one line naming it. Reminders appear **only in the app**: a web
-page cannot alert you while it is closed without a server
+of the car, which only its owner writes. Reminders appear **only in the app**:
+a web page cannot alert you while it is closed without a server
 ([#4](https://github.com/kja031199/fueltracker-web/issues/4)), and the tab says
 so.
+
+### Due and overdue, on the dashboard (#181)
+
+At the top of the dashboard, a **Due and overdue** card lists the selected
+car's **Overdue** and **Due soon** services, most urgent first, each with the
+distance left or over and/or the due date in your units, and each a link to the
+Service tab. They can't be dismissed: servicing the car clears them.
+
+When the car's last fill-up is older than **the larger of 21 days and 1.5 ×
+its usual gap** (the median gap between its fill-ups), the card adds "No
+fill-up logged since …". **Not now** hides that line for that car until the
+next fill-up is logged; it is remembered per account. A fill-up dated ahead of
+the clock counts as just logged. With nothing due and nothing to nudge, the card
+isn't shown at all. Like the Service tab, it says reminders appear only when
+you open the app.
 
 ## Moving around without seeing the screen (#95)
 

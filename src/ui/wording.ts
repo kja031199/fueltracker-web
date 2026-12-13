@@ -156,3 +156,31 @@ export function serviceDueWhen(due: ServiceDue, units: UnitPreferences, locale =
   if (parts.length === 0) return 'Its last one has no odometer reading to count from.';
   return `${due.status === 'overdue' ? 'Was due' : 'Due'} ${parts.join(' or ')}.`;
 }
+
+/**
+ * A reminder in brief, for the dashboard's card (#181): "1,000 mi over · due
+ * Jun 1, 2026" — the distance left or over and/or the due date, whichever the
+ * interval measures. A date already past reads "was due".
+ */
+export function serviceDueBrief(
+  due: ServiceDue,
+  units: UnitPreferences,
+  locale = US_STYLE.locale,
+  now: number = Date.now(),
+): string {
+  const parts: string[] = [];
+  if (due.milesLeft !== null) {
+    const amount = distance(Math.abs(due.milesLeft), units.distance, true, locale);
+    parts.push(due.milesLeft > 0 ? `${amount} left` : `${amount} over`);
+  }
+  if (due.dueDate !== null) {
+    const at = due.dueDate.getTime();
+    parts.push(`${at <= now ? 'was due' : 'due'} ${formatDate(at, locale)}`);
+  }
+  return parts.join(' · ');
+}
+
+/** The log nudge (#181): "No fill-up logged since Nov 2, 2026." */
+export function logNudgeText(since: number, locale = US_STYLE.locale): string {
+  return `No fill-up logged since ${formatDate(since, locale)}.`;
+}
