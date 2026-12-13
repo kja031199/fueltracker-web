@@ -314,8 +314,8 @@
     {
       "name": "services: label(enteredBy) bound 128 raised by one",
       "file": "firestore.rules",
-      "from": "              || label(request.resource.data.enteredBy, 128));",
-      "to": "              || label(request.resource.data.enteredBy, 129));",
+      "from": "              || label(request.resource.data.enteredBy, 128))\n          && (request.resource.data.deletedAt != null || liveService());",
+      "to": "              || label(request.resource.data.enteredBy, 129))\n          && (request.resource.data.deletedAt != null || liveService());",
       "tests": [
         "src/data/rulesLimits.test.ts",
         "src/data/firebase/rulesShape.test.ts"

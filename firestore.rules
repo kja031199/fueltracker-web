@@ -71,6 +71,12 @@ rules_version = '2';
 // and the owner can never edit it again. Every member create and update
 // clause calls `memberStamp()`; `rulesLimits.test.ts` checks each.
 //
+// @trap #190 — A live row holds the write gates' signs: readings and amounts
+// `positive`, a service's cost `atLeastZero`, interval measures
+// `optionalPositive`. Only live rows (`deletedAt == null`): a tombstone is
+// emptied to zeros (tombstone.ts), so a sign check on it refuses every
+// deletion. `rulesLimits.test.ts` holds each field to its gate.
+//
 // @trap #92 — A new field goes in one place, its document's `…Keys` function
 // (the optional one if older builds will not write it), checked by the single
 // `shape` helper — never a new hasOnly and hasAll pair. These rules deploy
@@ -211,6 +217,37 @@ service cloud.firestore {
       return field == null || finite(field);
     }
 
+    // ## Signs (#190)
+    //
+    // The write gates' comparisons, for live rows: `isValidMeasurement` in
+    // fuelEntryDraft.ts and the reading, cost and interval checks in
+    // serviceDraft.ts and serviceDue.ts. `rulesLimits.test.ts` holds each
+    // field checked here to its gate.
+
+    //
+    // `positive` and `atLeastZero` are the sign alone: they are called only on
+    // a field `number` has already passed, so it is finite. `optionalPositive`
+    // guards interval measures, which nothing else checks, so it is `finite`
+    // with the sign folded in — not a call to it: NaN fails any comparison and
+    // the sign rules out one infinity. A car with all eight intervals checks
+    // sixteen measures, and calling `finite` from here took it past the 1000
+    // expressions a request may evaluate.
+
+    // More than zero: a reading, a volume, a price.
+    function positive(field) {
+      return field > 0;
+    }
+
+    // Null, or more than zero: an interval's miles or months.
+    function optionalPositive(field) {
+      return field == null || (field is number && field > 0 && field <= 9007199254740991);
+    }
+
+    // Zero or more: a service's cost, which may be free.
+    function atLeastZero(field) {
+      return field >= 0;
+    }
+
     // ## Fields (#92)
     //
     // Each document's fields, listed once. `shape` checks a write has every
@@ -263,8 +300,9 @@ service cloud.firestore {
     // A car's service intervals (#6): a map from service kind to an interval,
     // `{ miles, months }`, each a number or null. The rules cannot loop over
     // a map, so every kind is checked by name — `rulesLimits.test.ts` holds
-    // the list to `SERVICE_KINDS`. The gate (`makeServiceIntervals`) owns the
-    // values: positive, whole months, at least one measure.
+    // the list to `SERVICE_KINDS`. Each measure is positive here (#190); the
+    // gate (`makeServiceIntervals`) also wants whole months and at least one
+    // measure. A car's tombstone has no intervals, so needs no exemption.
     function serviceIntervals(m) {
       return m is map
         && m.keys().removeAll(serviceKinds()) == []
@@ -282,8 +320,8 @@ service cloud.firestore {
       return i == null
         || (i is map
             && i.keys().toSet() == ['miles', 'months'].toSet()
-            && optionalNumber(i.miles)
-            && optionalNumber(i.months));
+            && optionalPositive(i.miles)
+            && optionalPositive(i.months));
     }
 
     function inviteKeys() { return ['ownerUid', 'vehicleId', 'email', 'ownerName', 'vehicleName', 'createdAt']; }
@@ -370,10 +408,10 @@ service cloud.firestore {
         return request.resource.data.updatedAt <= request.time.toMillis() + memberAheadMs();
       }
 
-      // Measurements shared by fill-ups and submissions. Positivity is NOT
-      // checked here: the draft gate owns that rule, it is tested there, and a
-      // second copy in a language without tests would drift from it. Shape and
-      // size are what rules are good at.
+      // Measurements shared by fill-ups and submissions. A live row's readings
+      // are positive, as the draft gate requires (#190); a tombstone's are
+      // zeros. `rulesLimits.test.ts` holds the fields to the gate, so the two
+      // copies cannot drift apart unnoticed.
       function measurements() {
         return number(request.resource.data.date)
           && number(request.resource.data.odometer)
@@ -385,7 +423,15 @@ service cloud.firestore {
           && label(request.resource.data.notes, 4000)
           && optionalNumber(request.resource.data.latitude)
           && optionalNumber(request.resource.data.longitude)
-          && receipt(request.resource.data.receiptImageData);
+          && receipt(request.resource.data.receiptImageData)
+          && (request.resource.data.deletedAt != null || liveMeasurements());
+      }
+
+      // What `makeFuelEntryDraft` refuses at zero (#190).
+      function liveMeasurements() {
+        return positive(request.resource.data.odometer)
+          && positive(request.resource.data.gallons)
+          && positive(request.resource.data.pricePerGallon);
       }
 
       // No rule for the account document itself (`users/{uid}`): the app never
@@ -548,9 +594,8 @@ service cloud.firestore {
         allow delete: if owner();
       }
 
-      // The write gate (`makeServiceDraft`) owns the value rules: a cost of
-      // zero or more, a positive reading, a known kind. These check shape and
-      // size.
+      // Shape and size, a known kind, and for a live service the write gate's
+      // signs (#190): a cost of zero or more, a reading positive if present.
       function serviceShape(id) {
         return syncFields(id)
           && shape(serviceKeys(), [])
@@ -564,7 +609,14 @@ service cloud.firestore {
           && label(request.resource.data.notes, 4000)
           && receipt(request.resource.data.receiptImageData)
           && (request.resource.data.enteredBy == null
-              || label(request.resource.data.enteredBy, 128));
+              || label(request.resource.data.enteredBy, 128))
+          && (request.resource.data.deletedAt != null || liveService());
+      }
+
+      // What `makeServiceDraft` refuses (#190).
+      function liveService() {
+        return atLeastZero(request.resource.data.cost)
+          && optionalPositive(request.resource.data.odometer);
       }
     }
   }

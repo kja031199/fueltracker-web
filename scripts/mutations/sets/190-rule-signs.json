@@ -1,0 +1,108 @@
+{
+  "title": "#190 Live rows hold the write gates' signs in the rules",
+  "tests": [
+    "--project",
+    "rules",
+    "src/data/firebase/rules.emulator.test.ts",
+    "src/data/firebase/services.emulator.test.ts",
+    "src/data/firebase/serviceIntervals.emulator.test.ts"
+  ],
+  "mutations": [
+    {
+      "name": "positive accepts zero",
+      "file": "firestore.rules",
+      "from": "    function positive(field) {\n      return field > 0;",
+      "to": "    function positive(field) {\n      return field >= 0;"
+    },
+    {
+      "name": "optional measure accepts zero",
+      "file": "firestore.rules",
+      "from": "      return field == null || (field is number && field > 0 && field <= 9007199254740991);",
+      "to": "      return field == null || (field is number && field >= 0 && field <= 9007199254740991);"
+    },
+    {
+      "name": "optional measure accepts infinity",
+      "file": "firestore.rules",
+      "from": "      return field == null || (field is number && field > 0 && field <= 9007199254740991);",
+      "to": "      return field == null || (field is number && field > 0);"
+    },
+    {
+      "name": "cost may be negative",
+      "file": "firestore.rules",
+      "from": "      return field >= 0;",
+      "to": "      return true;"
+    },
+    {
+      "name": "cost may not be zero",
+      "file": "firestore.rules",
+      "from": "      return field >= 0;",
+      "to": "      return field > 0;"
+    },
+    {
+      "name": "live fill-up readings unchecked",
+      "file": "firestore.rules",
+      "from": "          && (request.resource.data.deletedAt != null || liveMeasurements());",
+      "to": "          && true;"
+    },
+    {
+      "name": "fill-up tombstones not exempt",
+      "file": "firestore.rules",
+      "from": "          && (request.resource.data.deletedAt != null || liveMeasurements());",
+      "to": "          && liveMeasurements();"
+    },
+    {
+      "name": "odometer sign unchecked",
+      "file": "firestore.rules",
+      "from": "        return positive(request.resource.data.odometer)\n          && positive(request.resource.data.gallons)",
+      "to": "        return positive(request.resource.data.gallons)"
+    },
+    {
+      "name": "gallons sign unchecked",
+      "file": "firestore.rules",
+      "from": "          && positive(request.resource.data.gallons)\n",
+      "to": ""
+    },
+    {
+      "name": "price sign unchecked",
+      "file": "firestore.rules",
+      "from": "          && positive(request.resource.data.gallons)\n          && positive(request.resource.data.pricePerGallon);",
+      "to": "          && positive(request.resource.data.gallons);"
+    },
+    {
+      "name": "live service unchecked",
+      "file": "firestore.rules",
+      "from": "          && (request.resource.data.deletedAt != null || liveService());",
+      "to": "          && true;"
+    },
+    {
+      "name": "service tombstones not exempt",
+      "file": "firestore.rules",
+      "from": "          && (request.resource.data.deletedAt != null || liveService());",
+      "to": "          && liveService();"
+    },
+    {
+      "name": "service cost sign unchecked",
+      "file": "firestore.rules",
+      "from": "        return atLeastZero(request.resource.data.cost)\n          && optionalPositive(request.resource.data.odometer);",
+      "to": "        return optionalPositive(request.resource.data.odometer);"
+    },
+    {
+      "name": "service odometer sign unchecked",
+      "file": "firestore.rules",
+      "from": "        return atLeastZero(request.resource.data.cost)\n          && optionalPositive(request.resource.data.odometer);",
+      "to": "        return atLeastZero(request.resource.data.cost);"
+    },
+    {
+      "name": "interval miles sign unchecked",
+      "file": "firestore.rules",
+      "from": "            && optionalPositive(i.miles)\n",
+      "to": "            && optionalNumber(i.miles)\n"
+    },
+    {
+      "name": "interval months sign unchecked",
+      "file": "firestore.rules",
+      "from": "            && optionalPositive(i.months));",
+      "to": "            && optionalNumber(i.months));"
+    }
+  ]
+}

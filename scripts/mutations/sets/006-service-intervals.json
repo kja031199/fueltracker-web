@@ -59,7 +59,7 @@
     {
       "name": "rules: any distance",
       "file": "firestore.rules",
-      "from": "            && optionalNumber(i.miles)\n",
+      "from": "            && optionalPositive(i.miles)\n",
       "to": "",
       "tests": [
         "--project",
@@ -70,7 +70,7 @@
     {
       "name": "rules: any months",
       "file": "firestore.rules",
-      "from": "            && optionalNumber(i.months));",
+      "from": "            && optionalPositive(i.months));",
       "to": "            );",
       "tests": [
         "--project",
