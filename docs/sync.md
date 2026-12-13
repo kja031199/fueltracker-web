@@ -360,6 +360,14 @@ backwards (the same stamp again is fine: that is a re-send). Every number must
 also be finite: Firestore stores `NaN` and the infinities, and `is number`
 accepted them.
 
+**A member of a shared car is held to one day** (#188). At 31 days a member
+could re-stamp the owner's row beyond the 30 days the owner's device adopts,
+day after day, and the owner's edits to it would be refused for good. A stamp
+at most a day ahead (`memberAheadMs()`, pinned to `MAX_MEMBER_AHEAD_MS`) is one
+the owner's device always adopts, so its next edit wins. The cost: a member's
+device that has adopted a stamp more than a day ahead has its edits refused
+until real time catches up; it keeps them and sends them then.
+
 The no-going-backwards rule has one honest cost. If another device writes a row
 between this device's pull and its push, this device's older version is
 refused, and with it the batch it was in, so that one sync reports a rejected

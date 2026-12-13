@@ -65,6 +65,12 @@ rules_version = '2';
 // `rulesLimits.test.ts` checks both. The rules language has no exponent
 // notation.
 //
+// @trap #188 — A member's stamp is bounded tighter, by `memberAheadMs` (one
+// day, `MAX_MEMBER_AHEAD_MS`), which must stay below `MAX_ADOPTED_SKEW_MS`:
+// otherwise a member can re-stamp a row past what the owner's client adopts,
+// and the owner can never edit it again. Every member create and update
+// clause calls `memberStamp()`; `rulesLimits.test.ts` checks each.
+//
 // @trap #92 — A new field goes in one place, its document's `…Keys` function
 // (the optional one if older builds will not write it), checked by the single
 // `shape` helper — never a new hasOnly and hasAll pair. These rules deploy
@@ -161,6 +167,13 @@ service cloud.firestore {
     // little fast. Must equal `MAX_ACCEPTED_AHEAD_MS` in `syncClock.ts` —
     // `rulesLimits.test.ts` reads this number out of this file.
     function maxAheadMs() { return 2678400000; }
+
+    // How far ahead a **member** of a shared car may stamp (#188): one day.
+    // At 31 days a member could re-stamp the owner's row beyond the 30 days the
+    // owner's client adopts, and the owner could never write above it again.
+    // Within one day the owner's client adopts the stamp and its next edit
+    // outbids it. Must equal `MAX_MEMBER_AHEAD_MS` in `syncClock.ts`.
+    function memberAheadMs() { return 86400000; }
 
     // ## Bounds (#92)
     //
@@ -351,6 +364,12 @@ service cloud.firestore {
           && request.resource.data.syncedAt == request.time;
       }
 
+      // A member's merge stamp (#188), on top of `syncFields`: every member
+      // create and update of a fill-up or service checks it.
+      function memberStamp() {
+        return request.resource.data.updatedAt <= request.time.toMillis() + memberAheadMs();
+      }
+
       // Measurements shared by fill-ups and submissions. Positivity is NOT
       // checked here: the draft gate owns that rule, it is tested there, and a
       // second copy in a language without tests would drift from it. Shape and
@@ -467,11 +486,13 @@ service cloud.firestore {
         allow create: if !owner()
           && memberOf(uid, request.resource.data.vehicleId)
           && request.resource.data.get('enteredBy', null) == request.auth.uid
+          && memberStamp()
           && fillUpShape(id);
         allow update: if !owner()
           && memberOf(uid, resource.data.vehicleId)
           && memberOf(uid, request.resource.data.vehicleId)
           && request.resource.data.get('enteredBy', null) == resource.data.get('enteredBy', null)
+          && memberStamp()
           && fillUpShape(id);
         allow write: if owner()
           && fillUpShape(id);
@@ -513,11 +534,13 @@ service cloud.firestore {
         allow create: if !owner()
           && memberOf(uid, request.resource.data.vehicleId)
           && request.resource.data.enteredBy == request.auth.uid
+          && memberStamp()
           && serviceShape(id);
         allow update: if !owner()
           && memberOf(uid, resource.data.vehicleId)
           && memberOf(uid, request.resource.data.vehicleId)
           && request.resource.data.enteredBy == resource.data.enteredBy
+          && memberStamp()
           && serviceShape(id);
         allow write: if owner()
           && serviceShape(id);

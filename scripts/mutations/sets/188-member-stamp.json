@@ -1,0 +1,53 @@
+{
+  "title": "#188 A member's merge stamp stays inside what the owner adopts",
+  "tests": [
+    "--project",
+    "rules",
+    "src/data/firebase/sharingRules.emulator.test.ts",
+    "src/data/firebase/services.emulator.test.ts"
+  ],
+  "mutations": [
+    {
+      "name": "member bound is the 31-day bound",
+      "file": "firestore.rules",
+      "from": "function memberAheadMs() { return 86400000; }",
+      "to": "function memberAheadMs() { return 2678400000; }"
+    },
+    {
+      "name": "member stamp unchecked",
+      "file": "firestore.rules",
+      "from": "        return request.resource.data.updatedAt <= request.time.toMillis() + memberAheadMs();",
+      "to": "        return true;"
+    },
+    {
+      "name": "member bound refuses even an honest stamp",
+      "file": "firestore.rules",
+      "from": "        return request.resource.data.updatedAt <= request.time.toMillis() + memberAheadMs();",
+      "to": "        return request.resource.data.updatedAt <= request.time.toMillis() - memberAheadMs();"
+    },
+    {
+      "name": "a member's new fill-up unchecked",
+      "file": "firestore.rules",
+      "from": "          && request.resource.data.get('enteredBy', null) == request.auth.uid\n          && memberStamp()\n",
+      "to": "          && request.resource.data.get('enteredBy', null) == request.auth.uid\n"
+    },
+    {
+      "name": "a member's fill-up edit unchecked",
+      "file": "firestore.rules",
+      "from": "          && request.resource.data.get('enteredBy', null) == resource.data.get('enteredBy', null)\n          && memberStamp()\n",
+      "to": "          && request.resource.data.get('enteredBy', null) == resource.data.get('enteredBy', null)\n"
+    },
+    {
+      "name": "a member's new service unchecked",
+      "file": "firestore.rules",
+      "from": "          && request.resource.data.enteredBy == request.auth.uid\n          && memberStamp()\n",
+      "to": "          && request.resource.data.enteredBy == request.auth.uid\n"
+    },
+    {
+      "name": "a member's service edit unchecked",
+      "file": "firestore.rules",
+      "from": "          && request.resource.data.enteredBy == resource.data.enteredBy\n          && memberStamp()\n",
+      "to": "          && request.resource.data.enteredBy == resource.data.enteredBy\n"
+    }
+  ]
+}

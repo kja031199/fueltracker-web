@@ -330,8 +330,8 @@
     {
       "name": "a member logs a service under anyone's name",
       "file": "firestore.rules",
-      "from": "          && request.resource.data.enteredBy == request.auth.uid\n          && serviceShape(id);",
-      "to": "          && serviceShape(id);",
+      "from": "          && request.resource.data.enteredBy == request.auth.uid\n          && memberStamp()\n          && serviceShape(id);",
+      "to": "          && memberStamp()\n          && serviceShape(id);",
       "tests": [
         "--project",
         "rules",
@@ -341,8 +341,8 @@
     {
       "name": "a member's new service in any shape",
       "file": "firestore.rules",
-      "from": "          && request.resource.data.enteredBy == request.auth.uid\n          && serviceShape(id);",
-      "to": "          && request.resource.data.enteredBy == request.auth.uid;",
+      "from": "          && request.resource.data.enteredBy == request.auth.uid\n          && memberStamp()\n          && serviceShape(id);",
+      "to": "          && request.resource.data.enteredBy == request.auth.uid\n          && memberStamp();",
       "tests": [
         "--project",
         "rules",

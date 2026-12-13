@@ -81,6 +81,26 @@ describe('the rules and the client agree on how far ahead a stamp may be (#79)',
     expect(MAX_ACCEPTED_AHEAD_MS - MAX_ADOPTED_SKEW_MS).toBeLessThanOrEqual(7 * 24 * 60 * 60 * 1000);
   });
 
+  // #188: a member stamping at the 31-day bound sat beyond the 30 days the
+  // owner's client adopts, so the owner could never outbid them.
+  const memberBound = /function memberAheadMs\(\)\s*\{\s*return\s+(\d+);\s*\}/.exec(RULES)?.[1];
+
+  test('a member’s bound is the client constant, inside what the owner adopts (#188)', async () => {
+    const { MAX_MEMBER_AHEAD_MS, MAX_ADOPTED_SKEW_MS } = await import('./syncClock');
+    expect(memberBound).toBeDefined();
+    expect(Number(memberBound)).toBe(MAX_MEMBER_AHEAD_MS);
+    expect(MAX_MEMBER_AHEAD_MS).toBeLessThan(MAX_ADOPTED_SKEW_MS);
+  });
+
+  test('every member write to a fill-up or service checks it (#188)', () => {
+    const memberClauses = [...RULES.matchAll(/allow (?:create|update): if !owner\(\)[\s\S]*?;/g)].map((m) => m[0]);
+    expect(memberClauses).toHaveLength(4);
+    for (const clause of memberClauses) expect(clause).toMatch(/memberStamp\(\)/);
+    expect(functionBody('memberStamp')).toMatch(
+      /updatedAt\s*<=\s*request\.time\.toMillis\(\)\s*\+\s*memberAheadMs\(\)/,
+    );
+  });
+
   test('the stamp is checked in the one place every row passes through', () => {
     expect(RULES).toMatch(/updatedAt\s*<=\s*request\.time\.toMillis\(\)\s*\+\s*maxAheadMs\(\)/);
     expect(RULES).toMatch(

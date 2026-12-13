@@ -11,6 +11,23 @@ request. Every pull request that closes an issue adds its note here — the
 
 ## 2026-12-13
 
+- **A shared car's owner can always edit its fill-ups and services.**
+  Someone you shared a car with could, with a modified app, keep re-dating an
+  entry's hidden edit time a month ahead, so your own edits to it were always
+  refused. Their edits may now be dated at most a day ahead, and your next
+  edit wins. An honest member is affected only if their device once took a
+  time more than a day fast from another device; their edits then wait for
+  it, kept on the device.
+  *Technical:* `firestore.rules` adds `memberAheadMs()` (one day, equal to
+  `MAX_MEMBER_AHEAD_MS` in `syncClock.ts`, below `MAX_ADOPTED_SKEW_MS`) and
+  `memberStamp()`, checked by every member create and update of a fill-up or
+  service; the owner keeps the 31-day bound. The in-memory sharing account
+  matches. Emulator tests show the owner outbidding the furthest-ahead stamp a
+  member may write. Mutations in `188-member-stamp.json` and
+  `188-member-stamp-client.json`.
+  [#188](https://github.com/kja031199/fueltracker-web/issues/188) ·
+  [PR #213](https://github.com/kja031199/fueltracker-web/pull/213)
+
 - **The service form says why a cost is refused.** Typing a negative cost, or
   something that is not a number, on a service used to leave the save button
   off with no reason given; the cost field now says "The cost is a number,
