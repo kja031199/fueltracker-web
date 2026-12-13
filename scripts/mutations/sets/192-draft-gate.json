@@ -1,0 +1,62 @@
+{
+  "title": "#192 The fill-up draft gate refuses what is not positive and finite, and bounds what it keeps",
+  "tests": [
+    "src/domain/fuelEntryDraft.test.ts"
+  ],
+  "mutations": [
+    {
+      "name": "infinity passes as positive",
+      "file": "src/domain/fuelEntryDraft.ts",
+      "from": "Number.isFinite(value) && value > 0",
+      "to": "value > 0"
+    },
+    {
+      "name": "zero passes as positive",
+      "file": "src/domain/fuelEntryDraft.ts",
+      "from": "Number.isFinite(value) && value > 0",
+      "to": "Number.isFinite(value) && value >= 0"
+    },
+    {
+      "name": "the odometer is not checked",
+      "file": "src/domain/fuelEntryDraft.ts",
+      "from": "  if (!isValidMeasurement(odometer)) return null;\n",
+      "to": ""
+    },
+    {
+      "name": "the gallons are not checked",
+      "file": "src/domain/fuelEntryDraft.ts",
+      "from": "  if (!isValidMeasurement(gallons)) return null;\n",
+      "to": ""
+    },
+    {
+      "name": "the price is not checked",
+      "file": "src/domain/fuelEntryDraft.ts",
+      "from": "  if (!isValidMeasurement(pricePerGallon)) return null;\n",
+      "to": ""
+    },
+    {
+      "name": "the receipt ceiling raised",
+      "file": "src/domain/fuelEntryDraft.ts",
+      "from": "receipt.byteLength <= MAX_RECEIPT_BYTES ?",
+      "to": "receipt.byteLength <= MAX_RECEIPT_BYTES * 2 ?"
+    },
+    {
+      "name": "an oversized receipt loses the fill-up, not the photo",
+      "file": "src/domain/fuelEntryDraft.ts",
+      "from": "  const keptReceipt = receipt !== null && receipt.byteLength <= MAX_RECEIPT_BYTES ? receipt : null;\n",
+      "to": "  if (receipt !== null && receipt.byteLength > MAX_RECEIPT_BYTES) return null;\n  const keptReceipt = receipt;\n"
+    },
+    {
+      "name": "the station is not bounded",
+      "file": "src/domain/fuelEntryDraft.ts",
+      "from": "boundText(input.station ?? '', TEXT_LIMITS.station)",
+      "to": "input.station ?? ''"
+    },
+    {
+      "name": "the notes are not bounded",
+      "file": "src/domain/fuelEntryDraft.ts",
+      "from": "boundText(input.notes ?? '', TEXT_LIMITS.notes)",
+      "to": "input.notes ?? ''"
+    }
+  ]
+}

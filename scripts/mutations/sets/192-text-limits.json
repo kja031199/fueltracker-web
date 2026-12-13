@@ -1,0 +1,57 @@
+{
+  "title": "#192 Text bounds equal the rules', and shortening never breaks a character",
+  "tests": [
+    "src/domain/textLimits.test.ts",
+    "src/data/rulesLimits.test.ts"
+  ],
+  "mutations": [
+    {
+      "name": "the notes limit drifts from the rules'",
+      "file": "src/domain/textLimits.ts",
+      "from": "  notes: 4000,\n",
+      "to": "  notes: 4001,\n"
+    },
+    {
+      "name": "the station limit drifts from the rules'",
+      "file": "src/domain/textLimits.ts",
+      "from": "  station: 200,\n",
+      "to": "  station: 201,\n"
+    },
+    {
+      "name": "the fuel grade limit drifts from the rules'",
+      "file": "src/domain/textLimits.ts",
+      "from": "  fuelGrade: 40,\n",
+      "to": "  fuelGrade: 39,\n"
+    },
+    {
+      "name": "the uid limit drifts from the rules'",
+      "file": "src/domain/textLimits.ts",
+      "from": "  enteredBy: 128,\n",
+      "to": "  enteredBy: 200,\n"
+    },
+    {
+      "name": "a service title's limit drifts from the rules'",
+      "file": "src/domain/textLimits.ts",
+      "from": "  title: 200,\n",
+      "to": "  title: 400,\n"
+    },
+    {
+      "name": "nothing is shortened",
+      "file": "src/domain/textLimits.ts",
+      "from": "  if (value.length <= max) return value;\n",
+      "to": "  return value;\n"
+    },
+    {
+      "name": "a cut keeps half a surrogate pair",
+      "file": "src/domain/textLimits.ts",
+      "from": "return last >= 0xd800 && last <= 0xdbff ? cut.slice(0, -1) : cut;",
+      "to": "return cut;"
+    },
+    {
+      "name": "a negative bound keeps most of the text",
+      "file": "src/domain/textLimits.ts",
+      "from": "  if (!(max > 0)) return '';\n",
+      "to": ""
+    }
+  ]
+}

@@ -93,6 +93,18 @@ describe('a request link', () => {
       value: { vehicleId: 'car-1', vehicleName: '', ownerName: '' },
     });
   });
+
+  test("a crafted request's long names are cut to the link limits", () => {
+    // Under the payload cap, so only the text bound stands between a typed
+    // URL and a thousand-character car name on the submit screen (#192).
+    const payload = raw({ v: 1, k: 'req', car: 'car-1', name: 'c'.repeat(1000), from: 'k'.repeat(1000) });
+    expect(payload.length).toBeLessThanOrEqual(MAX_LINK_PAYLOAD);
+    const decoded = decodeRequest(payload);
+    expect(decoded.ok).toBe(true);
+    if (!decoded.ok) return;
+    expect(decoded.value.vehicleName).toHaveLength(LINK_TEXT_LIMITS.vehicleName);
+    expect(decoded.value.ownerName).toHaveLength(LINK_TEXT_LIMITS.ownerName);
+  });
 });
 
 describe('a submission link', () => {

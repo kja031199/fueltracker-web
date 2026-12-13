@@ -1,0 +1,50 @@
+{
+  "title": "#192 The checks every decoder of untrusted data makes",
+  "tests": [
+    "src/data/guards.test.ts"
+  ],
+  "mutations": [
+    {
+      "name": "an array read as a record",
+      "file": "src/data/guards.ts",
+      "from": "typeof value === 'object' && value !== null && !Array.isArray(value)",
+      "to": "typeof value === 'object' && value !== null"
+    },
+    {
+      "name": "null read as a record",
+      "file": "src/data/guards.ts",
+      "from": "typeof value === 'object' && value !== null && !Array.isArray(value)",
+      "to": "typeof value === 'object' && !Array.isArray(value)"
+    },
+    {
+      "name": "infinity is a finite number",
+      "file": "src/data/guards.ts",
+      "from": "return typeof value === 'number' && Number.isFinite(value);",
+      "to": "return typeof value === 'number' && !Number.isNaN(value);"
+    },
+    {
+      "name": "NaN is a finite number",
+      "file": "src/data/guards.ts",
+      "from": "return typeof value === 'number' && Number.isFinite(value);",
+      "to": "return typeof value === 'number' && value !== Infinity && value !== -Infinity;"
+    },
+    {
+      "name": "anything not text stringified",
+      "file": "src/data/guards.ts",
+      "from": "if (typeof value !== 'string') return '';",
+      "to": "if (typeof value !== 'string') return value === undefined || value === null ? '' : String(value);"
+    },
+    {
+      "name": "textOr ignores its bound",
+      "file": "src/data/guards.ts",
+      "from": "return max === undefined ? value : boundText(value, max);",
+      "to": "return value;"
+    },
+    {
+      "name": "numberOr keeps infinity",
+      "file": "src/data/guards.ts",
+      "from": "return isFiniteNumber(value) ? value : fallback;",
+      "to": "return typeof value === 'number' && !Number.isNaN(value) ? value : fallback;"
+    }
+  ]
+}

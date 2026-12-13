@@ -1,0 +1,38 @@
+{
+  "title": "#192 Receipt import offers only corroborated numbers and the bounded photo, never the original bytes",
+  "tests": [
+    "src/ui/importReceipt.dom.test.ts"
+  ],
+  "mutations": [
+    {
+      "name": "a failed preparation ignored",
+      "file": "src/ui/importReceipt.ts",
+      "from": "  if (!prepared.ok) return { ok: false, message: describeFailure(prepared.reason) };\n",
+      "to": ""
+    },
+    {
+      "name": "the original file stored when nothing was read",
+      "file": "src/ui/importReceipt.ts",
+      "from": "        receiptImageData: prepared.image.stored,\n        note: describeOcrFailure",
+      "to": "        receiptImageData: new Uint8Array(await file.arrayBuffer()),\n        note: describeOcrFailure"
+    },
+    {
+      "name": "the original file stored after a read",
+      "file": "src/ui/importReceipt.ts",
+      "from": "      receiptImageData: prepared.image.stored,\n      note: trusted",
+      "to": "      receiptImageData: new Uint8Array(await file.arrayBuffer()),\n      note: trusted"
+    },
+    {
+      "name": "uncorroborated gallons offered",
+      "file": "src/ui/importReceipt.ts",
+      "from": "gallons: trusted ? receipt.reading.gallons : null,",
+      "to": "gallons: receipt.reading.gallons,"
+    },
+    {
+      "name": "an uncorroborated price offered",
+      "file": "src/ui/importReceipt.ts",
+      "from": "pricePerGallon: trusted ? receipt.reading.pricePerGallon : null,",
+      "to": "pricePerGallon: receipt.reading.pricePerGallon,"
+    }
+  ]
+}

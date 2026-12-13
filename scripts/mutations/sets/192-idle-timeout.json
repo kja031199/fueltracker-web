@@ -1,0 +1,93 @@
+{
+  "title": "#192 The idle sign-out fails closed to 30 minutes and has no off",
+  "tests": [
+    "src/domain/idleTimeout.test.ts",
+    "src/ui/adminSettings.test.ts"
+  ],
+  "mutations": [
+    {
+      "name": "a nonsense period means never",
+      "file": "src/domain/idleTimeout.ts",
+      "from": "    return DEFAULT_IDLE_MINUTES;\n  }\n  const whole",
+      "to": "    return Number.POSITIVE_INFINITY;\n  }\n  const whole"
+    },
+    {
+      "name": "a zero period means never",
+      "file": "src/domain/idleTimeout.ts",
+      "from": "value <= 0) {",
+      "to": "value < 0) {\n    return DEFAULT_IDLE_MINUTES;\n  }\n  if (value === 0) {\n    return Number.POSITIVE_INFINITY;"
+    },
+    {
+      "name": "\"0\" from the build means off",
+      "file": "src/domain/idleTimeout.ts",
+      "from": "  const value = Number(text);\n",
+      "to": "  const value = Number(text);\n  if (value === 0) return Number.POSITIVE_INFINITY;\n"
+    },
+    {
+      "name": "\"off\" from the build means off",
+      "file": "src/domain/idleTimeout.ts",
+      "from": "if (!/^[0-9]+$/.test(text)) return DEFAULT_IDLE_MINUTES;",
+      "to": "if (!/^[0-9]+$/.test(text)) return text === 'off' ? Number.POSITIVE_INFINITY : DEFAULT_IDLE_MINUTES;"
+    },
+    {
+      "name": "a decimal from the build is read",
+      "file": "src/domain/idleTimeout.ts",
+      "from": "if (!/^[0-9]+$/.test(text))",
+      "to": "if (!/^[0-9.]+$/.test(text))"
+    },
+    {
+      "name": "a period past a day kept",
+      "file": "src/domain/idleTimeout.ts",
+      "from": "  if (whole > MAX_IDLE_MINUTES) return MAX_IDLE_MINUTES;\n",
+      "to": ""
+    },
+    {
+      "name": "a period below a minute kept",
+      "file": "src/domain/idleTimeout.ts",
+      "from": "  if (whole < MIN_IDLE_MINUTES) return MIN_IDLE_MINUTES;\n",
+      "to": ""
+    },
+    {
+      "name": "an unrepresentably long period means never",
+      "file": "src/domain/idleTimeout.ts",
+      "from": "? normalizeIdleMinutes(value) : MAX_IDLE_MINUTES;",
+      "to": "? normalizeIdleMinutes(value) : Number.POSITIVE_INFINITY;"
+    },
+    {
+      "name": "a future activity marker holds the session open",
+      "file": "src/domain/idleTimeout.ts",
+      "from": "return stored > now ? now : stored;",
+      "to": "return stored;"
+    },
+    {
+      "name": "an unreadable activity marker kept",
+      "file": "src/domain/idleTimeout.ts",
+      "from": "if (typeof stored !== 'number' || !Number.isFinite(stored)) return now;",
+      "to": "if (typeof stored !== 'number') return now;"
+    },
+    {
+      "name": "the period expires one tick late",
+      "file": "src/domain/idleTimeout.ts",
+      "from": "return now - since >= normalizeIdleMinutes(minutes) * MINUTE_MS;",
+      "to": "return now - since > normalizeIdleMinutes(minutes) * MINUTE_MS;"
+    },
+    {
+      "name": "the period not normalised when checked",
+      "file": "src/domain/idleTimeout.ts",
+      "from": "return now - since >= normalizeIdleMinutes(minutes) * MINUTE_MS;",
+      "to": "return now - since >= minutes * MINUTE_MS;"
+    },
+    {
+      "name": "the build's value read raw",
+      "file": "src/ui/adminSettings.ts",
+      "from": "idleMinutesFromConfig(import.meta.env.VITE_IDLE_TIMEOUT_MINUTES)",
+      "to": "Number(import.meta.env.VITE_IDLE_TIMEOUT_MINUTES)"
+    },
+    {
+      "name": "the build's value ignored",
+      "file": "src/ui/adminSettings.ts",
+      "from": "idleMinutesFromConfig(import.meta.env.VITE_IDLE_TIMEOUT_MINUTES)",
+      "to": "idleMinutesFromConfig(undefined)"
+    }
+  ]
+}

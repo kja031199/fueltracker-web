@@ -148,6 +148,22 @@ describe('hostile files', () => {
     expect(decoded).toBe(false);
   });
 
+  test('a file just past the 24 MB ceiling never reaches the decoder', async () => {
+    // A few-kilobyte bomb can claim any size, so the number itself is the
+    // guard: raising it lets bigger files reach `createImageBitmap` (#192).
+    let decoded = false;
+    vi.stubGlobal('createImageBitmap', async () => {
+      decoded = true;
+      return {} as ImageBitmap;
+    });
+    const justPast = { size: 24 * 1024 * 1024 + 1, type: 'image/jpeg' } as Blob;
+    const outcome = await importReceiptPhoto(justPast, { recognise: ocr([]), now: () => NOW });
+    expect(outcome.ok).toBe(false);
+    if (outcome.ok) return;
+    expect(outcome.message).toMatch(/too large/i);
+    expect(decoded).toBe(false);
+  });
+
   test('rejects a file that is not an image', async () => {
     vi.stubGlobal('createImageBitmap', async () => {
       throw new Error('not an image');

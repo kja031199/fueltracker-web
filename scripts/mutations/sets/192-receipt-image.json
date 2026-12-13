@@ -1,0 +1,39 @@
+{
+  "title": "#192 A chosen photo meets a byte ceiling before any decoder, and what is stored is bounded",
+  "tests": [
+    "src/ui/receiptImage.test.ts",
+    "src/ui/importReceipt.dom.test.ts"
+  ],
+  "mutations": [
+    {
+      "name": "the image ceiling raised",
+      "file": "src/ui/receiptImage.ts",
+      "from": "export const MAX_IMPORT_BYTES = 24 * 1024 * 1024;",
+      "to": "export const MAX_IMPORT_BYTES = 48 * 1024 * 1024;"
+    },
+    {
+      "name": "no byte ceiling",
+      "file": "src/ui/receiptImage.ts",
+      "from": "  if (file.size > MAX_IMPORT_BYTES) return { ok: false, reason: 'too-large' };\n",
+      "to": ""
+    },
+    {
+      "name": "the byte ceiling checked after decoding",
+      "file": "src/ui/receiptImage.ts",
+      "from": "  if (file.size > MAX_IMPORT_BYTES) return { ok: false, reason: 'too-large' };\n\n  let bitmap: ImageBitmap;\n  try {\n    bitmap = await createImageBitmap(file);\n  } catch {\n    return { ok: false, reason: 'not-an-image' };\n  }\n",
+      "to": "\n  let bitmap: ImageBitmap;\n  try {\n    bitmap = await createImageBitmap(file);\n  } catch {\n    return { ok: false, reason: 'not-an-image' };\n  }\n  if (file.size > MAX_IMPORT_BYTES) return { ok: false, reason: 'too-large' };\n"
+    },
+    {
+      "name": "an empty file decoded",
+      "file": "src/ui/receiptImage.ts",
+      "from": "  if (file.size === 0) return { ok: false, reason: 'empty' };\n",
+      "to": ""
+    },
+    {
+      "name": "the stored copy kept at full size",
+      "file": "src/ui/receiptImage.ts",
+      "from": "return longest <= max ? 1 : max / longest;",
+      "to": "return 1;"
+    }
+  ]
+}

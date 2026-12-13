@@ -1,0 +1,134 @@
+{
+  "title": "#192 A fill-up link is untrusted: capped before decoding, base64url only, fatal UTF-8, every field checked",
+  "tests": [
+    "src/data/fillUpLink.test.ts"
+  ],
+  "mutations": [
+    {
+      "name": "no length cap",
+      "file": "src/data/fillUpLink.ts",
+      "from": "  if (payload.length > MAX_LINK_PAYLOAD) return 'too-long';\n",
+      "to": ""
+    },
+    {
+      "name": "the length cap checked after decoding",
+      "file": "src/data/fillUpLink.ts",
+      "from": "  if (payload.length > MAX_LINK_PAYLOAD) return 'too-long';\n  if (payload === ''",
+      "to": "  if (payload === ''"
+    },
+    {
+      "name": "'+' and '/' let through",
+      "file": "src/data/fillUpLink.ts",
+      "from": "/^[A-Za-z0-9_-]+$/",
+      "to": "/^[A-Za-z0-9_+/-]+$/"
+    },
+    {
+      "name": "the alphabet not checked",
+      "file": "src/data/fillUpLink.ts",
+      "from": "if (payload === '' || !/^[A-Za-z0-9_-]+$/.test(payload)) return 'damaged';",
+      "to": "if (payload === '') return 'damaged';"
+    },
+    {
+      "name": "malformed UTF-8 replaced, not refused",
+      "file": "src/data/fillUpLink.ts",
+      "from": "new TextDecoder('utf-8', { fatal: true })",
+      "to": "new TextDecoder('utf-8')"
+    },
+    {
+      "name": "a newer version read as this one",
+      "file": "src/data/fillUpLink.ts",
+      "from": "  if (version > LINK_VERSION) return 'newer-version';\n",
+      "to": ""
+    },
+    {
+      "name": "the kind not checked",
+      "file": "src/data/fillUpLink.ts",
+      "from": "return value['k'] === kind ? null : 'wrong-kind';",
+      "to": "return null;"
+    },
+    {
+      "name": "a request's car id taken without isStorableId",
+      "file": "src/data/fillUpLink.ts",
+      "from": "if (!isStorableId(value['car'])) return { ok: false, problem: 'invalid' };",
+      "to": "if (typeof value['car'] !== 'string') return { ok: false, problem: 'invalid' };"
+    },
+    {
+      "name": "a submission's ids taken without isStorableId",
+      "file": "src/data/fillUpLink.ts",
+      "from": "if (!isStorableId(id) || !isStorableId(car)) return invalid;",
+      "to": "if (typeof id !== 'string' || typeof car !== 'string') return invalid;"
+    },
+    {
+      "name": "no earliest date",
+      "file": "src/data/fillUpLink.ts",
+      "from": "if (date < EARLIEST_DATE || date > now + FUTURE_SLACK_MS) return invalid;",
+      "to": "if (date > now + FUTURE_SLACK_MS) return invalid;"
+    },
+    {
+      "name": "no latest date",
+      "file": "src/data/fillUpLink.ts",
+      "from": "if (date < EARLIEST_DATE || date > now + FUTURE_SLACK_MS) return invalid;",
+      "to": "if (date < EARLIEST_DATE) return invalid;"
+    },
+    {
+      "name": "a non-boolean full tank accepted",
+      "file": "src/data/fillUpLink.ts",
+      "from": "  if (full !== undefined && typeof full !== 'boolean') return invalid;\n",
+      "to": ""
+    },
+    {
+      "name": "numbers written as text accepted",
+      "file": "src/data/fillUpLink.ts",
+      "from": "(typeof field === 'number' ? field : null)",
+      "to": "(field === undefined || field === null ? null : Number(field))"
+    },
+    {
+      "name": "the draft gate's refusal ignored",
+      "file": "src/data/fillUpLink.ts",
+      "from": "  if (draft === null) return invalid;\n",
+      "to": ""
+    },
+    {
+      "name": "the request's car name not bounded",
+      "file": "src/data/fillUpLink.ts",
+      "from": "vehicleName: textOr(value['name'], LINK_TEXT_LIMITS.vehicleName),",
+      "to": "vehicleName: textOr(value['name']),"
+    },
+    {
+      "name": "the request's owner name not bounded",
+      "file": "src/data/fillUpLink.ts",
+      "from": "ownerName: textOr(value['from'], LINK_TEXT_LIMITS.ownerName),",
+      "to": "ownerName: textOr(value['from']),"
+    },
+    {
+      "name": "the submitter's name not bounded",
+      "file": "src/data/fillUpLink.ts",
+      "from": "submitterName: textOr(value['by'], LINK_TEXT_LIMITS.submitterName),",
+      "to": "submitterName: textOr(value['by']),"
+    },
+    {
+      "name": "incoming notes not bounded to the link's limit",
+      "file": "src/data/fillUpLink.ts",
+      "from": "notes: textOr(value['n'], LINK_TEXT_LIMITS.notes),",
+      "to": "notes: textOr(value['n']),"
+    },
+    {
+      "name": "incoming station not bounded to the link's limit",
+      "file": "src/data/fillUpLink.ts",
+      "from": "station: textOr(value['s'], LINK_TEXT_LIMITS.station),",
+      "to": "station: textOr(value['s']),"
+    },
+    {
+      "name": "outgoing notes not bounded",
+      "file": "src/data/fillUpLink.ts",
+      "from": "n: boundText(draft.notes, LINK_TEXT_LIMITS.notes),",
+      "to": "n: draft.notes,"
+    },
+    {
+      "name": "a junk sent-at time kept",
+      "file": "src/data/fillUpLink.ts",
+      "from": "typeof at === 'number' && Number.isFinite(at) && at > 0 && at <= now + FUTURE_SLACK_MS ? at : now",
+      "to": "typeof at === 'number' ? at : now"
+    }
+  ]
+}
