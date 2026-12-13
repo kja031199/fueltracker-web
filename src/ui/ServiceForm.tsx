@@ -39,7 +39,7 @@ export function ServiceForm({
   const { units } = useUnits();
   const { style } = useDisplay();
   const photoInput = useRef<HTMLInputElement>(null);
-  const { form, update, attachPhoto, photoBusy, photoNote, save, saveProblem, canSave } = useServiceForm({
+  const { form, update, attachPhoto, photoBusy, photoNote, save, saveProblem, canSave, costInvalid } = useServiceForm({
     vehicleId,
     units,
     editing,
@@ -104,7 +104,13 @@ export function ServiceForm({
         label="Cost"
         value={form.costText}
         onChange={(text) => update('costText', text)}
+        describedBy={costInvalid ? `${idBase}-service-cost-problem` : undefined}
       />
+      {costInvalid && (
+        <p className="warning" id={`${idBase}-service-cost-problem`} role="status">
+          The cost is a number, zero or more.
+        </p>
+      )}
       <p className="note flush-top">In {style.currency}. Zero is fine for work done under warranty.</p>
 
       <div className="field">

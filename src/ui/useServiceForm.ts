@@ -123,6 +123,10 @@ export function useServiceForm({
   }
 
   const draft = draftFromServiceForm(form, units, new Date());
+  // Said beside the field, so a refused cost is not a silent dead end (#194).
+  // An empty field is not a mistake yet: the disabled save covers it.
+  const typedCost = parseTypedNumber(form.costText);
+  const costInvalid = form.costText.trim() !== '' && (typedCost === null || typedCost < 0);
   const canSave = draft !== null && !saving && !photoBusy;
 
   async function save(): Promise<void> {
@@ -143,5 +147,5 @@ export function useServiceForm({
     }
   }
 
-  return { form, update, attachPhoto, photoBusy, photoNote, save, saveProblem, canSave };
+  return { form, update, attachPhoto, photoBusy, photoNote, save, saveProblem, canSave, costInvalid };
 }

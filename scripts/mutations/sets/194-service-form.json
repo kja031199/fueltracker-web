@@ -1,0 +1,60 @@
+{
+  "title": "#194 The Service form's photo, refused-save and invalid-date paths",
+  "tests": ["src/ui/ServiceFormPaths.test.tsx"],
+  "mutations": [
+    {
+      "name": "a refused draft is handed to the store",
+      "file": "src/ui/useServiceForm.ts",
+      "from": "    if (draft === null) return;",
+      "to": "    if (draft === null && false) return;"
+    },
+    {
+      "name": "a refused photo is refused silently",
+      "file": "src/ui/useServiceForm.ts",
+      "from": "      else setPhotoNote(describeFailure(prepared.reason));",
+      "to": "      else setPhotoNote(null);"
+    },
+    {
+      "name": "an attached photo is dropped",
+      "file": "src/ui/useServiceForm.ts",
+      "from": "      if (prepared.ok) update('receiptImageData', prepared.image.stored);",
+      "to": "      if (prepared.ok) update('receiptImageData', null);"
+    },
+    {
+      "name": "the photo input is not emptied after a choice",
+      "file": "src/ui/ServiceForm.tsx",
+      "from": "            event.target.value = '';",
+      "to": "            void event.target.value;"
+    },
+    {
+      "name": "a cost of zero is pointed out as a mistake",
+      "file": "src/ui/useServiceForm.ts",
+      "from": "(typedCost === null || typedCost < 0)",
+      "to": "(typedCost === null || typedCost <= 0)"
+    },
+    {
+      "name": "a cost that is not a number is not pointed out",
+      "file": "src/ui/useServiceForm.ts",
+      "from": "(typedCost === null || typedCost < 0)",
+      "to": "(typedCost !== null && typedCost < 0)"
+    },
+    {
+      "name": "an empty cost is pointed out as a mistake",
+      "file": "src/ui/useServiceForm.ts",
+      "from": "  const costInvalid = form.costText.trim() !== '' && (",
+      "to": "  const costInvalid = form.costText.trim() !== 'x' && ("
+    },
+    {
+      "name": "the cost hint is never shown",
+      "file": "src/ui/ServiceForm.tsx",
+      "from": "      {costInvalid && (",
+      "to": "      {false && ("
+    },
+    {
+      "name": "an invalid typed date replaces the last good one",
+      "file": "src/ui/EntryDateField.tsx",
+      "from": "          if (!Number.isNaN(parsed.getTime())) onChange(parsed);",
+      "to": "          onChange(parsed);"
+    }
+  ]
+}
