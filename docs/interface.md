@@ -140,7 +140,8 @@ else, with its date, cost, shop, notes and an optional receipt photo. It works
 like the Fill-ups tab. Add, edit and delete go through the same kind of gate
 (`makeServiceDraft`), so the save button is enabled only when the entry would
 be accepted. Its date, like a fill-up's, is from 1990 up to a day ahead; outside
-that the field says so and the save stays off (#193). The odometer is optional,
+that the field says so and the save stays off (#193). So does the cost field
+when what is typed is not a number of zero or more (#194). The odometer is optional,
 because a renewal has none. It is typed
 in your distance unit and stored in miles. A repair or "other" needs a short
 description. The receipt photo goes through the same bounded intake as a

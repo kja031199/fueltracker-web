@@ -11,6 +11,19 @@ request. Every pull request that closes an issue adds its note here — the
 
 ## 2026-12-13
 
+- **The service form says why a cost is refused.** Typing a negative cost, or
+  something that is not a number, on a service used to leave the save button
+  off with no reason given; the cost field now says "The cost is a number,
+  zero or more." An empty cost still just waits for one.
+  *Technical:* `useServiceForm` returns `costInvalid`, shown by `ServiceForm`
+  as the cost field's description. New `src/ui/ServiceFormPaths.test.tsx`
+  covers the form's untested paths: a receipt photo attached (stored as the
+  re-encoded copy) or refused (not an image, empty, too large), the picker
+  emptied after a choice and with no file chosen, a submit the gate refuses
+  (nothing reaches the store), an invalid typed date in both forms, and markup
+  in a service's text shown as text. Mutations in `194-service-form.json`.
+  [#194](https://github.com/kja031199/fueltracker-web/issues/194)
+
 - **Dates must be real: from 1990 up to today.** A fill-up or service you
   enter or edit can no longer be dated before 1990 or more than a day ahead;
   the date field says so and the save stays off. A service typed as 2062 for
