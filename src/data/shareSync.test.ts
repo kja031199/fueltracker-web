@@ -827,6 +827,46 @@ describe('a member cannot lock the owner’s fill-up with a far-future stamp (#7
   });
 });
 
+// --- #188: a member's stamp stays inside what the owner adopts ----------------------
+
+describe('a member stamps at most a day ahead, so the owner can always outbid them (#188)', () => {
+  const DAY = 24 * 60 * 60 * 1000;
+
+  async function aMemberRow() {
+    const shared = await sharedCar();
+    await shared.partner.sync();
+    const [theirs] = await shared.partner.store.fillUps(shared.car.id);
+    const whole = theirs === undefined ? undefined : await shared.partner.store.fillUp(theirs.id);
+    if (whole === undefined) throw new Error('no fill-up');
+    const [membership] = await shared.partner.sharing.remote.memberships();
+    if (membership === undefined) throw new Error('no membership');
+    const push = (row: FillUpRecord) =>
+      shared.partner.sharing.remote
+        .scoped(membership)
+        .push({ vehicles: [], fillUps: [row], pendingFillUps: [], services: [] });
+    return { ...shared, whole, push };
+  }
+
+  test('the account refuses a member’s stamp two days ahead', async () => {
+    const { whole, push } = await aMemberRow();
+    await expect(push({ ...whole, odometer: 99_999, updatedAt: Date.now() + 2 * DAY })).rejects.toBeInstanceOf(Refused);
+  });
+
+  test('the owner’s next edit beats the furthest-ahead stamp a member may write', async () => {
+    const { world, owner, partner, whole, push } = await aMemberRow();
+    await push({ ...whole, odometer: 99_999, updatedAt: Date.now() + DAY - 60_000 });
+    await owner.sync();
+    await owner.store.updateFillUp(whole.id, fillUpAt(10_123));
+    await owner.sync();
+    await partner.sync();
+    expect((await partner.store.fillUp(whole.id))?.odometer).toBe(10_123);
+    expect(
+      ((await world.remoteFor(OWNER.uid).pull(null)).fillUps as FillUpRecord[]).find((f) => f.id === whole.id)
+        ?.odometer,
+    ).toBe(10_123);
+  });
+});
+
 // --- #6: a shared car's services -----------------------------------------------------
 
 function serviceAt(odometer: number, cost = 80): ServiceDraft {

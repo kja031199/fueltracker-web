@@ -1,0 +1,18 @@
+{
+  "title": "#188 A member's merge stamp: the client constant and the in-memory account",
+  "tests": ["src/data/rulesLimits.test.ts", "src/data/shareSync.test.ts"],
+  "mutations": [
+    {
+      "name": "client member bound is the 31-day bound",
+      "file": "src/data/syncClock.ts",
+      "from": "export const MAX_MEMBER_AHEAD_MS = 24 * 60 * 60 * 1000;",
+      "to": "export const MAX_MEMBER_AHEAD_MS = MAX_ACCEPTED_AHEAD_MS;"
+    },
+    {
+      "name": "in-memory: member held to the owner's bound",
+      "file": "src/data/testing/inMemorySharing.ts",
+      "from": "row.updatedAt > Date.now() + MAX_MEMBER_AHEAD_MS",
+      "to": "row.updatedAt > Date.now() + 31 * MAX_MEMBER_AHEAD_MS"
+    }
+  ]
+}

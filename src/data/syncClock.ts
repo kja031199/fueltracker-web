@@ -62,6 +62,17 @@ export const MAX_ADOPTED_SKEW_MS = 30 * 24 * 60 * 60 * 1000;
  */
 export const MAX_ACCEPTED_AHEAD_MS = MAX_ADOPTED_SKEW_MS + 24 * 60 * 60 * 1000;
 
+/**
+ * How far ahead `firestore.rules` accepts a **member's** stamp on a shared car
+ * (#188): one day, well inside `MAX_ADOPTED_SKEW_MS`, so the owner's client
+ * always adopts it and its next edit wins. At `MAX_ACCEPTED_AHEAD_MS` a member
+ * could re-stamp a row beyond what the owner adopts and keep it for good. The
+ * cost: a member's device that has adopted a stamp more than a day ahead has
+ * its edits refused until real time catches up; it keeps them and retries.
+ * `memberAheadMs()` in the rules must be this number.
+ */
+export const MAX_MEMBER_AHEAD_MS = 24 * 60 * 60 * 1000;
+
 export class MonotonicClock implements StoreClock {
   private lastIssued = 0;
   private refused = 0;

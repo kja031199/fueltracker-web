@@ -47,7 +47,7 @@
     {
       "name": "in-memory: far-future accepted",
       "file": "src/data/testing/inMemorySharing.ts",
-      "from": "      if (!Number.isFinite(row.updatedAt) || row.updatedAt > Date.now() + MAX_ACCEPTED_AHEAD_MS) {\n        throw new Refused('a stamp too far ahead');\n      }",
+      "from": "      if (!Number.isFinite(row.updatedAt) || row.updatedAt > Date.now() + MAX_MEMBER_AHEAD_MS) {\n        throw new Refused('a stamp too far ahead');\n      }",
       "to": ""
     },
     {

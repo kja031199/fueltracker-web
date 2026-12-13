@@ -227,6 +227,25 @@ describe('services (#6)', () => {
       await assertFails(setDoc(at(partner, 'private'), forWire(service, { ...later, id: 'private' })));
     });
 
+    it('may stamp one only a day ahead, so the owner can always outbid it (#188)', async () => {
+      const { vehicle, service } = await records();
+      const partner = await shared(vehicle);
+      const day = 24 * 60 * 60 * 1000;
+      await assertFails(
+        setDoc(
+          at(partner, 'theirs'),
+          forWire(service, { id: 'theirs', enteredBy: PARTNER, updatedAt: Date.now() + 2 * day }),
+        ),
+      );
+      await assertSucceeds(setDoc(at(as(OWNER), service.id), forWire(service)));
+      await assertFails(
+        setDoc(at(partner, service.id), forWire(service, { cost: 1, updatedAt: Date.now() + 2 * day })),
+      );
+      const furthest = Date.now() + day - 60_000;
+      await assertSucceeds(setDoc(at(partner, service.id), forWire(service, { cost: 1, updatedAt: furthest })));
+      await assertSucceeds(setDoc(at(as(OWNER), service.id), forWire(service, { cost: 2, updatedAt: furthest + 1 })));
+    });
+
     it('is refused once removed', async () => {
       const { vehicle, service } = await records();
       const partner = await shared(vehicle);

@@ -456,6 +456,28 @@ describe('sharing a car (#66)', () => {
       await assertSucceeds(setDoc(ref, { ...theirs, updatedAt: 5_000 }));
     });
 
+    // #188: a member may stamp only a day ahead, inside the 30 days the
+    // owner's client adopts, so the owner can always outbid them.
+    it('refuses a member\u2019s stamp more than a day ahead, new or edited (#188)', async () => {
+      await join();
+      const ahead = Date.now() + 2 * DAY;
+      const mine = await fillUpFor('by-partner', SHARED, PARTNER);
+      await assertFails(setDoc(doc(partner(), `users/${OWNER}/fillUps/by-partner`), { ...mine, updatedAt: ahead }));
+      const theirs = await fillUpFor('on-shared', SHARED, OWNER);
+      await assertFails(
+        setDoc(doc(partner(), `users/${OWNER}/fillUps/on-shared`), { ...theirs, odometer: 10_050, updatedAt: ahead }),
+      );
+    });
+
+    it('lets the owner outbid the furthest-ahead stamp a member may write (#188)', async () => {
+      await join();
+      const ref = (db: ReturnType<typeof owner>) => doc(db, `users/${OWNER}/fillUps/on-shared`);
+      const theirs = await fillUpFor('on-shared', SHARED, OWNER);
+      const furthest = Date.now() + DAY - 60_000;
+      await assertSucceeds(setDoc(ref(partner()), { ...theirs, odometer: 10_050, updatedAt: furthest }));
+      await assertSucceeds(setDoc(ref(owner()), { ...theirs, odometer: 10_060, updatedAt: furthest + 1 }));
+    });
+
     it('refuses a membership whose join time is not a finite number', async () => {
       await setDoc(doc(owner(), `invites/${inviteId(SHARED, PARTNER_EMAIL)}`), invite());
       await assertFails(joining(partner(), { data: { ...membership(), joinedAt: Number.NaN } }));

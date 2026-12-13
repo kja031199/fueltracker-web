@@ -15,7 +15,7 @@
 
 import type { FillUpRecord, ServiceRecord, Snapshot, VehicleRecord } from '../records';
 import type { PullCursor, PushSummary, RawSnapshot, RemoteStore } from '../remote';
-import { MAX_ACCEPTED_AHEAD_MS } from '../syncClock';
+import { MAX_MEMBER_AHEAD_MS } from '../syncClock';
 import type { Account, Invite, Member, Membership } from '../sharingTypes';
 import type { SharingRemote } from '../sharing';
 import { Refused, inviteKey, membershipKey, normalizeEmail } from '../sharing';
@@ -251,9 +251,9 @@ class InMemoryScopedRemote implements RemoteStore {
       if (before !== undefined && (row.enteredBy ?? null) !== (before.enteredBy ?? null)) {
         throw new Refused('changing who entered it');
       }
-      // As firestore.rules (#79): no stamp further ahead than an honest
-      // device can be, and none taking a document backwards.
-      if (!Number.isFinite(row.updatedAt) || row.updatedAt > Date.now() + MAX_ACCEPTED_AHEAD_MS) {
+      // As firestore.rules (#79, #188): a member stamps at most a day ahead,
+      // inside what the owner adopts, and never takes a document backwards.
+      if (!Number.isFinite(row.updatedAt) || row.updatedAt > Date.now() + MAX_MEMBER_AHEAD_MS) {
         throw new Refused('a stamp too far ahead');
       }
       if (before !== undefined && row.updatedAt < before.updatedAt) throw new Refused('a stamp taken backwards');
