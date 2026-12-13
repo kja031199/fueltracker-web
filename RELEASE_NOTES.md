@@ -24,7 +24,8 @@ request. Every pull request that closes an issue adds its note here — the
   real EXIF JPEG for the tests. Mutations in `192-photo-metadata.json`.
   [#207](https://github.com/kja031199/fueltracker-web/issues/207) ·
   [#192](https://github.com/kja031199/fueltracker-web/issues/192) ·
-  [#196](https://github.com/kja031199/fueltracker-web/issues/196)
+  [#196](https://github.com/kja031199/fueltracker-web/issues/196) ·
+  [PR #209](https://github.com/kja031199/fueltracker-web/pull/209)
 
 - **Delete your data.** Settings → *Delete my data* erases every car, fill-up,
   service, receipt photo and location in your account and on this device, then
