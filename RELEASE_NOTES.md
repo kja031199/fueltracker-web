@@ -24,7 +24,7 @@ request. Every pull request that closes an issue adds its note here — the
   `logNudgeDismissed` in `src/ui/logNudge.ts`, per car; the card is
   `src/ui/DueCard.tsx`, replacing the one-line "Service overdue" warning. No
   rules change. Mutations in `181-due-card.json`.
-  [#181](https://github.com/kja031199/fueltracker-web/issues/181)
+  [#181](https://github.com/kja031199/fueltracker-web/issues/181) · [PR #205](https://github.com/kja031199/fueltracker-web/pull/205)
 
 ## 2026-12-12
 
