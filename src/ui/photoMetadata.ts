@@ -9,15 +9,25 @@
  * Location capture was dropped from this port by decision, and quietly
  * harvesting a coordinate from a photo would reintroduce it through the back
  * door — exactly the kind of thing the privacy posture is supposed to prevent.
+ * Only the EXIF directory is parsed; the GPS one is switched off.
+ *
+ * Turning the tags into a date is `domain/scanning/exifDate.ts`, which holds
+ * the trap that left every photo dateless until #207.
  */
 
-/** Rejects a date that cannot be a photo of a past fuel purchase. */
-function plausible(date: Date, now: Date): boolean {
-  if (Number.isNaN(date.getTime())) return false;
-  // A day of clock skew, matching the receipt parser's own allowance.
-  if (date.getTime() > now.getTime() + 86_400_000) return false;
-  return date.getFullYear() >= 1990;
-}
+import { CREATE_DATE, DATE_TIME_ORIGINAL, exifCaptureDate } from '../domain/scanning/exifDate';
+
+/**
+ * What the `mini` build is asked for: the two date tags, by number — it has no
+ * dictionary to look a name up in — and no other directory.
+ */
+const OPTIONS = {
+  ifd0: false,
+  exif: [DATE_TIME_ORIGINAL, CREATE_DATE],
+  gps: false,
+  interop: false,
+  ifd1: false,
+};
 
 /**
  * The photo's capture date, or `null`.
@@ -31,14 +41,7 @@ export async function photoCaptureDate(file: Blob, now: Date = new Date()): Prom
     // the full parser is three times the size for formats a fuel receipt will
     // never be in.
     const { parse } = await import('exifr/dist/mini.esm.mjs');
-    const tags: unknown = await parse(file, ['DateTimeOriginal', 'CreateDate']);
-    if (typeof tags !== 'object' || tags === null) return null;
-    const record = tags as Record<string, unknown>;
-    for (const key of ['DateTimeOriginal', 'CreateDate']) {
-      const value = record[key];
-      if (value instanceof Date && plausible(value, now)) return value;
-    }
-    return null;
+    return exifCaptureDate(await parse(file, OPTIONS), now);
   } catch {
     // No EXIF, an unreadable header, or a browser that would not parse it.
     // A missing capture date is normal, not an error.

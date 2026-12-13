@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { importReceiptPhoto } from './importReceipt';
 import type { OcrResult } from './ocr';
+import { exifJpeg } from '../test/exifJpeg';
 
 /**
  * jsdom has no image decoder or canvas encoder, so both are stubbed. The point
@@ -226,5 +227,33 @@ describe('a browser that will not encode the reading copy', () => {
 
     expect(called).toBe(false);
     expect(outcome).toMatchObject({ ok: false, message: expect.stringMatching(/image/i) });
+  });
+});
+
+describe("the photo's own date (#207)", () => {
+  // A photo with a real EXIF block, read through the real parser. Before #207
+  // every photo here was blank, so the photo's date was `null` either way and
+  // the middle rung — printed date, then the photo's, then nothing — never ran.
+  const dated = (): Blob => exifJpeg({ 36867: '2026:10:12 08:30:00' });
+
+  test('is the date when the receipt prints none', async () => {
+    const outcome = await importReceiptPhoto(dated(), {
+      recognise: ocr(['GALLONS 10.234', 'PRICE/GAL $3.499', 'FUEL TOTAL $35.81']),
+      now: () => NOW,
+    });
+    expect(outcome).toMatchObject({ ok: true, suggestion: { date: new Date(2026, 9, 12, 8, 30, 0) } });
+  });
+
+  test('is the date when nothing could be read', async () => {
+    const outcome = await importReceiptPhoto(dated(), {
+      recognise: async () => ({ ok: false, reason: 'no-text' }),
+      now: () => NOW,
+    });
+    expect(outcome).toMatchObject({ ok: true, suggestion: { date: new Date(2026, 9, 12, 8, 30, 0) } });
+  });
+
+  test('loses to the date printed on the receipt', async () => {
+    const outcome = await importReceiptPhoto(dated(), { recognise: ocr(RECEIPT_LINES), now: () => NOW });
+    expect(outcome).toMatchObject({ ok: true, suggestion: { date: new Date(2026, 6, 19, 14, 35, 7) } });
   });
 });
