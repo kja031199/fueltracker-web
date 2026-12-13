@@ -40,6 +40,7 @@ import type { SchedulerTimers } from './syncScheduler';
 import { accountPreference, numberCodec, useAccountPreference } from './preferences';
 import { countOf } from '../domain/format';
 import { useDisplay } from './session';
+import { datedOutOfRangeText } from './wording';
 
 /**
  * When a sync last worked — an **account** preference (#55). Browser-wide, it
@@ -143,6 +144,7 @@ export function useSync(
       const unsendable = total((o) => o.unsendable.length);
       const receiptsOmitted = total((o) => o.pushed.receiptsOmitted);
       const pulledRejected = total((o) => o.pulled.rejected.length);
+      const datedOutOfRange = total((o) => o.pulled.datedOutOfRange);
       setLastSyncedAt(at);
 
       const notes: string[] = [];
@@ -159,6 +161,8 @@ export function useSync(
           `${countOf(unusable, { one: '# row from your account was', other: '# rows from your account were' }, locale.current)} unusable and skipped`,
         );
       }
+      // #193: kept, so nothing is lost, but said — a 2062 service silences its reminder.
+      if (datedOutOfRange > 0) notes.push(datedOutOfRangeText(datedOutOfRange, true, locale.current));
       if (receiptsOmitted > 0) {
         notes.push(
           `${countOf(receiptsOmitted, { one: '# receipt photo was', other: '# receipt photos were' }, locale.current)} too large to sync and stayed on this device`,

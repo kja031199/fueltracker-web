@@ -393,7 +393,9 @@ and the draft gate refuses anything **non-positive**. The gates also bound a
 date to 1990 up to a day ahead, but only for an entry being made or edited
 (#193): a pulled or restored row keeps its date, so nobody loses data to a
 clock, and a service dated more than a day ahead is never the "last" one a
-reminder is measured from.
+reminder is measured from. Such a row is counted instead (`datedOutOfRange` in
+the import summary, against the device's wall clock) and said: in Settings →
+Backup after a restore, and in the sync notes after a pull.
 
 **One decoder for every door (#54).** A restored JSON backup and a CSV row go
 through exactly these functions too. Only the envelope differs: `backupFormat.ts`

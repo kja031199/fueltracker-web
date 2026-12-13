@@ -516,6 +516,6 @@ export class FuelTrackerStore {
    * file twice changes nothing. Sync's merge, which has one, is the replica's.
    */
   async importBackup(snapshot: Snapshot): Promise<ImportSummary> {
-    return importBackup(this.repos, snapshot);
+    return importBackup(this.repos, snapshot, new Date(this.clock.wall()));
   }
 }

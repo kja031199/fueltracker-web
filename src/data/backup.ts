@@ -12,6 +12,7 @@ import type { Repositories } from './repository';
 import { isStorableId } from './recordId';
 import { atomically } from './atomically';
 import { boundFillUpText, boundPendingText, boundServiceText, boundVehicleText } from './recordText';
+import { isPlausibleEntryDate } from '../domain/entryDate';
 
 /**
  * Everything in storage, **including tombstones**.
@@ -54,6 +55,12 @@ export interface ImportSummary {
   readonly skippedOlder: number;
   /** Rows that failed validation, with a reason each. */
   readonly rejected: readonly string[];
+  /**
+   * Live fill-ups and services written whose date is before 1990 or more than
+   * a day after `now` (#193). Kept, not refused — only reported, so a 2062
+   * typed for 2026 is noticed rather than silencing a reminder unseen.
+   */
+  readonly datedOutOfRange: number;
 }
 
 /**
@@ -96,10 +103,16 @@ export type TieBreak = (incoming: SyncFields, existing: SyncFields) => boolean;
  *
  * A tombstoned row in the file is written **as a tombstone**, so a deletion
  * travels with the backup instead of being quietly undone.
+ *
+ * @trap #193 — A row's date is judged against `now` only to **report** it
+ * (`datedOutOfRange`), never to refuse it: what is stored, restored or pulled
+ * is kept whatever its date. `now` is the caller's wall clock — the store's
+ * `clock.wall()`, never the merge clock, which a fast device can push ahead.
  */
 export async function importBackup(
   repos: Repositories,
   snapshot: Snapshot,
+  now: Date,
   tieBreak?: TieBreak,
 ): Promise<ImportSummary> {
   // One transaction for the whole merge (#85), and every decision is made
@@ -107,12 +120,17 @@ export async function importBackup(
   // then write a row at a time, so a save made in between was overwritten by
   // the older row being merged — and, that row's version being the one sync
   // now "knew", never sent either. Interrupted, it now writes nothing at all.
-  return atomically(repos, (inside) => merge(inside, snapshot, tieBreak));
+  return atomically(repos, (inside) => merge(inside, snapshot, now, tieBreak));
 }
 
-async function merge(repos: Repositories, snapshot: Snapshot, tieBreak?: TieBreak): Promise<ImportSummary> {
+async function merge(repos: Repositories, snapshot: Snapshot, now: Date, tieBreak?: TieBreak): Promise<ImportSummary> {
   const rejected: string[] = [];
   let skippedOlder = 0;
+  let datedOutOfRange = 0;
+  /** Counts a live row written with an implausible date (#193); a tombstone's date means nothing. */
+  const noteDate = (row: { readonly deletedAt: number | null; readonly date: number }): void => {
+    if (row.deletedAt === null && !isPlausibleEntryDate(new Date(row.date), now)) datedOutOfRange += 1;
+  };
 
   /**
    * Decides each row against what is stored — and against a row this same
@@ -127,6 +145,8 @@ async function merge(repos: Repositories, snapshot: Snapshot, tieBreak?: TieBrea
       readonly storable?: (row: T) => boolean;
       /** Checked only for a row that would be written, as it always was. */
       readonly valid?: (row: T) => boolean;
+      /** Told of each row that will be written. */
+      readonly written?: (row: T) => void;
     } = {},
   ): Promise<number> {
     // Only the rows the snapshot names are looked up (#87): a sync pull is
@@ -141,6 +161,7 @@ async function merge(repos: Repositories, snapshot: Snapshot, tieBreak?: TieBrea
         continue;
       }
       if (checks.valid !== undefined && !checks.valid(row)) continue;
+      checks.written?.(row);
       current.set(row.id, row);
       winners.set(row.id, row);
       written += 1;
@@ -173,6 +194,7 @@ async function merge(repos: Repositories, snapshot: Snapshot, tieBreak?: TieBrea
       }
       return true;
     },
+    written: noteDate,
   });
 
   // Submissions are re-validated when approved, so a questionable one is
@@ -208,9 +230,10 @@ async function merge(repos: Repositories, snapshot: Snapshot, tieBreak?: TieBrea
       }
       return true;
     },
+    written: noteDate,
   });
 
-  return { vehiclesWritten, fillUpsWritten, pendingWritten, servicesWritten, skippedOlder, rejected };
+  return { vehiclesWritten, fillUpsWritten, pendingWritten, servicesWritten, skippedOlder, rejected, datedOutOfRange };
 }
 
 /** A filename that sorts by date and says what it is. */

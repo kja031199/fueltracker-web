@@ -44,9 +44,12 @@ export class Replica {
     return exportSnapshot(this.repos);
   }
 
-  /** Merges what the account holds, settling equal stamps with `tieBreak`. See `backup.ts`. */
+  /**
+   * Merges what the account holds, settling equal stamps with `tieBreak`, and
+   * reporting dates against the wall clock (#193). See `backup.ts`.
+   */
   async merge(snapshot: Snapshot, tieBreak: TieBreak): Promise<ImportSummary> {
-    return importBackup(this.repos, snapshot, tieBreak);
+    return importBackup(this.repos, snapshot, new Date(this.clock.wall()), tieBreak);
   }
 
   /**

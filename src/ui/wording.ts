@@ -184,3 +184,20 @@ export function serviceDueBrief(
 export function logNudgeText(since: number, locale = US_STYLE.locale): string {
   return `No fill-up logged since ${formatDate(since, locale)}.`;
 }
+
+/**
+ * Rows kept with a date before 1990 or in the future (#193), after a restore
+ * or a sync: "1 row from your account is dated … — check its date". Kept, so
+ * nothing is lost; said, because a 2062 service silences its reminder.
+ */
+export function datedOutOfRangeText(count: number, fromAccount: boolean, locale = US_STYLE.locale): string {
+  const from = fromAccount ? ' from your account' : '';
+  return countOf(
+    count,
+    {
+      one: `# row${from} is dated before 1990 or in the future and was kept as it is — check its date`,
+      other: `# rows${from} are dated before 1990 or in the future and were kept as they are — check their dates`,
+    },
+    locale,
+  );
+}

@@ -2,15 +2,21 @@ import { describe, expect, test } from 'vitest';
 import { draftWith } from '../test/fixtures';
 import { computeFuelStatistics } from '../domain/fuelStatistics';
 import { parseJsonBackup, toJsonBackup } from './backupFormat';
-import { backupFilename, exportSnapshot, importBackup } from './backup';
+import { backupFilename, exportSnapshot, importBackup as mergeAt } from './backup';
 import { InMemoryRepository } from './repository';
 import type { FillUpRecord, PendingFillUpRecord, ServiceRecord, VehicleRecord } from './records';
 import { FuelTrackerStore } from './store';
 import { toStats } from './records';
 import type { Repositories } from './repository';
+import type { Snapshot } from './records';
 import { seedDemoData } from '../test/demoData';
 import { TEXT_LIMITS } from '../domain/textLimits';
 import { SCHEMA_VERSION } from './records';
+import { MonotonicClock } from './syncClock';
+
+/** A merge judged against a fixed day, unless a test gives its own `now` (#193). */
+const importBackup = (repos: Repositories, snapshot: Snapshot, now = new Date(2026, 11, 13)) =>
+  mergeAt(repos, snapshot, now);
 
 const draft = draftWith({ date: new Date(2025, 0, 15) });
 
@@ -281,6 +287,104 @@ describe('the write gate applies to imported rows', () => {
     expect(summary.rejected).toEqual([]);
     expect(summary.fillUpsWritten).toBe(2);
     expect(summary.servicesWritten).toBe(1);
+    // ...but reported, so a typo for 2026 is noticed rather than silently kept.
+    expect(summary.datedOutOfRange).toBe(3);
+  });
+
+  describe('a row dated out of range is reported, not refused (#193)', () => {
+    const now = new Date(2026, 11, 13, 12, 0);
+    const day = 24 * 60 * 60 * 1000;
+    const fillUpOn = (id: string, date: number, extra: Partial<FillUpRecord> = {}): FillUpRecord => ({
+      id,
+      updatedAt: 10,
+      deletedAt: null,
+      schemaVersion: 1,
+      vehicleId: 'v1',
+      date,
+      odometer: 10_000,
+      gallons: 10,
+      pricePerGallon: 3.5,
+      isFullTank: true,
+      missedPreviousFillUp: false,
+      fuelGrade: 'Regular',
+      station: '',
+      notes: '',
+      latitude: null,
+      longitude: null,
+      receiptImageData: null,
+      ...extra,
+    });
+    const serviceOn = (id: string, date: number): ServiceRecord => ({
+      id,
+      updatedAt: 10,
+      deletedAt: null,
+      schemaVersion: 1,
+      vehicleId: 'v1',
+      date,
+      kind: 'oil',
+      odometer: 9_000,
+      title: '',
+      cost: 40,
+      shop: '',
+      notes: '',
+      receiptImageData: null,
+      enteredBy: null,
+    });
+    const only = (rows: { fillUps?: FillUpRecord[]; services?: ServiceRecord[] }) => ({
+      vehicles: [],
+      pendingFillUps: [],
+      fillUps: rows.fillUps ?? [],
+      services: rows.services ?? [],
+    });
+
+    test('judged against the `now` it is given, at both edges', async () => {
+      const summary = await importBackup(
+        makeRepos(),
+        only({
+          fillUps: [
+            fillUpOn('a-day-ahead', now.getTime() + day),
+            fillUpOn('a-second-more', now.getTime() + day + 1_000),
+            fillUpOn('first-moment', new Date(1990, 0, 1).getTime()),
+            fillUpOn('a-second-before', new Date(1990, 0, 1).getTime() - 1_000),
+          ],
+          services: [serviceOn('in-range', now.getTime()), serviceOn('2062', new Date(2062, 0, 1).getTime())],
+        }),
+        now,
+      );
+      expect(summary.fillUpsWritten).toBe(4);
+      expect(summary.servicesWritten).toBe(2);
+      expect(summary.datedOutOfRange).toBe(3);
+    });
+
+    test('only rows written count: a tombstone, a stale row and a rejected one are not reported', async () => {
+      const repos = makeRepos();
+      const future = new Date(2062, 0, 1).getTime();
+      await repos.fillUps.put(fillUpOn('stored', future, { updatedAt: 99 }));
+      const summary = await importBackup(
+        repos,
+        only({
+          fillUps: [
+            fillUpOn('deleted', future, { deletedAt: 20 }),
+            fillUpOn('stored', future, { updatedAt: 50 }),
+            fillUpOn('invalid', future, { gallons: 0 }),
+          ],
+        }),
+        now,
+      );
+      expect(summary.fillUpsWritten).toBe(1);
+      expect(summary.skippedOlder).toBe(1);
+      expect(summary.rejected).toHaveLength(1);
+      expect(summary.datedOutOfRange).toBe(0);
+    });
+
+    test('the store judges a file by its own clock', async () => {
+      const wall = new Date(2026, 11, 13).getTime();
+      const store = new FuelTrackerStore(makeRepos(), new MonotonicClock(() => wall));
+      const summary = await store.importBackup(only({ fillUps: [fillUpOn('soon', wall + day + 1)] }));
+      expect(summary.datedOutOfRange).toBe(1);
+      const again = new FuelTrackerStore(makeRepos(), new MonotonicClock(() => wall + 2));
+      expect((await again.importBackup(only({ fillUps: [fillUpOn('soon', wall + day + 1)] }))).datedOutOfRange).toBe(0);
+    });
   });
 });
 

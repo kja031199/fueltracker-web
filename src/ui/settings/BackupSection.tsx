@@ -1,7 +1,7 @@
 import type { ReactElement } from 'react';
 import { useId, useRef, useState } from 'react';
 import { countOf } from '../../domain/format';
-import { describeSince } from '../wording';
+import { datedOutOfRangeText, describeSince } from '../wording';
 import { useBackupStatus, useFuelLog } from '../fuelLog';
 import { useDisplay } from '../session';
 import type { ForeignTable } from '../../data/foreignCsv';
@@ -45,7 +45,9 @@ export function BackupSection(): ReactElement {
       summary === null
         ? null
         : `Imported ${fillUps(summary.fillUpsWritten)} and ${vehicles(summary.vehiclesWritten)}. ` +
-            `${countOf(summary.skippedOlder, { one: '# row was', other: '# rows were' }, locale)} already up to date.`,
+            `${countOf(summary.skippedOlder, { one: '# row was', other: '# rows were' }, locale)} already up to date.` +
+            // #193: kept, not refused, so it is said here or not at all.
+            (summary.datedOutOfRange > 0 ? ` ${datedOutOfRangeText(summary.datedOutOfRange, false, locale)}.` : ''),
     );
     setProblems(found);
   }
