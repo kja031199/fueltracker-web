@@ -11,6 +11,16 @@ request. Every pull request that closes an issue adds its note here — the
 
 ## 2026-12-13
 
+- **A backup file over 100 MB is refused with a message, instead of freezing
+  the page.** Importing a very large or crafted file used to read all of it
+  first; now its size is checked before a byte is read.
+  *Technical:* `importFile` in `fuelLog.tsx` checks `File.size` against
+  `MAX_BACKUP_FILE_BYTES` (`backupFormat.ts`, `@trap #189`) before
+  `file.text()`, as the foreign-CSV path already did. Mutations in
+  `189-backup-size.json`.
+  [#189](https://github.com/kja031199/fueltracker-web/issues/189) ·
+  [PR #214](https://github.com/kja031199/fueltracker-web/pull/214)
+
 - **A shared car's owner can always edit its fill-ups and services.**
   Someone you shared a car with could, with a modified app, keep re-dating an
   entry's hidden edit time a month ahead, so your own edits to it were always

@@ -645,7 +645,8 @@ Imported fill-ups go through the same validated draft as anything typed in. An
 import file is a new input source and an untrusted one — hand-edited, written by
 another app, or truncated — so a row with impossible numbers is rejected and
 reported rather than written, and one bad row does not cost you the other nine
-hundred. Imported service records go through theirs, `makeServiceDraft`, the
+hundred. A JSON backup over 100 MB is refused on its size,
+before it is read (#189): reading one that large would freeze the tab first. Imported service records go through theirs, `makeServiceDraft`, the
 same way.
 
 Another app's CSV (#180) is read by `src/data/foreignCsv.ts` and imported from

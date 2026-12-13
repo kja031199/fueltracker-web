@@ -42,6 +42,17 @@ import { totalCost } from '../domain/models';
 import { validateFillUp, validatePending, validateService, validateVehicle } from './recordValidation';
 import { isRecord } from './guards';
 
+/**
+ * Largest backup file read, in bytes, checked on the file's size before a byte
+ * of it is read (#189). A stored receipt is re-encoded small
+ * (`receiptImage.ts`), so this holds hundreds of them; a file past it would
+ * freeze the tab in `File.text()` and `JSON.parse` long before it imported.
+ *
+ * @trap #189 — The check is on `File.size`, before `file.text()`. Checking the
+ * text's length after reading it protects nothing: the read is what freezes.
+ */
+export const MAX_BACKUP_FILE_BYTES = 100 * 1024 * 1024;
+
 /** Bumped only when the *file* shape changes, not when a record shape does. */
 export const BACKUP_FORMAT_VERSION = 1;
 
