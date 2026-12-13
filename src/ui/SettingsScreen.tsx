@@ -4,6 +4,7 @@ import { AccountSection } from './settings/AccountSection';
 import { SecuritySection } from './settings/SecuritySection';
 import { StorageSection } from './settings/StorageSection';
 import { BackupSection } from './settings/BackupSection';
+import { DeleteDataSection } from './settings/DeleteDataSection';
 import { useSession } from './session';
 
 /**
@@ -13,7 +14,7 @@ import { useSession } from './session';
  * used to be handed eight.
  */
 export function SettingsScreen(): ReactElement {
-  const { account, onSignOut, syncEnabled, idleMinutes } = useSession();
+  const { account, onSignOut, onEraseAccount, syncEnabled, idleMinutes } = useSession();
   return (
     <div>
       <UnitsSection />
@@ -21,6 +22,7 @@ export function SettingsScreen(): ReactElement {
       <SecuritySection idleMinutes={idleMinutes} />
       <StorageSection />
       <BackupSection />
+      {onEraseAccount !== undefined && <DeleteDataSection onErase={onEraseAccount} />}
     </div>
   );
 }

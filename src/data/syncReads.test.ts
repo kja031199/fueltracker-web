@@ -109,7 +109,7 @@ async function member(shares: number) {
   }
   const sharing = sharingFor(world, ME);
   const ownState = new InMemorySyncState();
-  const sync = () => syncAll(store, world.remoteFor(ME.uid), sharing, ownState);
+  const sync = () => syncAll(store, world.remoteFor(ME.uid), sharing, ownState, null);
   return { store, repos, sync, world };
 }
 

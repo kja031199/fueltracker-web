@@ -26,9 +26,11 @@
  * the machine.
  */
 
+import Dexie from 'dexie';
 import { FuelTrackerDatabase } from './db';
 import { dexieRepositories } from './dexieRepository';
-import { DexieShareLedger, DexieSyncState } from './dexieState';
+import { DexieErasureMark, DexieShareLedger, DexieSyncState } from './dexieState';
+import type { ErasureMark } from './erasure';
 import type { SharingSync } from './shareSync';
 import type { SyncStateStore } from './syncState';
 import { FuelTrackerStore } from './store';
@@ -73,6 +75,8 @@ export interface AccountStore {
    */
   readonly sharingState: Omit<SharingSync, 'remote'>;
   readonly databaseName: string;
+  /** When this database's data began, for following an account erasure (#185). */
+  readonly erasureMark: ErasureMark;
   /** Releases the connection. Called when the signed-in account changes. */
   close(): void;
 }
@@ -109,6 +113,7 @@ export async function openAccountStore(uid: string, prefix = ''): Promise<Accoun
       ledger: new DexieShareLedger(db),
     },
     databaseName,
+    erasureMark: new DexieErasureMark(db),
     close: () => db.close(),
   };
 }
@@ -141,4 +146,13 @@ export async function openAccountStore(uid: string, prefix = ''): Promise<Accoun
  */
 export async function openSignedInAccount(uid: string, prefix = ''): Promise<AccountStore> {
   return openAccountStore(uid, prefix);
+}
+
+/**
+ * Deletes one account's database outright (#185), once its account has been
+ * erased. The connection must be closed first (`AccountStore.close`), or the
+ * deletion waits for it.
+ */
+export async function deleteAccountStore(databaseName: string): Promise<void> {
+  await Dexie.delete(databaseName);
 }

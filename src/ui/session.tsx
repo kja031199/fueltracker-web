@@ -79,6 +79,11 @@ export interface Session {
   /** Who is signed in. Absent outside a signed-in app, and in tests that are not about the account. */
   readonly account?: AuthUser | undefined;
   readonly onSignOut?: (() => void) | undefined;
+  /**
+   * Deletes the account's data (#185), then signs out. Absent where there is
+   * no account to erase: nothing syncs, or a test that is not about it.
+   */
+  readonly onEraseAccount?: (() => Promise<void>) | undefined;
   /** False when this build has no backend configured, so nothing syncs. */
   readonly syncEnabled: boolean;
   /** The administrator's inactivity period (#70). Shown, never editable. */
@@ -88,10 +93,10 @@ export interface Session {
 const SessionContext = createContext<Session>({ syncEnabled: false, idleMinutes: DEFAULT_IDLE_MINUTES });
 
 export function SessionProvider({ children, ...session }: Session & { readonly children: ReactNode }): ReactElement {
-  const { account, onSignOut, syncEnabled, idleMinutes } = session;
+  const { account, onSignOut, onEraseAccount, syncEnabled, idleMinutes } = session;
   const value = useMemo(
-    () => ({ account, onSignOut, syncEnabled, idleMinutes }),
-    [account, onSignOut, syncEnabled, idleMinutes],
+    () => ({ account, onSignOut, onEraseAccount, syncEnabled, idleMinutes }),
+    [account, onSignOut, onEraseAccount, syncEnabled, idleMinutes],
   );
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
 }

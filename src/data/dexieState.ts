@@ -9,6 +9,9 @@ import type { KnownUpdate, SyncCursor, SyncStateStore } from './syncState';
 import { parseCursor } from './syncState';
 import { parseLedger, type ShareLedger } from './shareLedger';
 import type { Membership } from './sharingTypes';
+import type { ErasureMark } from './erasure';
+import { isFiniteNumber } from './guards';
+import { ERASURE_MARK_KEY } from './db';
 
 /**
  * The sync cursor, in the same database as the rows it describes (#52), so
@@ -86,5 +89,25 @@ export class DexieShareLedger implements ShareLedger {
 
   async save(list: readonly Membership[]): Promise<void> {
     await this.db.syncState.put({ key: 'shares', shares: [...list] });
+  }
+}
+
+/**
+ * When this device's data began (#185): written when the database is created
+ * (`FuelTrackerDatabase`'s `populate`), and moved to an erasure's time once
+ * this device has followed it. A database from before #185 has none, and a
+ * damaged one is none too: both read as 0, older than any marker, so the
+ * device empties itself rather than pushing rows into an erased account.
+ */
+export class DexieErasureMark implements ErasureMark {
+  constructor(private readonly db: FuelTrackerDatabase) {}
+
+  async load(): Promise<number> {
+    const since = (await this.db.syncState.get(ERASURE_MARK_KEY))?.['since'];
+    return isFiniteNumber(since) ? since : 0;
+  }
+
+  async save(at: number): Promise<void> {
+    await this.db.syncState.put({ key: ERASURE_MARK_KEY, since: at });
   }
 }

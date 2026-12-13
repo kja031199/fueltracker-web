@@ -12,6 +12,7 @@ import {
   type VehicleRecord,
 } from './records';
 import type { Invite, Member, Membership } from './sharing';
+import type { ErasureMarker } from './erasure';
 
 /**
  * The client's text limits and the rules' must be the same numbers (#50).
@@ -241,6 +242,8 @@ describe('each document’s keys are listed once, and are what the client writes
   };
   const member: Required<Member> = { uid: '', name: '', email: '', joinedAt: 1 };
   const membership: Required<Membership> = { ownerUid: '', vehicleId: '', ownerName: '', vehicleName: '' };
+  // The erasure marker (#185): written as the server's time, read as milliseconds.
+  const marker: Required<ErasureMarker> = { erasedAt: 1 };
 
   // Every synced row also carries the server's stamp, which the client adds
   // as it writes (`syncedAt`, #52).
@@ -252,6 +255,7 @@ describe('each document’s keys are listed once, and are what the client writes
     ['inviteKeys', Object.keys(invite)],
     ['memberKeys', Object.keys(member)],
     ['membershipKeys', Object.keys(membership)],
+    ['erasureKeys', Object.keys(marker)],
   ])('%s() is every field the client writes', (name, written) => {
     const listed = keysOf(name);
     expect(new Set(listed).size).toBe(listed.length);

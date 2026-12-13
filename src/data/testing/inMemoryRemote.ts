@@ -16,6 +16,7 @@
 import type { SyncFields, Snapshot } from '../records';
 import type { Collection, PullCursor, PushSummary, RawSnapshot, RemoteStore } from '../remote';
 import { emptySnapshot } from '../remote';
+import type { ErasureRemote } from '../erasure';
 
 /**
  * A `RemoteStore` backed by plain `Map`s.
@@ -29,7 +30,7 @@ import { emptySnapshot } from '../remote';
  * written before stamps existed — so only a full read returns it, which is
  * exactly the real migration case.
  */
-export class InMemoryRemoteStore implements RemoteStore {
+export class InMemoryRemoteStore implements RemoteStore, ErasureRemote {
   private readonly vehicles = new Map<string, Snapshot['vehicles'][number]>();
   private readonly fillUps = new Map<string, Snapshot['fillUps'][number]>();
   private readonly pendingFillUps = new Map<string, Snapshot['pendingFillUps'][number]>();
@@ -46,8 +47,20 @@ export class InMemoryRemoteStore implements RemoteStore {
   receiptByteLimit = Number.POSITIVE_INFINITY;
   /** Every pull: the cursor it was given and how many rows it returned. */
   readonly pullLog: { readonly since: PullCursor | null; readonly rows: number }[] = [];
+  /** The erasure marker as stored (#185), unvalidated: a test may put junk here. */
+  marker: unknown = null;
+  /** The server's clock, in milliseconds, for the marker it stamps (#185). */
+  now: () => number = () => Date.now();
+  /** Set to make reading the marker reject: `true` as offline, or with this error. */
+  failErasureRead: boolean | Error = false;
+  /** Set to make `deleteTree()` reject before it deletes anything. */
+  failDeleteTree = false;
 
-  constructor(seed: Snapshot = emptySnapshot()) {
+  constructor(
+    seed: Snapshot = emptySnapshot(),
+    /** What else goes with the tree: in a sharing world, its cars' members. */
+    private readonly onDeleteTree: () => void = () => {},
+  ) {
     for (const row of seed.vehicles) this.vehicles.set(row.id, row);
     for (const row of seed.fillUps) this.fillUps.set(row.id, row);
     for (const row of seed.pendingFillUps) this.pendingFillUps.set(row.id, row);
@@ -151,6 +164,24 @@ export class InMemoryRemoteStore implements RemoteStore {
         services: services.highWater,
       },
     };
+  }
+
+  async readErasure(): Promise<unknown> {
+    if (this.failErasureRead === true) throw new Error('offline');
+    if (this.failErasureRead !== false) throw this.failErasureRead;
+    return this.marker;
+  }
+
+  async markErased(): Promise<void> {
+    this.marker = { erasedAt: this.now() };
+  }
+
+  /** Every document but the marker, outright — as `FirestoreRemoteStore.deleteTree` does. */
+  async deleteTree(): Promise<void> {
+    if (this.failDeleteTree) throw new Error('offline');
+    this.onDeleteTree();
+    for (const name of ['vehicles', 'fillUps', 'pendingFillUps', 'services'] as const) this[name].clear();
+    this.stamps.clear();
   }
 
   /** Deletes a document outright, as a hand edit in the console would. */

@@ -136,7 +136,8 @@ counted rather than quietly poisoning every statistic computed from it.
 
 Deletions travel as tombstones and are never hard-deleted: a removed row has to
 exist as a fact, or a second device has nothing to learn from and the row simply
-reappears on its next push.
+reappears on its next push. The one exception is erasing the whole account,
+[below](#deleting-your-data-185), which leaves a marker in place of the rows.
 
 ### What deleting actually deletes
 
@@ -161,10 +162,48 @@ Two consequences worth knowing:
   account — rewriting the document that still holds the photograph. It runs
   once: a tombstone that is already empty is recognised and left alone.
 
-The row itself stays forever, by design and by necessity: `firestore.rules`
-allows no deletes at all, since every write rule is written against the document
-being written. Removing a tombstone entirely would need a rules change and is a
-separate decision — what this closes is the content living inside it.
+The row itself stays, by design: deleting one fill-up or car writes a
+tombstone, never a delete. Only the account's owner may delete a document
+outright, and the app does that only to erase the whole account.
+
+### Deleting your data (#185)
+
+Settings → **Delete my data** deletes every car, fill-up, service, submission,
+receipt photo and location in your account, in the cloud and on the device you
+press it on, after offering a JSON backup and asking you to type `DELETE`.
+
+A plain delete would not stay deleted. Every device reads the whole account at
+least weekly, and a row the account no longer holds then looks newer than what
+the account has, so it is pushed again: a second phone still signed in would put
+everything back without a word. So the erasure, in `src/data/erasure.ts`:
+
+1. **writes a marker first** — `users/{uid}/erasure/marker`, holding the
+   server's time and nothing else. If it cannot be written, nothing is deleted;
+2. **leaves every car shared with you** — the car and every fill-up on it stay
+   its owner's, but you are taken off its member list — and withdraws your
+   unanswered invitations;
+3. **deletes the tree**: each car's members first, so nobody can write into it
+   meanwhile, then every row and membership document. A car of yours that was
+   shared stops being shared; its members' devices forget it on their next sync.
+
+Then the device deletes its own database and what the browser keeps for the
+account, and signs out. Every step is safe to repeat, so a deletion that stopped
+part way is finished by pressing again.
+
+**Every sync reads the marker first.** Each database records when its data
+began — when it was created, or the last erasure it followed — and a database
+from before #185 counts as older than any marker. A device whose data began
+before the marker empties itself — rows, tombstones, sync cursors — and records
+the marker, so it follows it once; what is written after that syncs as usual,
+and a database created after the erasure keeps whatever was entered on it, even
+before its first sync. A marker that cannot be read, or is not a marker, stops
+the sync rather than reading as "never erased".
+
+What is left: the marker, which says only *when*, and cannot be deleted from a
+client, so no device can undo an erasure another one follows. One window
+remains: a device already part way through a sync when the marker is written
+can finish pushing what it had read. Its next sync empties it, and erasing again
+removes what it pushed.
 
 ### Three ways a sync fails, and they need different sentences
 

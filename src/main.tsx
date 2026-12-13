@@ -30,7 +30,8 @@
 import { StrictMode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { App } from './ui/App';
-import { openSignedInAccount } from './data/accountStore';
+import { deleteAccountStore, openSignedInAccount } from './data/accountStore';
+import { forgetAccountPreferences } from './ui/preferences';
 import { StubAuthProvider } from './data/auth';
 import { developmentUsesProduction, readSettings } from './data/firebase/settings';
 import { boot, emptyStore, type AppProps, type RemoteFactory } from './bootstrap';
@@ -49,7 +50,7 @@ const container = document.getElementById('root');
 if (container === null) throw new Error('missing #root');
 const root: Root = createRoot(container);
 
-function renderApp({ auth, store, remote, configured, syncState, sharing }: AppProps): void {
+function renderApp({ auth, store, remote, configured, syncState, sharing, erasure, eraseAccount }: AppProps): void {
   root.render(
     <StrictMode>
       <App
@@ -59,6 +60,8 @@ function renderApp({ auth, store, remote, configured, syncState, sharing }: AppP
         configured={configured}
         {...(syncState === undefined ? {} : { syncState })}
         {...(sharing === undefined ? {} : { sharing })}
+        {...(erasure === undefined ? {} : { erasure })}
+        {...(eraseAccount === undefined ? {} : { eraseAccount })}
       />
     </StrictMode>,
   );
@@ -127,6 +130,11 @@ function start(): void {
     // The receipt reader holds the last photo's pixels; it goes with the session.
     onAccountClosed: () => {
       void releaseReader();
+    },
+    // After an erasure (#185): the database, and what this browser keeps for the account.
+    forgetAccount: async (uid, databaseName) => {
+      await deleteAccountStore(databaseName);
+      forgetAccountPreferences(uid);
     },
   });
 }

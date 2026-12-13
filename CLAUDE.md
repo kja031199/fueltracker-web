@@ -68,7 +68,9 @@ with `npm run format` before committing.
    purpose — do not "simplify" it to `Snapshot`. Files go through the same
    decoder; never add a second row parser.
 3. **Deletions are tombstones carrying only the sync fields** (`tombstone.ts`).
-   The one hard delete is `Repository.purge`, for `forgetVehicle` only.
+   The hard deletes are `Repository.purge`, for `forgetVehicle`, and erasing
+   the account (#185): its tree and every device's copy go behind a marker
+   that every sync reads first (`erasure.ts`).
 4. **Storage is canonical** — miles, US gallons, US MPG — converted only at the
    display boundary. L/100km is the *reciprocal* of MPG.
 5. **Local storage is per account**, `fueltracker-u-<uid>`, opened after auth

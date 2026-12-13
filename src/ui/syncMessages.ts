@@ -27,6 +27,10 @@ const TEXT: Record<SyncProblem, string> = {
   'pull-failed': 'Could not reach your account.',
   'push-failed': 'Changes are saved here but not uploaded yet.',
   'ledger-unreadable': LEDGER_UNREADABLE,
+  // #185: fails closed, and says why nothing synced.
+  'erasure-unsettled':
+    'Could not check whether this account’s data was deleted on another device, so nothing was synced. ' +
+    'It will be tried again.',
 };
 
 /** The words for a failed sync, with the cause's own message where it helps. */

@@ -22,9 +22,11 @@
  *
  * ## Tombstones are written, never deleted
  *
- * `deleteDoc` is never called. A deletion must exist as a fact to propagate: a
- * hard delete leaves nothing for a second device to learn from, so the row
- * simply reappears on the next push from whichever device still has it.
+ * A row is never deleted outright. A deletion must exist as a fact to
+ * propagate: a hard delete leaves nothing for a second device to learn from,
+ * so the row simply reappears on the next push from whichever device still
+ * has it. The one exception is erasing the whole account (`deleteTree`, #185),
+ * which leaves a marker every device reads first instead — see `erasure.ts`.
  *
  * ## Receipt photos
  *
@@ -55,7 +57,9 @@ import {
   Timestamp,
   collection,
   doc,
+  getDocFromServer,
   getDocsFromServer,
+  setDoc,
   getFirestore,
   query,
   serverTimestamp,
@@ -67,6 +71,7 @@ import {
 } from 'firebase/firestore';
 import type { FillUpRecord, PendingFillUpRecord, ServiceRecord, Snapshot } from '../records';
 import type { Collection, PullCursor, PushSummary, RawSnapshot, RemoteStore } from '../remote';
+import type { ErasureRemote } from '../erasure';
 import { firebaseApp, type FirebaseSettings } from './config';
 
 /**
@@ -99,6 +104,15 @@ export async function writeStamped(
     await batch.commit();
   }
   return writes.length;
+}
+
+/** Deletes these documents, in batches of `BATCH_LIMIT` (#185). */
+async function deleteAll(db: Firestore, refs: readonly DocumentReference[]): Promise<void> {
+  for (let start = 0; start < refs.length; start += BATCH_LIMIT) {
+    const batch = writeBatch(db);
+    for (const ref of refs.slice(start, start + BATCH_LIMIT)) batch.delete(ref);
+    await batch.commit();
+  }
 }
 
 /**
@@ -140,7 +154,7 @@ export function fromMicros(micros: number): Timestamp {
   return new Timestamp(seconds, (micros - seconds * 1_000_000) * 1_000);
 }
 
-export class FirestoreRemoteStore implements RemoteStore {
+export class FirestoreRemoteStore implements RemoteStore, ErasureRemote {
   private readonly db: Firestore;
 
   constructor(
@@ -212,6 +226,55 @@ export class FirestoreRemoteStore implements RemoteStore {
     }
 
     return { written: await writeStamped(this.db, writes), receiptsOmitted };
+  }
+
+  /**
+   * The erasure marker (#185), **unvalidated**, with its server time as
+   * milliseconds — or `null` when the account was never erased. From the
+   * server: a cached "never erased" is the one answer that must not be stale.
+   */
+  async readErasure(): Promise<unknown> {
+    const found = await getDocFromServer(this.marker());
+    if (!found.exists()) return null;
+    const data = found.data();
+    const at = data['erasedAt'];
+    return { ...data, erasedAt: at instanceof Timestamp ? at.toMillis() : at };
+  }
+
+  /** The marker, stamped with the server's time — the rules accept no other. */
+  async markErased(): Promise<void> {
+    await setDoc(this.marker(), { erasedAt: serverTimestamp() });
+  }
+
+  /**
+   * Every document under the account but the marker, outright (#185) — the
+   * one place a document is deleted rather than tombstoned. Each car's
+   * `members` go first, so no member can write into a tree being emptied;
+   * the cars themselves go last. Read from the server and deleted in batches,
+   * so a second call finishes what a first one did not.
+   */
+  async deleteTree(): Promise<void> {
+    const cars = (await getDocsFromServer(collection(this.db, 'users', this.uid, 'vehicles'))).docs;
+    const members: DocumentReference[] = [];
+    for (const car of cars) {
+      members.push(...(await getDocsFromServer(collection(car.ref, 'members'))).docs.map((found) => found.ref));
+    }
+    await deleteAll(this.db, members);
+    for (const path of ['fillUps', 'pendingFillUps', 'services', 'memberships'] as const) {
+      const found = await getDocsFromServer(collection(this.db, 'users', this.uid, path));
+      await deleteAll(
+        this.db,
+        found.docs.map((row) => row.ref),
+      );
+    }
+    await deleteAll(
+      this.db,
+      cars.map((car) => car.ref),
+    );
+  }
+
+  private marker(): DocumentReference {
+    return doc(this.db, 'users', this.uid, 'erasure', 'marker');
   }
 
   /**

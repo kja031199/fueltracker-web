@@ -279,6 +279,9 @@ service cloud.firestore {
 
     function membershipKeys() { return ['ownerUid', 'vehicleId', 'ownerName', 'vehicleName']; }
 
+    // The erasure marker (#185): the server's time, and nothing personal.
+    function erasureKeys() { return ['erasedAt']; }
+
     // The write has every key in `keys` but those in `optional`, and no other.
     function shape(keys, optional) {
       return request.resource.data.keys().hasOnly(keys)
@@ -369,8 +372,30 @@ service cloud.firestore {
       // No rule for the account document itself (`users/{uid}`): the app never
       // reads or writes it, only what is under it (#92).
 
+      // ## Deleting your data (#185)
+      //
+      // Erasing an account hard-deletes every document in its tree — the one
+      // exception to "deletions are tombstones" — so each collection below
+      // has `allow delete: if owner()`: the owner alone, never a member of a
+      // shared car, whose deletions stay tombstones the owner's devices learn
+      // from. What remains is one document, the marker, which every device
+      // reads before it syncs: a device whose data began before it empties
+      // itself rather than pushing the account's rows back (`erasure.ts`).
+      // The marker is the server's time — a client-chosen one could sit
+      // before a device's data began and be ignored — and it cannot be
+      // deleted, so no client can undo an erasure another device follows.
+      match /erasure/{name} {
+        allow read: if owner();
+        allow create, update: if owner()
+          && name == 'marker'
+          && shape(erasureKeys(), [])
+          && request.resource.data.erasedAt == request.time;
+      }
+
       match /vehicles/{id} {
         allow read: if owner() || memberOf(uid, id);
+        // Outright, only to erase the account (#185).
+        allow delete: if owner();
         allow write: if owner()
           && syncFields(id)
           && shape(vehicleKeys(), optionalVehicleKeys())
@@ -450,6 +475,8 @@ service cloud.firestore {
           && fillUpShape(id);
         allow write: if owner()
           && fillUpShape(id);
+        // Outright, by the owner alone, only to erase the account (#185).
+        allow delete: if owner();
       }
 
       function fillUpShape(id) {
@@ -465,6 +492,8 @@ service cloud.firestore {
 
       match /pendingFillUps/{id} {
         allow read: if owner();
+        // Outright, only to erase the account (#185).
+        allow delete: if owner();
         allow write: if owner()
           && syncFields(id)
           && shape(pendingKeys(), [])
@@ -492,6 +521,8 @@ service cloud.firestore {
           && serviceShape(id);
         allow write: if owner()
           && serviceShape(id);
+        // Outright, by the owner alone, only to erase the account (#185).
+        allow delete: if owner();
       }
 
       // The write gate (`makeServiceDraft`) owns the value rules: a cost of

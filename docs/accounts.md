@@ -247,6 +247,15 @@ The rules are pinned on the emulator by `sharingRules.emulator.test.ts`, and the
 two-person flow — invite, accept, both logging, removal — runs end to end
 against the real rules in `sharing.emulator.test.ts`.
 
+## Deleting your data (#185)
+
+Settings → **Delete my data** erases everything the account holds and this
+device's copy, then signs out; your other devices empty themselves on their next
+sync. Cars shared *with* you stay with their owners — you leave them — and cars
+of yours stop being shared. How it keeps a second device from putting the data
+back is in [sync.md](sync.md#deleting-your-data-185). Signing in again afterwards
+starts an empty log.
+
 ## Local storage is separated by account
 
 The IndexedDB database is named after the signed-in uid

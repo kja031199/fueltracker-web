@@ -118,7 +118,7 @@ describe('sharing through the real rules', () => {
     };
     const ownState = new InMemorySyncState();
     const own = FirestoreRemoteStore.over(db, account.uid);
-    return { store, sharing, sync: () => syncAll(store, own, sharing, ownState) };
+    return { store, sharing, sync: () => syncAll(store, own, sharing, ownState, null) };
   }
 
   const draft = (odometer: number) => {

@@ -5,6 +5,7 @@ import {
   accountPreference,
   browserPreference,
   flagCodec,
+  forgetAccountPreferences,
   jsonCodec,
   numberCodec,
   readPreference,
@@ -212,5 +213,39 @@ describe('useAccountPreference', () => {
     expect(result.current[0]).toBe(false);
     act(() => result.current[1](true));
     expect(localStorage.length).toBe(0);
+  });
+});
+
+describe('forgetting an account (#185)', () => {
+  test('every preference of that account goes, and nobody else’s', () => {
+    writePreference(LAST, 5, 'abc');
+    writePreference(SEEN, true, 'abc');
+    writePreference(LAST, 6, 'abcd');
+    writePreference(LAST, 7, 'x.u.abc');
+    writePreference(UNITS, { x: 1 });
+    localStorage.setItem('someone-else.u.abc', 'theirs');
+
+    forgetAccountPreferences('abc');
+
+    expect(readPreference(LAST, 'abc')).toBeNull();
+    expect(readPreference(SEEN, 'abc')).toBeNull();
+    expect(readPreference(LAST, 'abcd')).toBe(6);
+    expect(readPreference(LAST, 'x.u.abc')).toBe(7);
+    expect(readPreference(UNITS)).toEqual({ x: 1 });
+    expect(localStorage.getItem('someone-else.u.abc')).toBe('theirs');
+  });
+
+  test('no account forgets nothing', () => {
+    writePreference(LAST, 5, 'abc');
+    forgetAccountPreferences('');
+    expect(readPreference(LAST, 'abc')).toBe(5);
+  });
+
+  test('blocked storage is nothing to forget', () => {
+    const spy = vi.spyOn(Storage.prototype, 'key').mockImplementation(() => {
+      throw new Error('blocked');
+    });
+    expect(() => forgetAccountPreferences('abc')).not.toThrow();
+    spy.mockRestore();
   });
 });

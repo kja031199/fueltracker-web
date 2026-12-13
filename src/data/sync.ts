@@ -130,7 +130,14 @@ export type SyncResult =
  * What went wrong with a sync (#91). `kind` says whether to retry; this says
  * which step failed, so the screens can say it in their own words.
  */
-export type SyncProblem = 'refused' | 'rejected' | 'pull-failed' | 'push-failed' | 'ledger-unreadable';
+export type SyncProblem =
+  | 'refused'
+  | 'rejected'
+  | 'pull-failed'
+  | 'push-failed'
+  | 'ledger-unreadable'
+  /** The erasure marker could not be settled (#185): unreadable here, or not a marker. */
+  | 'erasure-unsettled';
 
 /**
  * Drops rows this build cannot read.
@@ -206,7 +213,7 @@ export function isRefusal(cause: unknown): boolean {
   return (cause as { code?: unknown }).code === 'permission-denied';
 }
 
-function failure(cause: unknown, problem: 'pull-failed' | 'push-failed'): SyncResult {
+export function failure(cause: unknown, problem: 'pull-failed' | 'push-failed'): SyncResult {
   if (isRefusal(cause)) return { ok: false, kind: 'refused', problem: 'refused' };
   const detail = cause instanceof Error && cause.message !== '' ? cause.message : undefined;
   return { ok: false, kind: 'unreachable', problem, ...(detail === undefined ? {} : { detail }) };
