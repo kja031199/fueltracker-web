@@ -21,7 +21,8 @@ request. Every pull request that closes an issue adds its note here — the
   functions; a new emulator test refuses a member's service edit in a bad
   shape. Mutations in `191-member-writes.json`; `006-service-sync.json` and
   `188-member-stamp.json` re-anchored.
-  [#191](https://github.com/kja031199/fueltracker-web/issues/191)
+  [#191](https://github.com/kja031199/fueltracker-web/issues/191) ·
+  [PR #216](https://github.com/kja031199/fueltracker-web/pull/216)
 
 ## 2026-12-13
 
