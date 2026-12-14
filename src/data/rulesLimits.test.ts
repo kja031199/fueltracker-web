@@ -93,12 +93,26 @@ describe('the rules and the client agree on how far ahead a stamp may be (#79)',
   });
 
   test('every member write to a fill-up or service checks it (#188)', () => {
-    const memberClauses = [...RULES.matchAll(/allow (?:create|update): if !owner\(\)[\s\S]*?;/g)].map((m) => m[0]);
-    expect(memberClauses).toHaveLength(4);
-    for (const clause of memberClauses) expect(clause).toMatch(/memberStamp\(\)/);
+    for (const name of ['memberCreate', 'memberUpdate']) expect(functionBody(name)).toMatch(/memberStamp\(\)/);
     expect(functionBody('memberStamp')).toMatch(
       /updatedAt\s*<=\s*request\.time\.toMillis\(\)\s*\+\s*memberAheadMs\(\)/,
     );
+  });
+
+  // #191: the member clauses were written out twice, once per collection, so
+  // a fix to one copy could miss the other. Now each is one function, and
+  // both collections call it.
+  test('a member’s writes are defined once, and both collections use them (#191)', () => {
+    const memberClauses = [...RULES.matchAll(/allow (?:create|update): if .*member.*$/gm)].map((m) => m[0].trim());
+    expect(memberClauses).toEqual([
+      'allow create: if memberCreate()',
+      'allow update: if memberUpdate()',
+      'allow create: if memberCreate()',
+      'allow update: if memberUpdate()',
+    ]);
+    expect(RULES.match(/!owner\(\)/g)).toHaveLength(2);
+    expect(RULES.match(/memberOf\(uid, request\.resource\.data\.vehicleId\)/g)).toHaveLength(2);
+    for (const name of ['memberCreate', 'memberUpdate']) expect(functionBody(name)).toMatch(/!owner\(\)/);
   });
 
   test('the stamp is checked in the one place every row passes through', () => {

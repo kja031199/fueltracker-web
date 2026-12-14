@@ -1,0 +1,67 @@
+{
+  "title": "#191 One definition of a member's writes, used by fill-ups and services",
+  "tests": [
+    "--project",
+    "rules",
+    "src/data/firebase/sharingRules.emulator.test.ts"
+  ],
+  "mutations": [
+    {
+      "name": "a member's new fill-up in any shape",
+      "file": "firestore.rules",
+      "from": "        allow create: if memberCreate()\n          && fillUpShape(id);",
+      "to": "        allow create: if memberCreate();"
+    },
+    {
+      "name": "a member's fill-up edit in any shape",
+      "file": "firestore.rules",
+      "from": "        allow update: if memberUpdate()\n          && fillUpShape(id);",
+      "to": "        allow update: if memberUpdate();"
+    },
+    {
+      "name": "any account but the owner creates a fill-up",
+      "file": "firestore.rules",
+      "from": "        allow create: if memberCreate()\n          && fillUpShape(id);",
+      "to": "        allow create: if !owner()\n          && fillUpShape(id);"
+    },
+    {
+      "name": "any account but the owner edits a fill-up",
+      "file": "firestore.rules",
+      "from": "        allow update: if memberUpdate()\n          && fillUpShape(id);",
+      "to": "        allow update: if !owner()\n          && fillUpShape(id);"
+    },
+    {
+      "name": "a member logs a fill-up under anyone's name",
+      "file": "firestore.rules",
+      "from": "          && request.resource.data.get('enteredBy', null) == request.auth.uid\n",
+      "to": ""
+    },
+    {
+      "name": "a member moves a fill-up to another car",
+      "file": "firestore.rules",
+      "from": "          && memberOf(uid, request.resource.data.vehicleId)\n          && request.resource.data.get('enteredBy', null) == resource.data.get('enteredBy', null)",
+      "to": "          && request.resource.data.get('enteredBy', null) == resource.data.get('enteredBy', null)"
+    },
+    {
+      "name": "a member takes over another car's fill-up",
+      "file": "firestore.rules",
+      "from": "          && memberOf(uid, resource.data.vehicleId)\n          && memberOf(uid, request.resource.data.vehicleId)\n",
+      "to": "          && memberOf(uid, request.resource.data.vehicleId)\n"
+    },
+    {
+      "name": "a member creates for a car not shared with them",
+      "file": "firestore.rules",
+      "from": "        return !owner()\n          && memberOf(uid, request.resource.data.vehicleId)\n          && request.resource.data.get('enteredBy', null) == request.auth.uid",
+      "to": "        return !owner()\n          && request.resource.data.get('enteredBy', null) == request.auth.uid"
+    },
+    {
+      "name": "the clauses stop calling the shared functions",
+      "file": "firestore.rules",
+      "from": "        allow create: if memberCreate()\n          && serviceShape(id);",
+      "to": "        allow create: if !owner()\n          && memberOf(uid, request.resource.data.vehicleId)\n          && request.resource.data.enteredBy == request.auth.uid\n          && memberStamp()\n          && serviceShape(id);",
+      "tests": [
+        "src/data/rulesLimits.test.ts"
+      ]
+    }
+  ]
+}

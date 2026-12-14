@@ -26,28 +26,16 @@
       "to": "        return request.resource.data.updatedAt <= request.time.toMillis() - memberAheadMs();"
     },
     {
-      "name": "a member's new fill-up unchecked",
+      "name": "a member's new row unchecked",
       "file": "firestore.rules",
-      "from": "          && request.resource.data.get('enteredBy', null) == request.auth.uid\n          && memberStamp()\n",
-      "to": "          && request.resource.data.get('enteredBy', null) == request.auth.uid\n"
+      "from": "          && request.resource.data.get('enteredBy', null) == request.auth.uid\n          && memberStamp();",
+      "to": "          && request.resource.data.get('enteredBy', null) == request.auth.uid;"
     },
     {
-      "name": "a member's fill-up edit unchecked",
+      "name": "a member's edit unchecked",
       "file": "firestore.rules",
-      "from": "          && request.resource.data.get('enteredBy', null) == resource.data.get('enteredBy', null)\n          && memberStamp()\n",
-      "to": "          && request.resource.data.get('enteredBy', null) == resource.data.get('enteredBy', null)\n"
-    },
-    {
-      "name": "a member's new service unchecked",
-      "file": "firestore.rules",
-      "from": "          && request.resource.data.enteredBy == request.auth.uid\n          && memberStamp()\n",
-      "to": "          && request.resource.data.enteredBy == request.auth.uid\n"
-    },
-    {
-      "name": "a member's service edit unchecked",
-      "file": "firestore.rules",
-      "from": "          && request.resource.data.enteredBy == resource.data.enteredBy\n          && memberStamp()\n",
-      "to": "          && request.resource.data.enteredBy == resource.data.enteredBy\n"
+      "from": "          && request.resource.data.get('enteredBy', null) == resource.data.get('enteredBy', null)\n          && memberStamp();",
+      "to": "          && request.resource.data.get('enteredBy', null) == resource.data.get('enteredBy', null);"
     }
   ]
 }
