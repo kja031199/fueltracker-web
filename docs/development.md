@@ -92,7 +92,10 @@ silently resolving a different tree.
 - **Coverage is reported, never enforced.** `npm run test:coverage` is the
   main suite with V8 coverage over `src/` and `scripts/` (tests excluded); the
   pull-request check runs it instead of plain `npm test` and prints the four
-  totals in its job summary (`scripts/coverage/summary.ts`). There is no
+  totals in its job summary (`scripts/coverage/summary.ts`). The Firestore
+  layer, `src/data/firebase/`, is left out (#197): the emulator suites test it,
+  and this run does not include them, so it would read as untested.
+  `guardrails.test.ts` holds the exclusions to that list. There is no
   threshold on purpose: a target turns the number into the goal, and the
   mutation record (above) is the measure of whether tests catch anything.
 - **A bundle budget**, gzipped, in `src/test/bundleBudget.build.test.ts`: the

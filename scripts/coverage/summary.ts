@@ -39,6 +39,8 @@ export function coverageTable(json: string | null): string {
     '',
     'Of `src/` and `scripts/`, tests excluded. Reported, not enforced.',
     '',
+    '`src/data/firebase/` is not measured here: the emulator suites (`npm run test:rules`) test it.',
+    '',
     '| | |',
     '|---|---|',
     ...rows,
