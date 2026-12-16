@@ -1,0 +1,119 @@
+{
+  "title": "#195 Small test gaps: sign-in errors, backup banner, theme, update prompt",
+  "tests": [
+    "src/data/signInError.test.ts",
+    "src/ui/BackupBanner.test.tsx",
+    "src/ui/theme.test.ts",
+    "src/ui/useServiceWorker.test.tsx"
+  ],
+  "mutations": [
+    {
+      "name": "a blocked pop-up is reported as a plain failure",
+      "file": "src/data/signInError.ts",
+      "from": "    case 'auth/popup-blocked':\n",
+      "to": ""
+    },
+    {
+      "name": "a second sign-in window closing the first is not a cancellation",
+      "file": "src/data/signInError.ts",
+      "from": "    case 'auth/cancelled-popup-request':\n",
+      "to": ""
+    },
+    {
+      "name": "no connection is reported as a plain failure",
+      "file": "src/data/signInError.ts",
+      "from": "    case 'auth/network-request-failed':\n",
+      "to": ""
+    },
+    {
+      "name": "an unauthorised domain is reported as a plain failure",
+      "file": "src/data/signInError.ts",
+      "from": "    case 'auth/unauthorized-domain':\n",
+      "to": ""
+    },
+    {
+      "name": "a cause that is not an Error is read as one",
+      "file": "src/data/signInError.ts",
+      "from": "cause instanceof Error && cause.message !== ''",
+      "to": "typeof cause === 'object' && cause !== null && (cause as Error).message !== ''"
+    },
+    {
+      "name": "an empty error message is shown in brackets",
+      "file": "src/data/signInError.ts",
+      "from": "cause instanceof Error && cause.message !== ''",
+      "to": "cause instanceof Error"
+    },
+    {
+      "name": "the stale-backup reason says the wrong span",
+      "file": "src/ui/BackupBanner.tsx",
+      "from": "over a month since",
+      "to": "over a week since"
+    },
+    {
+      "name": "the many-fill-ups reason says the wrong number",
+      "file": "src/ui/BackupBanner.tsx",
+      "from": "You have added ${MAX_ENTRIES_SINCE_BACKUP} or more",
+      "to": "You have added ${MAX_ENTRIES_SINCE_BACKUP - 5} or more"
+    },
+    {
+      "name": "a dark system is ignored at start",
+      "file": "src/ui/theme.ts",
+      "from": "  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';",
+      "to": "  return 'light';"
+    },
+    {
+      "name": "a change to dark is reported as light",
+      "file": "src/ui/theme.ts",
+      "from": "    onChange(event.matches ? 'dark' : 'light');",
+      "to": "    onChange('light');"
+    },
+    {
+      "name": "unsubscribing leaves the modern listener attached",
+      "file": "src/ui/theme.ts",
+      "from": "    return () => query.removeEventListener('change', handler);",
+      "to": "    return () => {};"
+    },
+    {
+      "name": "the older engine's listener is never attached",
+      "file": "src/ui/theme.ts",
+      "from": "  query.addListener(handler);\n",
+      "to": ""
+    },
+    {
+      "name": "unsubscribing leaves the older listener attached",
+      "file": "src/ui/theme.ts",
+      "from": "  return () => query.removeListener(handler);",
+      "to": "  return () => {};"
+    },
+    {
+      "name": "a waiting version is never offered",
+      "file": "src/ui/useServiceWorker.ts",
+      "from": "onNeedRefresh: () => setUpdateReady(true),",
+      "to": "onNeedRefresh: () => setUpdateReady(false),"
+    },
+    {
+      "name": "applying an update does not reload",
+      "file": "src/ui/useServiceWorker.ts",
+      "from": "void updateSW(true)",
+      "to": "void updateSW(false)"
+    },
+    {
+      "name": "asking to update does nothing",
+      "file": "src/ui/useServiceWorker.ts",
+      "from": "    update: () => apply?.(),",
+      "to": "    update: () => undefined,"
+    },
+    {
+      "name": "the offline-ready note never shows",
+      "file": "src/ui/useServiceWorker.ts",
+      "from": "onOfflineReady: () => setOfflineReady(true),",
+      "to": "onOfflineReady: () => setOfflineReady(false),"
+    },
+    {
+      "name": "the offline-ready note cannot be dismissed",
+      "file": "src/ui/useServiceWorker.ts",
+      "from": "    dismissOfflineReady: () => setOfflineReady(false),",
+      "to": "    dismissOfflineReady: () => setOfflineReady(true),"
+    }
+  ]
+}

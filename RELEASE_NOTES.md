@@ -11,6 +11,21 @@ request. Every pull request that closes an issue adds its note here — the
 
 ## 2026-12-16
 
+- **No change you'll see: the sign-in error messages, the backup prompt's
+  reasons, following the system's dark mode and the update prompt are now
+  each checked by a test.** Each was shown to people but never run by the
+  suite, so a mistake in one would have gone unnoticed.
+  *Technical:* the sign-in error wording moves from
+  `firebase/authProvider.ts` to `src/data/signInError.ts`
+  (`explainSignInError`), outside the SDK boundary, and is tested code by
+  code. New `BackupBanner.test.tsx`, `theme.test.ts` (stubbed `matchMedia`,
+  both listener APIs) and `useServiceWorker.test.tsx` (stubbed
+  `registerSW`). A duplicate `base64ToBytes` test in `backupFormat.test.ts`
+  is removed; `receiptBounds.test.ts` keeps it. Mutations in
+  `195-test-gaps.json`.
+  [#195](https://github.com/kja031199/fueltracker-web/issues/195) ·
+  [PR #218](https://github.com/kja031199/fueltracker-web/pull/218)
+
 - **No change you'll see: the rules for what someone you share a car with may
   write are now written once, for fill-ups and services alike.** A future fix
   to them can no longer reach one kind of entry and miss the other.

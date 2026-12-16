@@ -75,10 +75,6 @@ describe('base64', () => {
     expect(round!.length).toBe(300_000);
     expect(round![299_999]).toBe(big[299_999]);
   });
-
-  test('returns null for text that is not base64', () => {
-    expect(base64ToBytes('not base64!!')).toBeNull();
-  });
 });
 
 describe('the JSON backup', () => {

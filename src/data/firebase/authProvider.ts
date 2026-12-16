@@ -29,6 +29,7 @@ import {
   type User,
 } from 'firebase/auth';
 import type { AuthProvider, AuthState, AuthUser } from '../auth';
+import { explainSignInError } from '../signInError';
 import { firebaseApp, type FirebaseSettings } from './config';
 
 function toUser(user: User): AuthUser {
@@ -38,30 +39,6 @@ function toUser(user: User): AuthUser {
     displayName: user.displayName ?? '',
     emailVerified: user.emailVerified,
   };
-}
-
-/**
- * Turns a Firebase error code into something worth reading on screen.
- *
- * The raw codes leak through to users otherwise, and two of these are things
- * the person can actually act on rather than faults in the app.
- */
-function explain(cause: unknown): string {
-  const code =
-    typeof cause === 'object' && cause !== null && 'code' in cause ? String((cause as { code: unknown }).code) : '';
-  switch (code) {
-    case 'auth/popup-closed-by-user':
-    case 'auth/cancelled-popup-request':
-      return 'Sign-in was cancelled.';
-    case 'auth/popup-blocked':
-      return 'Your browser blocked the sign-in window. Allow pop-ups for this site and try again.';
-    case 'auth/network-request-failed':
-      return 'No connection. Signing in for the first time on a device needs the network.';
-    case 'auth/unauthorized-domain':
-      return 'This address is not an authorized domain in the Firebase project.';
-    default:
-      return cause instanceof Error && cause.message !== '' ? `Sign-in failed. (${cause.message})` : 'Sign-in failed.';
-  }
 }
 
 export class FirebaseAuthProvider implements AuthProvider {
@@ -101,7 +78,7 @@ export class FirebaseAuthProvider implements AuthProvider {
     try {
       await signInWithPopup(this.auth, provider);
     } catch (cause) {
-      this.set({ status: 'signedOut', error: explain(cause) });
+      this.set({ status: 'signedOut', error: explainSignInError(cause) });
     }
   }
 
