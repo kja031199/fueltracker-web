@@ -5,7 +5,8 @@
  * the car without it, the app writes it as `store.setServiceIntervals` builds
  * it, and anything else in it is refused — a kind the client does not know,
  * a measure that is not a number, an interval with a key missing or added.
- * The gate (`makeServiceIntervals`) owns the values; the rules hold the shape.
+ * The rules hold the shape and, since #190, each measure above zero; the gate
+ * (`makeServiceIntervals`) also wants whole months and at least one measure.
  *
  * Run with `npm run test:rules` (see `rules.emulator.test.ts`).
  */
@@ -70,6 +71,10 @@ describe('service intervals on a vehicle (#6)', () => {
     ['a distance of NaN', { oil: { miles: Number.NaN, months: 6 } }],
     ['infinite months', { oil: { miles: 5_000, months: Number.POSITIVE_INFINITY } }],
     ['an interval that is not a map', { oil: 5_000 }],
+    ['a distance of zero (#190)', { oil: { miles: 0, months: 6 } }],
+    ['a negative distance (#190)', { oil: { miles: -5_000, months: 6 } }],
+    ['zero months (#190)', { oil: { miles: 5_000, months: 0 } }],
+    ['negative months (#190)', { oil: { miles: null, months: -6 } }],
   ])('refuses %s', async (_label, serviceIntervals) => {
     await assertFails(write({ ...(await car()), serviceIntervals }));
   });

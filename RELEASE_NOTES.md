@@ -11,6 +11,21 @@ request. Every pull request that closes an issue adds its note here — the
 
 ## 2026-12-13
 
+- **The account now refuses a negative or zero amount from anywhere, not
+  just from the app.** The app has always refused a fill-up with no gallons
+  or a negative price, a service with a negative cost, and a service interval
+  of zero; now the account itself refuses them too, so nothing written to it
+  by other means can hold them. Deleting an entry works as before.
+  *Technical:* `firestore.rules` adds `positive`, `optionalPositive` and
+  `atLeastZero` (`@trap #190`): a live fill-up's or submission's `odometer`,
+  `gallons` and `pricePerGallon` above zero; a live service's `cost` zero or
+  more and `odometer` null or above zero; each interval measure null or above
+  zero. Tombstones are exempt. `rulesLimits.test.ts` holds each field to its
+  write gate. Mutations in `190-rule-signs.json` and
+  `190-rule-signs-gates.json`.
+  [#190](https://github.com/kja031199/fueltracker-web/issues/190) ·
+  [PR #215](https://github.com/kja031199/fueltracker-web/pull/215)
+
 - **A backup file over 100 MB is refused with a message, instead of freezing
   the page.** Importing a very large or crafted file used to read all of it
   first; now its size is checked before a byte is read.

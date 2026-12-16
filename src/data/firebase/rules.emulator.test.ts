@@ -399,6 +399,37 @@ describe('firestore.rules', () => {
       await assertFails(setDoc(doc(db, `users/${OWNER}/fillUps/${fillUp.id}`), { ...forWire(fillUp), ...override }));
     });
 
+    // #190: a live row's readings must be what the gate lets in. A tombstone
+    // carries zeros (`tombstone.ts`), so it is exempt — the test above.
+    it.each([
+      ['a zero odometer', { odometer: 0 }],
+      ['a negative odometer', { odometer: -10_000 }],
+      ['zero gallons', { gallons: 0 }],
+      ['negative gallons', { gallons: -10 }],
+      ['a zero price', { pricePerGallon: 0 }],
+      ['a negative price', { pricePerGallon: -3.5 }],
+    ])('refuses a live fill-up or submission with %s (#190)', async (_label, override) => {
+      const { fillUp, pending } = await realRecords();
+      const db = signedIn(env, OWNER).firestore();
+      await assertFails(setDoc(doc(db, `users/${OWNER}/fillUps/${fillUp.id}`), { ...forWire(fillUp), ...override }));
+      await assertFails(
+        setDoc(doc(db, `users/${OWNER}/pendingFillUps/${pending.id}`), { ...forWire(pending), ...override }),
+      );
+    });
+
+    it('accepts the smallest positive readings (#190)', async () => {
+      const { fillUp } = await realRecords();
+      const db = signedIn(env, OWNER).firestore();
+      await assertSucceeds(
+        setDoc(doc(db, `users/${OWNER}/fillUps/${fillUp.id}`), {
+          ...forWire(fillUp),
+          odometer: 0.1,
+          gallons: 0.001,
+          pricePerGallon: 0.001,
+        }),
+      );
+    });
+
     it('refuses notes longer than the bound', async () => {
       const { fillUp } = await realRecords();
       const db = signedIn(env, OWNER).firestore();

@@ -214,8 +214,8 @@
     {
       "name": "a member deletes a shared car's service outright",
       "file": "firestore.rules",
-      "from": "        // Outright, by the owner alone, only to erase the account (#185).\n        allow delete: if owner();\n      }\n\n      // The write gate",
-      "to": "        // Outright, by the owner alone, only to erase the account (#185).\n        allow delete: if owner() || memberOf(uid, resource.data.vehicleId);\n      }\n\n      // The write gate",
+      "from": "        // Outright, by the owner alone, only to erase the account (#185).\n        allow delete: if owner();\n      }\n\n      // Shape and size, a known kind",
+      "to": "        // Outright, by the owner alone, only to erase the account (#185).\n        allow delete: if owner() || memberOf(uid, resource.data.vehicleId);\n      }\n\n      // Shape and size, a known kind",
       "tests": ["src/data/firebase/erasure.emulator.test.ts"]
     },
     {

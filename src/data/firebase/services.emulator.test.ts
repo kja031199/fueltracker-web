@@ -281,6 +281,28 @@ describe('services (#6)', () => {
     await assertFails(setDoc(at(as(OWNER), service.id), data));
   });
 
+  // #190: a live service holds the gate's signs; its tombstone (cost 0, no
+  // reading) is accepted by the first test above.
+  it.each([
+    ['a negative cost', { cost: -0.01 }],
+    ['a zero odometer', { odometer: 0 }],
+    ['a negative odometer', { odometer: -12_000 }],
+  ])('refuses a live service with %s (#190)', async (_what, overrides) => {
+    const { service } = await records();
+    await assertFails(setDoc(at(as(OWNER), service.id), forWire(service, overrides)));
+  });
+
+  it('accepts a service that cost nothing (#190)', async () => {
+    const { service } = await records();
+    await assertSucceeds(setDoc(at(as(OWNER), service.id), forWire(service, { cost: 0 })));
+  });
+
+  it('accepts a tombstone even with a reading the gate would refuse (#190)', async () => {
+    // A tombstone is exempt from the signs, whatever an older build left in it.
+    const { tombstone } = await records();
+    await assertSucceeds(setDoc(at(as(OWNER), tombstone.id), forWire(tombstone, { odometer: 0 })));
+  });
+
   it.each([['title'], ['shop']])('accepts a %s of exactly 200 characters', async (field) => {
     const { service } = await records();
     await assertSucceeds(setDoc(at(as(OWNER), service.id), forWire(service, { [field]: 'x'.repeat(200) })));
