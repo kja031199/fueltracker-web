@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 import { coverageTable } from '../../scripts/coverage/summary';
+import viteConfig from '../../vite.config';
 
 /**
  * The small guardrails #99 asked for, each held to what it promises.
@@ -61,6 +62,21 @@ describe('coverage', () => {
     // Informational on purpose (#99): a threshold turns a number into a target.
     expect(config).not.toMatch(/thresholds\s*:/);
   });
+
+  // #197: the Firestore layer is tested by the emulator suites, which this
+  // report does not run, so it is left out rather than shown at 0–25%. Held
+  // to exactly this list, so nothing else can quietly leave the report.
+  test('leaves out tests, test helpers, and the Firestore layer only', () => {
+    const coverage = viteConfig.test?.coverage as { include?: string[]; exclude?: string[] } | undefined;
+    expect(coverage?.include).toEqual(['src/**/*.{ts,tsx}', 'scripts/**/*.ts']);
+    expect(coverage?.exclude).toEqual([
+      '**/*.test.{ts,tsx}',
+      'src/test/**',
+      '**/testing/**',
+      'src/vite-env.d.ts',
+      'src/data/firebase/**',
+    ]);
+  });
 });
 
 describe('the coverage summary', () => {
@@ -74,6 +90,12 @@ describe('the coverage summary', () => {
     expect(table).toContain('| Lines | 81.2% |');
     expect(table).toContain('| Branches | 70.0% |');
     expect(table).toMatch(/^## Coverage/);
+  });
+
+  test('says the Firestore layer is left out, and where it is tested instead', () => {
+    const table = coverageTable(JSON.stringify(json));
+    expect(table).toContain('`src/data/firebase/` is not measured here');
+    expect(table).toContain('emulator suites');
   });
 
   test.each([

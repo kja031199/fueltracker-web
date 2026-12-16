@@ -1,0 +1,32 @@
+{
+  "title": "#197: the coverage report leaves out the Firestore layer, and only it, and says so",
+  "tests": [
+    "src/test/guardrails.test.ts"
+  ],
+  "mutations": [
+    {
+      "name": "the Firestore layer measured again",
+      "file": "vite.config.ts",
+      "from": "'src/vite-env.d.ts', 'src/data/firebase/**']",
+      "to": "'src/vite-env.d.ts']"
+    },
+    {
+      "name": "another directory quietly left out",
+      "file": "vite.config.ts",
+      "from": "'src/vite-env.d.ts', 'src/data/firebase/**']",
+      "to": "'src/vite-env.d.ts', 'src/data/firebase/**', 'src/data/**']"
+    },
+    {
+      "name": "the whole data layer left out instead",
+      "file": "vite.config.ts",
+      "from": "'src/vite-env.d.ts', 'src/data/firebase/**']",
+      "to": "'src/vite-env.d.ts', 'src/data/**']"
+    },
+    {
+      "name": "the summary says nothing about the Firestore layer",
+      "file": "scripts/coverage/summary.ts",
+      "from": "    '`src/data/firebase/` is not measured here: the emulator suites (`npm run test:rules`) test it.',\n    '',\n",
+      "to": ""
+    }
+  ]
+}

@@ -11,6 +11,17 @@ request. Every pull request that closes an issue adds its note here — the
 
 ## 2026-12-16
 
+- **No change you'll see: the test coverage report no longer shows the
+  Firestore layer as almost untested.** It is tested against the database
+  emulator, which that report does not run, so it is now left out of it,
+  and the report says where it is tested instead.
+  *Technical:* `src/data/firebase/**` is added to the coverage `exclude` in
+  `vite.config.ts`; `scripts/coverage/summary.ts` adds a line naming the
+  emulator suites; `guardrails.test.ts` holds the exclusion list exactly.
+  Mutations in `197-coverage-firestore.json`.
+  [#197](https://github.com/kja031199/fueltracker-web/issues/197) ·
+  [PR #219](https://github.com/kja031199/fueltracker-web/pull/219)
+
 - **No change you'll see: the sign-in error messages, the backup prompt's
   reasons, following the system's dark mode and the update prompt are now
   each checked by a test.** Each was shown to people but never run by the

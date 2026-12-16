@@ -220,7 +220,10 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       include: ['src/**/*.{ts,tsx}', 'scripts/**/*.ts'],
-      exclude: ['**/*.test.{ts,tsx}', 'src/test/**', '**/testing/**', 'src/vite-env.d.ts'],
+      // The Firestore layer is left out (#197): the emulator suites test it,
+      // and this report does not run them, so it read as 0–25% covered.
+      // `guardrails.test.ts` holds this list exactly.
+      exclude: ['**/*.test.{ts,tsx}', 'src/test/**', '**/testing/**', 'src/vite-env.d.ts', 'src/data/firebase/**'],
       reporter: ['text-summary', 'json-summary'],
     },
     // Node unless a project says otherwise: the domain and data suites need no
