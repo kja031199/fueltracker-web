@@ -1,0 +1,26 @@
+{
+  "title": "#190 The rules' signs are held to the gates",
+  "tests": [
+    "src/data/rulesLimits.test.ts"
+  ],
+  "mutations": [
+    {
+      "name": "gate accepts a zero reading",
+      "file": "src/domain/fuelEntryDraft.ts",
+      "from": "return typeof value === 'number' && Number.isFinite(value) && value > 0;",
+      "to": "return typeof value === 'number' && Number.isFinite(value) && value >= 0;"
+    },
+    {
+      "name": "service gate refuses a free service",
+      "file": "src/domain/serviceDraft.ts",
+      "from": "|| cost < 0) return null;",
+      "to": "|| cost <= 0) return null;"
+    },
+    {
+      "name": "interval gate accepts zero miles",
+      "file": "src/domain/serviceDue.ts",
+      "from": "if (miles !== null && !(Number.isFinite(miles) && miles > 0)) return null;",
+      "to": "if (miles !== null && !(Number.isFinite(miles) && miles >= 0)) return null;"
+    }
+  ]
+}

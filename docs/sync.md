@@ -473,7 +473,11 @@ them** — change both in the same pull request. Each document's fields are list
 once in the rules, in its `…Keys()` function (#92), and a test fails if a list
 differs from the record the client writes; every size limit is a named
 `label()`, `sized()` or `maxReceiptBytes()` the tests hold to the client's
-constants.
+constants. A live row also holds the write gates' signs (#190): readings,
+volumes, prices and interval measures above zero, a service's cost zero or
+more. A tombstone is exempt, because it is emptied to zeros. A row with a
+value like that, already stored by hand or by an old build, fails the push
+batch it is in until it is edited or deleted.
 
 The rules suite is 40 assertions against the emulator, including the positive
 cases built from records the app itself produces rather than hand-written

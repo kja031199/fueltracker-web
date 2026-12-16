@@ -9,7 +9,7 @@ request. Every pull request that closes an issue adds its note here — the
 "Release notes" check refuses one that does not
 ([how it works](docs/development.md#release-notes)).
 
-## 2026-12-14
+## 2026-12-16
 
 - **No change you'll see: the rules for what someone you share a car with may
   write are now written once, for fill-ups and services alike.** A future fix
@@ -23,6 +23,21 @@ request. Every pull request that closes an issue adds its note here — the
   `188-member-stamp.json` re-anchored.
   [#191](https://github.com/kja031199/fueltracker-web/issues/191) ·
   [PR #216](https://github.com/kja031199/fueltracker-web/pull/216)
+
+- **The account now refuses a negative or zero amount from anywhere, not
+  just from the app.** The app has always refused a fill-up with no gallons
+  or a negative price, a service with a negative cost, and a service interval
+  of zero; now the account itself refuses them too, so nothing written to it
+  by other means can hold them. Deleting an entry works as before.
+  *Technical:* `firestore.rules` adds `positive`, `optionalPositive` and
+  `atLeastZero` (`@trap #190`): a live fill-up's or submission's `odometer`,
+  `gallons` and `pricePerGallon` above zero; a live service's `cost` zero or
+  more and `odometer` null or above zero; each interval measure null or above
+  zero. Tombstones are exempt. `rulesLimits.test.ts` holds each field to its
+  write gate. Mutations in `190-rule-signs.json` and
+  `190-rule-signs-gates.json`.
+  [#190](https://github.com/kja031199/fueltracker-web/issues/190) ·
+  [PR #215](https://github.com/kja031199/fueltracker-web/pull/215)
 
 ## 2026-12-13
 

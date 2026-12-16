@@ -319,6 +319,82 @@ describe('each document’s keys are listed once, and are what the client writes
   });
 });
 
+/**
+ * The rules hold a live row to the gates' signs (#190), and the two must say
+ * the same thing: the rules refusing what a gate accepts fails a push, and
+ * the rules accepting what a gate refuses is the gap the issue closed. Read
+ * from the rules' text, held to the real gates.
+ */
+describe('the rules and the gates agree on signs (#190)', () => {
+  const PROBE = new Date(1_700_000_000_000);
+  /** The fields each body checks with each sign helper, in order. */
+  const checked = (body: string | undefined, helper: string, on = 'request\\.resource\\.data') =>
+    [...(body ?? '').matchAll(new RegExp(`\\b${helper}\\(${on}\\.(\\w+)\\)`, 'g'))].map((m) => m[1]);
+
+  test('the helpers are the gates’ comparisons, on a finite number', () => {
+    // `positive` and `atLeastZero` are the bare sign, on fields `number`
+    // already holds finite; `optionalPositive` is `finite` with the sign
+    // folded in (a call to it costs too many expressions).
+    expect(functionBody('positive')).toMatch(/return field > 0;/);
+    expect(functionBody('atLeastZero')).toMatch(/return field >= 0;/);
+    const bound = /field <= (\d+)/.exec(functionBody('finite') ?? '')?.[1];
+    expect(bound).toBe(String(Number.MAX_SAFE_INTEGER));
+    expect(functionBody('optionalPositive')).toContain(
+      `return field == null || (field is number && field > 0 && field <= ${bound});`,
+    );
+    // So every field given the bare sign is also given `number`.
+    for (const [name, helper] of [
+      ['liveMeasurements', 'positive'],
+      ['liveService', 'atLeastZero'],
+    ] as const) {
+      for (const field of checked(functionBody(name), helper)) {
+        expect(CODE, `${field} is checked by number()`).toContain(`number(request.resource.data.${field})`);
+      }
+    }
+  });
+
+  test('a live fill-up or submission: every reading the fill-up gate needs positive', async () => {
+    const { makeFuelEntryDraft } = await import('../domain/fuelEntryDraft');
+    const fields = ['odometer', 'gallons', 'pricePerGallon'] as const;
+    expect(checked(functionBody('liveMeasurements'), 'positive')).toEqual([...fields]);
+    const valid = { now: null, date: PROBE, odometer: 10_000, gallons: 10, pricePerGallon: 3.5 };
+    expect(makeFuelEntryDraft(valid)).not.toBeNull();
+    for (const field of fields) {
+      expect(makeFuelEntryDraft({ ...valid, [field]: 0 }), `${field} = 0`).toBeNull();
+      expect(makeFuelEntryDraft({ ...valid, [field]: 0.001 }), `${field} = 0.001`).not.toBeNull();
+    }
+  });
+
+  test('a live service: a cost of zero or more, a reading positive when there is one', async () => {
+    const { makeServiceDraft } = await import('../domain/serviceDraft');
+    const body = functionBody('liveService');
+    expect(checked(body, 'atLeastZero')).toEqual(['cost']);
+    expect(checked(body, 'optionalPositive')).toEqual(['odometer']);
+    const valid = { now: null, date: PROBE, kind: 'oil', odometer: 12_000, cost: 40 };
+    expect(makeServiceDraft({ ...valid, cost: 0 })).not.toBeNull();
+    expect(makeServiceDraft({ ...valid, cost: -0.01 })).toBeNull();
+    expect(makeServiceDraft({ ...valid, odometer: null })).not.toBeNull();
+    expect(makeServiceDraft({ ...valid, odometer: 0 })).toBeNull();
+  });
+
+  test('an interval: each measure positive when there is one', async () => {
+    const { makeServiceInterval } = await import('../domain/serviceDue');
+    expect(checked(functionBody('interval'), 'optionalPositive', 'i')).toEqual(['miles', 'months']);
+    expect(makeServiceInterval({ miles: 0, months: 6 })).toBeNull();
+    expect(makeServiceInterval({ miles: 5_000, months: 0 })).toBeNull();
+    expect(makeServiceInterval({ miles: 5_000, months: null })).not.toBeNull();
+  });
+
+  test('the signs apply to live rows only: a tombstone carries zeros', async () => {
+    // tombstone.ts empties a deleted row to zeros; a sign check on it would
+    // refuse every deletion.
+    const { tombstoneFillUp } = await import('./tombstone');
+    expect(tombstoneFillUp({ odometer: 1 } as FillUpRecord, 1).odometer).toBe(0);
+    const live = /request\.resource\.data\.deletedAt\s*!=\s*null\s*\|\|\s*(\w+)\(\)/g;
+    expect([...CODE.matchAll(live)].map((m) => m[1]).sort()).toEqual(['liveMeasurements', 'liveService']);
+  });
+});
+
 describe('no document is read twice to answer one question (#92)', () => {
   test('nothing is checked with `exists()` and then read with `get()`', () => {
     // The argument of each `call(...)`, brackets balanced: a path has `$(...)` inside it.
