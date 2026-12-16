@@ -76,9 +76,11 @@ describe('CLAUDE.md is an index, and the rules live beside the code (#100)', () 
     })
     .filter(({ file }) => !NOT_RULES.has(file) && !file.startsWith('scripts/mutations/sets/'));
 
-  // How many rules were moved out of CLAUDE.md. Raise it as rules are added;
-  // fewer means one was deleted along with the code it guarded, or untagged.
-  const MOVED = 115;
+  // How many rules there are. Change it with every rule added or deleted: an
+  // exact count, because a floor with slack let an untagged rule pass, and the
+  // weekly mutation run caught it only after eight rules had been added
+  // without a bump (the 2026-12-14 run).
+  const MOVED = 123;
 
   test('stays short: a long manual is one nobody reads', () => {
     expect(claude.split('\n').length).toBeLessThanOrEqual(160);
@@ -90,7 +92,7 @@ describe('CLAUDE.md is an index, and the rules live beside the code (#100)', () 
 
   test('git grep finds the rules', () => {
     expect(grep.status).toBe(0);
-    expect(hits.length).toBeGreaterThanOrEqual(MOVED);
+    expect(hits.length).toBe(MOVED);
   });
 
   test('every rule names the issue that made it', () => {
