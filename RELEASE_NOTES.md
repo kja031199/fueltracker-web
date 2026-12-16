@@ -23,7 +23,8 @@ request. Every pull request that closes an issue adds its note here — the
   `registerSW`). A duplicate `base64ToBytes` test in `backupFormat.test.ts`
   is removed; `receiptBounds.test.ts` keeps it. Mutations in
   `195-test-gaps.json`.
-  [#195](https://github.com/kja031199/fueltracker-web/issues/195)
+  [#195](https://github.com/kja031199/fueltracker-web/issues/195) ·
+  [PR #218](https://github.com/kja031199/fueltracker-web/pull/218)
 
 - **No change you'll see: the rules for what someone you share a car with may
   write are now written once, for fill-ups and services alike.** A future fix
