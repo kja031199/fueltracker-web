@@ -9,7 +9,20 @@ request. Every pull request that closes an issue adds its note here — the
 "Release notes" check refuses one that does not
 ([how it works](docs/development.md#release-notes)).
 
-## 2026-12-13
+## 2026-12-16
+
+- **No change you'll see: the rules for what someone you share a car with may
+  write are now written once, for fill-ups and services alike.** A future fix
+  to them can no longer reach one kind of entry and miss the other.
+  *Technical:* `firestore.rules` gains `memberCreate()` and `memberUpdate()`,
+  called by the member create and update clauses of `fillUps` and `services`;
+  a service's `enteredBy` is now read with `get`, as a fill-up's was (every
+  service has the key). `rulesLimits.test.ts` holds the clauses to the two
+  functions; a new emulator test refuses a member's service edit in a bad
+  shape. Mutations in `191-member-writes.json`; `006-service-sync.json` and
+  `188-member-stamp.json` re-anchored.
+  [#191](https://github.com/kja031199/fueltracker-web/issues/191) ·
+  [PR #216](https://github.com/kja031199/fueltracker-web/pull/216)
 
 - **The account now refuses a negative or zero amount from anywhere, not
   just from the app.** The app has always refused a fill-up with no gallons
@@ -25,6 +38,8 @@ request. Every pull request that closes an issue adds its note here — the
   `190-rule-signs-gates.json`.
   [#190](https://github.com/kja031199/fueltracker-web/issues/190) ·
   [PR #215](https://github.com/kja031199/fueltracker-web/pull/215)
+
+## 2026-12-13
 
 - **A backup file over 100 MB is refused with a message, instead of freezing
   the page.** Importing a very large or crafted file used to read all of it

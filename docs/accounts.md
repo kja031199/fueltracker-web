@@ -212,10 +212,11 @@ so an existing car and its whole history can be shared as it is.
   a member cannot stamp the owner's fill-up a year ahead to win every merge.
   A member's stamp may be at most a day ahead (#188), inside what the owner's
   device adopts, so the owner's next edit always outbids it.
-- **A member's fill-ups carry their own uid** (`enteredBy`), which the rules
-  require on a new one and forbid changing on an edit or a deletion. A member
-  cannot move a fill-up to another car, write the car itself, or erase a
-  fill-up outright — a deletion is a tombstone, as everywhere else.
+- **A member's fill-ups and services carry their own uid** (`enteredBy`),
+  which the rules require on a new one and forbid changing on an edit or a
+  deletion — one pair of rules, `memberCreate` and `memberUpdate`, for both
+  (#191). A member cannot move a fill-up to another car, write the car
+  itself, or erase a fill-up outright — a deletion is a tombstone, as everywhere else.
 - **Membership is kept apart from the car's record**, in its own `members`
   subcollection, so the owner's sync — which pushes the car record whole —
   can never overwrite somebody joining.

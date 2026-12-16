@@ -203,6 +203,17 @@ describe('services (#6)', () => {
       );
     });
 
+    // #191: the edit's shape check was the one member clause no mutation
+    // reached; a new service in a bad shape was refused, an edit never tried.
+    it('refuses an edit in a bad shape', async () => {
+      const { vehicle, service } = await records();
+      const partner = await shared(vehicle);
+      await assertSucceeds(setDoc(at(as(OWNER), service.id), forWire(service)));
+      await assertFails(
+        setDoc(at(partner, service.id), forWire(service, { kind: 'tune-up', updatedAt: service.updatedAt + 1 })),
+      );
+    });
+
     it('refuses one on a car they are not a member of, reading or writing', async () => {
       const { vehicle, service } = await records();
       const partner = await shared(vehicle);
