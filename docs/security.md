@@ -188,7 +188,7 @@ that batch too, the service worker included.
 | #68 | `glob` 11 (workbox-build) | Dismissed, tolerable risk: an absolute `ignore` pattern is skipped when the root path contains braces. The precache globs and root are ours, and contain none. The fix is `glob` 14, a major `workbox-build` does not accept |
 | #57, #66, #67 | `cross-spawn` (dev tooling) | Fixed: 7.1.2 |
 | #62 | `terser` (the service worker's minifier) | Fixed: 5.51.4. The built service worker is byte-identical |
-| #73 | `vite` (the dev server and build) | Fixed: 8.3.8, inside `^8.3.5`. The advisory needs a dev server exposed to the network (`--host` or `server.host`), which this repository never sets. The built JavaScript changed only in Vite's own preload helper, which now removes its CSS-preload listeners once they fire (Vite 8.3.6, #23922), and in chunk hashes |
+| #73 | `vite` (the dev server and build) | Fixed: 8.3.8, inside `^8.3.5`. The advisory needs a dev server exposed to the network (`--host` or `server.host`), which this repository never sets. The built JavaScript changed only in Vite's own preload helper, which now removes its CSS-preload listeners once they fire (Vite 8.3.6, vitejs/vite#23922), and in chunk hashes |
 | #59–#61, #63–#65, #69, #70 | `websocket-driver` | Fixed: 0.8.3. In the runtime tree, through `@firebase/database` → `faye-websocket`: the Node WebSocket client. The browser build uses the platform's own `WebSocket` and contains neither package |
 
 The deploy CLI's alerts are in its own tree; see
