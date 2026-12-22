@@ -314,6 +314,17 @@ describe('services (#6)', () => {
     await assertSucceeds(setDoc(at(as(OWNER), tombstone.id), forWire(tombstone, { odometer: 0 })));
   });
 
+  // Exempt from the signs, not from the types. On a live row the signs refuse
+  // these too, so only a tombstone shows the shape's own check still stands.
+  it.each([
+    ['text', '12000'],
+    ['infinite', Number.POSITIVE_INFINITY],
+    ['NaN', Number.NaN],
+  ])('refuses a tombstone whose odometer is %s', async (_what, odometer) => {
+    const { tombstone } = await records();
+    await assertFails(setDoc(at(as(OWNER), tombstone.id), forWire(tombstone, { odometer })));
+  });
+
   it.each([['title'], ['shop']])('accepts a %s of exactly 200 characters', async (field) => {
     const { service } = await records();
     await assertSucceeds(setDoc(at(as(OWNER), service.id), forWire(service, { [field]: 'x'.repeat(200) })));
