@@ -347,7 +347,9 @@ refreshed. That fixed `tar` (alert #36) and `@hono/node-server` (#26, #27). A
 second batch of advisories the same day was fixed in range too: `cross-spawn`
 7.1.2 (#39, #52, #53) and `ws` 8.23.1 (#41). On 2026-12-30 (#221) three more
 were fixed in range, with the CLI itself unchanged: `semver` 6.3.2 and 7.8.6
-(#74, #75) and `hono` 4.13.27 (#77). Every alert left is fixed only in
+(#74, #75) and `hono` 4.13.27 (#77). The same day's next batch (#79–#93)
+brought two more in range: `ws` 8.23.4 (#91, #92) and `js-yaml` 4.3.3 (#90).
+Every alert left is fixed only in
 a major version this CLI's own dependencies do not accept. Forcing one into the
 tool that holds the deploy credential would be the larger risk. They are
 dismissed as tolerable risk, for these reasons:
@@ -355,10 +357,12 @@ dismissed as tolerable risk, for these reasons:
 | Alerts | Package | Why it stays |
 |---|---|---|
 | #28–#35, #37, #42–#51, #55, #71, #72 | `tar` 7 | Crafted-archive extraction: path escapes, hangs, crashes, memory exhaustion. The fix is `tar` 8, and `firebase-tools` accepts `^7.5`. The deploy extracts no archive anybody else made: it uploads our own `dist/` and rules, and installs with `--ignore-scripts`. `firebase-tools` itself only calls `tar.create` (App Hosting, which this app does not use), never `tar.x` |
+| #79–#89 | `tar` 7 | Ten ways a crafted archive is read differently from other tools, or slowly, and one way packing on Windows writes a drive path (#89). The fixes are in `tar` 8. The deploy neither reads nor packs an archive with it, as above. One path does extract: where install scripts run (the rules and mutation jobs, which hold no deploy key), `node-gyp` unpacks Node's own headers from nodejs.org if the prebuilt `re2` cannot be downloaded |
 | #2 | `@opentelemetry/core` 1 | Unbounded W3C Baggage parsing, through `@google-cloud/pubsub`, which a hosting-and-rules deploy never calls |
 | #1 | `uuid` 9 | A missing bounds check when a caller passes its own buffer to v3/v5/v6, through `gaxios`; the fix is `uuid` 11 |
 | #24, #40 | `minimatch` | A denial of service from crafted glob patterns, and `escape()` matching more or less than its input. The CLI matches only our own `firebase.json` globs. The fix is `minimatch` 11, a major for every copy in this tree |
 | #38, #54 | `glob` 10 | A cancelled walk that keeps going, and an absolute `ignore` skipped under a braced root. The CLI walks only our own `dist/` with our own patterns. The fix is `glob` 13 or 14, a major |
+| #93 | `glob` 10 | The `includeChildMatches: false` option builds its ignore pattern from an unescaped directory name. Nothing in this tree sets that option. The fix is `glob` 15, a major |
 
 Revisit each when `firebase-tools` moves its range. Dependabot's own
 update pull request for this directory shows when that happens.
