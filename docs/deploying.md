@@ -345,7 +345,9 @@ prose goes stale on the next bump — `src/test/pins.test.ts` refuses one.)
 On 2026-12-06 (#163) the CLI moved to the newest 15.x and its tree was
 refreshed. That fixed `tar` (alert #36) and `@hono/node-server` (#26, #27). A
 second batch of advisories the same day was fixed in range too: `cross-spawn`
-7.1.2 (#39, #52, #53) and `ws` 8.23.1 (#41). Every alert left is fixed only in
+7.1.2 (#39, #52, #53) and `ws` 8.23.1 (#41). On 2026-12-30 (#221) three more
+were fixed in range, with the CLI itself unchanged: `semver` 6.3.2 and 7.8.6
+(#74, #75) and `hono` 4.13.27 (#77). Every alert left is fixed only in
 a major version this CLI's own dependencies do not accept. Forcing one into the
 tool that holds the deploy credential would be the larger risk. They are
 dismissed as tolerable risk, for these reasons:
