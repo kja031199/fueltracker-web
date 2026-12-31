@@ -73,12 +73,12 @@ jobs:
     env:
       # The release's tag. Releases since 0.16 are tagged `lychee-v<version>`
       # and their asset name carries no version, so the tag is the pin.
-      LYCHEE_VERSION: lychee-v0.24.2
+      LYCHEE_VERSION: lychee-v0.25.0
       # SHA-256 of that release's lychee-x86_64-unknown-linux-gnu.tar.gz (#46).
       # Source: the release's published .sha256 for the asset, confirmed against
       # a separate download. Bump it with the version: a different file should
       # be a reviewed diff, never a silent one.
-      LYCHEE_SHA256: 1f4e0ef7f6554a6ed33dd7ac144fb2e1bbed98598e7af973042fc5cd43951c9a
+      LYCHEE_SHA256: 740b9737c542a8fb3f78e1c56542b72963b510c7183c2af15730d6f050d6481f
     steps:
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
