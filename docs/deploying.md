@@ -363,6 +363,7 @@ dismissed as tolerable risk, for these reasons:
 | #24, #40 | `minimatch` | A denial of service from crafted glob patterns, and `escape()` matching more or less than its input. The CLI matches only our own `firebase.json` globs. The fix is `minimatch` 11, a major for every copy in this tree |
 | #38, #54 | `glob` 10 | A cancelled walk that keeps going, and an absolute `ignore` skipped under a braced root. The CLI walks only our own `dist/` with our own patterns. The fix is `glob` 13 or 14, a major |
 | #93 | `glob` 10 | The `includeChildMatches: false` option builds its ignore pattern from an unescaped directory name. Nothing in this tree sets that option. The fix is `glob` 15, a major |
+| #95 | `glob` 10 | A custom `ignore` object's `childrenIgnored()` is skipped when a pattern starts with a literal folder name. Nothing in this tree defines one. The fix is `glob` 15, a major |
 
 Revisit each when `firebase-tools` moves its range. Dependabot's own
 update pull request for this directory shows when that happens.
